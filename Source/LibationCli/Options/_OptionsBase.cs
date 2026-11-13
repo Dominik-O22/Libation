@@ -30,6 +30,13 @@ public abstract class OptionsBase
 	protected virtual bool EphemeralSettings => true;
 	public async Task Run()
 	{
+		if (!EphemeralSettings && SettingOverrides?.Any() is true)
+		{
+			Console.Error.WriteLine("Error: -o/--override cannot be used with set-setting.");
+			Environment.ExitCode = (int)ExitCode.RunTimeError;
+			return;
+		}
+
 		if (LibationFiles is not null)
 		{
 			Environment.SetEnvironmentVariable(LibationFileManager.LibationFiles.LIBATION_FILES_DIR, LibationFiles.FullName);
