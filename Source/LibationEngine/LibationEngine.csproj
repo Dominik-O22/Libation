@@ -6,4 +6,9 @@
     <ProjectReference Include="..\FileLiberator\FileLiberator.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="LibationUiBase" Key="$(LibationOrgStrongNamePublicKey)" />
+    <InternalsVisibleTo Include="LibationUiBase.Tests" Key="$(LibationOrgStrongNamePublicKey)" />
+  </ItemGroup>
+
 </Project>
