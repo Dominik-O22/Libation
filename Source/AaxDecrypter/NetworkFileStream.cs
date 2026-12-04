@@ -224,7 +224,6 @@ public class NetworkFileStream : Stream, IUpdatable
 
     // avoid infinite retry loops if the server consistently fails for a particular title
     private const int MAX_TLS_RETRIES = 5;
-    private const int MAX_EOF_RETRIES = 5;
 
     private sealed class PrematureEofException(string message) : WebException(message);
     private sealed class RangeNotSatisfiableException(string message) : WebException(message);
@@ -241,7 +240,6 @@ public class NetworkFileStream : Stream, IUpdatable
 			var startPosition = WritePosition;
 
             var tlsRetryCount = 0;
-            var eofRetryCount = 0;
             while (WritePosition < ContentLength && !IsCancelled)
 			{
 				try
@@ -273,12 +271,11 @@ public class NetworkFileStream : Stream, IUpdatable
                 }
                 catch (PrematureEofException)
                     when (WritePosition != startPosition
-                            && WritePosition < ContentLength && !IsCancelled
-                            && ++eofRetryCount <= MAX_EOF_RETRIES)
+                            && WritePosition < ContentLength && !IsCancelled)
                 {
                     Serilog.Log.Logger.Warning(
-                        "Download stream from {Host} ended early at 0x{WritePosition:X10}/0x{ContentLength:X10} (retry {Retry}/{MaxRetries}). Reconnecting and resuming download.",
-                        Uri.Host, WritePosition, ContentLength, eofRetryCount, MAX_EOF_RETRIES);
+                        "Download stream from {Host} ended early at 0x{WritePosition:X10}/0x{ContentLength:X10}. Reconnecting and resuming download.",
+                        Uri.Host, WritePosition, ContentLength);
                     (startPosition, blockResponse) = await resumeFromWritePositionAsync(client, blockResponse);
                 }
             }
