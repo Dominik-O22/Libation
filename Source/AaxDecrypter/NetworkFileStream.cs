@@ -62,6 +62,7 @@ public class NetworkFileStream : Stream, IUpdatable
 	private FileStream _readFile { get; }
 	private CancellationTokenSource _cancellationSource { get; } = new();
 	private EventWaitHandle? _downloadedPiece { get; set; }
+	internal HttpMessageHandler? MessageHandler { get; init; }
 
 	private DateTime NextUpdateTime { get; set; }
 
@@ -179,7 +180,7 @@ public class NetworkFileStream : Stream, IUpdatable
 
 		//Initiate connection with the first request block and
 		//get the total content length before returning.
-		var client = new HttpClient();
+		var client = MessageHandler is null ? new HttpClient() : new HttpClient(MessageHandler, disposeHandler: false);
 		BlockResponse response;
 		try
 		{
