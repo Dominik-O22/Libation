@@ -2,6 +2,7 @@ using DataLayer;
 using LibationFileManager;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace LibationUiBase;
@@ -17,8 +18,38 @@ public static class StartupTempCleanup
 		=> Task.Run(async () =>
 		{
 			Run("stale upgrade files", () => UpgradeTempFiles.SweepStale(UpgradeTempFiles.DefaultStaleAge));
-			await Task.CompletedTask;
+
+			if (libraryTask is not null)
+			{
+				List<LibraryBook> library;
+				try { library = await libraryTask; }
+				catch { return; } // the library load reports its own failure
+
+				Run("stale partial downloads", () => SweepPartialDownloads(library));
+			}
 		});
+
+	internal static int SweepPartialDownloads(IReadOnlyCollection<LibraryBook> library)
+	{
+		// An empty library more likely means it failed to load than that every partial is an orphan.
+		if (library.Count == 0)
+			return 0;
+
+		var classify = CreateClassifier(library);
+		return PartialDownloadCleanup.Sweep(AudibleFileStorage.DownloadsInProgressDirectory, classify);
+	}
+
+	internal static Func<string, PartialDownloadOwner> CreateClassifier(IEnumerable<LibraryBook> library)
+	{
+		var status = new Dictionary<string, LiberatedStatus>(StringComparer.OrdinalIgnoreCase);
+		foreach (var lb in library.Where(lb => !lb.IsDeleted && lb.Book?.AudibleProductId is not null))
+			status[lb.Book.AudibleProductId] = lb.Book.UserDefinedItem.BookStatus;
+
+		return productId
+			=> !status.TryGetValue(productId, out var s) ? PartialDownloadOwner.NotInLibrary
+			: s is LiberatedStatus.Liberated ? PartialDownloadOwner.Liberated
+			: PartialDownloadOwner.Pending;
+	}
 
 	private static void Run(string description, Func<int> step)
 	{
