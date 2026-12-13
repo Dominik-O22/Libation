@@ -1,4 +1,4 @@
-﻿using AaxDecrypter;
+using AaxDecrypter;
 using ApplicationServices;
 using AudibleApi.Common;
 using DataLayer;
@@ -47,6 +47,12 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 		var cancellationToken = cancellationTokenSource.Token;
 		ObtainedLicense = null;
 
+		// Tracked for the finally block so no exit path - failure, cancellation, or an exception thrown after the
+		// audio has already been moved - leaves decrypted output or cache files behind.
+		List<LongPath> decryptOutputPaths = [];
+		List<LongPath> cacheFilePaths = [];
+		bool audioMovedToBooks = false;
+
 		try
 		{
 			if (libraryBook.Book.AudioExists)
@@ -66,6 +72,11 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 
 			using var downloadOptions = DownloadOptions.BuildDownloadOptions(libraryBook, Configuration, license);
 			var result = await DownloadAudiobookAsync(api, downloadOptions, cancellationToken);
+
+			// Snapshot now: MoveFilesToBooksDir rewrites ResultFiles entries to their destination paths, and the
+			// RetainAaxFile branch below appends cache files that must not be treated as decrypt output.
+			decryptOutputPaths = result.ResultFiles.Select(f => f.FilePath).ToList();
+			cacheFilePaths = result.CacheFiles.Select(f => f.FilePath).ToList();
 
 			if (!result.Success || getFirstAudioFile(result.ResultFiles) is not TempFile audioFile)
 			{
@@ -124,6 +135,8 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 					throw;
 			}
 
+			audioMovedToBooks = moveFilesTask.IsCompletedSuccessfully;
+
 			if (moveFilesTask.IsCompletedSuccessfully && !cancellationToken.IsCancellationRequested)
 			{
 				// Same picture key as DownloadCoverArt so we hit the same Amazon asset (and Images cache) the parallel task likely just populated.
@@ -135,12 +148,6 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 				RecordDownloadForDailyLimit(libraryBook, result.ResultFiles);
 				Serilog.Log.Verbose("Setting directory time for {@Book}", libraryBook.LogFriendly());
 				SetDirectoryTime(libraryBook, finalStorageDir);
-				Serilog.Log.Verbose("Deleting cache files for {@Book}", libraryBook.LogFriendly());
-				foreach (var cacheFile in result.CacheFiles.Where(f => File.Exists(f.FilePath)))
-				{
-					//Delete cache files only after the download/decrypt operation completes successfully.
-					FileUtility.SaferDelete(cacheFile.FilePath);
-				}
 			}
 
 			Serilog.Log.Verbose("Returning successful status handler for {@Book}", libraryBook.LogFriendly());
@@ -153,9 +160,44 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 		}
 		finally
 		{
+			CleanUpAfterProcessing(decryptOutputPaths, cacheFilePaths, audioMovedToBooks);
 			OnCompleted(libraryBook);
 			cancellationTokenSource.Dispose();
 			cancellationTokenSource = null;
+		}
+	}
+
+	/// <summary>
+	/// Runs on every exit from <see cref="ProcessAsync"/>.
+	/// <list type="bullet">
+	/// <item>Decrypt output still sitting in DecryptInProgress is deleted. On success every file has been moved and
+	/// nothing is left; on failure (including a move that throws part-way through, which only a cancellation
+	/// handler used to catch) the leftovers would otherwise sit there until the next restart and pile up a new
+	/// copy with every retry.</item>
+	/// <item>Cache files (.aaxc, .json, .key) are deleted once the audio has landed in Books. They are kept for a
+	/// failed or cancelled download so it can resume, but once the decrypted audio exists they are redundant. This
+	/// used to happen only at the very end of the success path, so an exception from the folder icon or the status
+	/// update orphaned them for good. With RetainAaxFile on, the .aaxc and .key have already been moved to Books
+	/// along with the audio and only the download-state .json is left to remove, as before.</item>
+	/// </list>
+	/// Best-effort: never throws, so it cannot mask the original exception.
+	/// </summary>
+	internal static void CleanUpAfterProcessing(IEnumerable<LongPath> decryptOutputPaths, IEnumerable<LongPath> cacheFilePaths, bool audioMovedToBooks)
+	{
+		try
+		{
+			foreach (var leftover in decryptOutputPaths.Where(p => File.Exists(p)))
+				FileUtility.TrySaferDelete(leftover);
+
+			if (audioMovedToBooks)
+			{
+				foreach (var cacheFile in cacheFilePaths.Where(p => File.Exists(p)))
+					FileUtility.TrySaferDelete(cacheFile);
+			}
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Warning(ex, "Error cleaning up temporary download/decrypt files");
 		}
 	}
 
