@@ -1,4 +1,4 @@
-﻿using AaxDecrypter;
+using AaxDecrypter;
 using Dinah.Core;
 using FileManager;
 using System;
@@ -68,27 +68,78 @@ public abstract class AudibleFileStorage
 	}
 
 	public static LongPath? DownloadsInProgressDirectory => CreateInProgressDirectory("DownloadsInProgress")?.FullName;
-	public static LongPath? DecryptInProgressDirectory => CreateInProgressDirectory("DecryptInProgress")?.FullName;
 
-	static AudibleFileStorage()
+	/// <summary>
+	/// This process's own scratch folder inside InProgress/DecryptInProgress. Decrypt output is disposable, but
+	/// several Libation processes (the GUI and any number of LibationCli runs) may decrypt at once, so each gets
+	/// its own folder and only folders whose owning process is gone are ever swept. See <see cref="ProcessScratchDirectory"/>.
+	/// </summary>
+	public static LongPath? DecryptInProgressDirectory => GetDecryptScratchDirectory()?.FullName;
+
+	/// <summary>Loose files directly in DecryptInProgress come from older Libation versions. Only remove ones nobody has written to for this long.</summary>
+	private static readonly TimeSpan LooseDecryptFileMinAge = TimeSpan.FromHours(12);
+	private static readonly Lock decryptScratchLocker = new();
+	private static ProcessScratchDirectory? decryptScratch;
+	// Folders from an earlier InProgress setting. Not deleted while running in case a decrypt is still writing
+	// there; released at process exit (or swept by the next Libation to start).
+	private static readonly List<ProcessScratchDirectory> retiredDecryptScratch = [];
+	private static bool exitHookRegistered;
+
+	private static ProcessScratchDirectory? GetDecryptScratchDirectory()
 	{
-		//Clean up any partially-decrypted files from previous Libation instances.
-		//Do not clean DownloadsInProgressDirectory. Those files are resumable.
-		try
+		if (CreateInProgressDirectory("DecryptInProgress") is not DirectoryInfo parent)
+			return null;
+
+		lock (decryptScratchLocker)
 		{
-			if (DecryptInProgressDirectory is not LongPath decryptDir)
-				return;
-			foreach (var tempFile in FileUtility.SaferEnumerateFiles(decryptDir))
-				FileUtility.TrySaferDelete(tempFile);
-		}
-		catch (Exception ex)
-		{
-			// since this is a static constructor which may be called very early, do not assume Serilog is initialized
-			try { Serilog.Log.Error(ex, "Error cleaning up partially-decrypted files"); }
-			catch { }
+			if (decryptScratch is not null
+				&& string.Equals(decryptScratch.ParentDirectory, Path.GetFullPath(parent.FullName), StringComparison.OrdinalIgnoreCase)
+				&& Directory.Exists(decryptScratch.FullName))
+				return decryptScratch;
+
+			ProcessScratchDirectory created;
+			try
+			{
+				created = ProcessScratchDirectory.Create(parent.FullName);
+				TrySetOwnerOnlyMode(created.FullName);
+			}
+			catch (Exception ex)
+			{
+				try { Serilog.Log.Error(ex, "Error creating scratch folder in {DecryptInProgress}", parent.FullName); } catch { }
+				lastInProgressFail = DateTime.UtcNow;
+				return null;
+			}
+
+			if (decryptScratch is not null)
+				retiredDecryptScratch.Add(decryptScratch);
+			decryptScratch = created;
+
+			if (!exitHookRegistered)
+			{
+				exitHookRegistered = true;
+				AppDomain.CurrentDomain.ProcessExit += (_, _) => ReleaseDecryptScratchDirectories();
+			}
+
+			// Clean up after earlier Libation processes that have exited. This runs on the first successful
+			// creation rather than in a static constructor, so a transient failure to create InProgress at startup
+			// no longer disables the cleanup for the rest of the process.
+			ProcessScratchDirectory.SweepStale(parent.FullName, created.FullName, LooseDecryptFileMinAge);
+
+			return created;
 		}
 	}
 
+	private static void ReleaseDecryptScratchDirectories()
+	{
+		lock (decryptScratchLocker)
+		{
+			foreach (var dir in retiredDecryptScratch)
+				dir.Dispose();
+			retiredDecryptScratch.Clear();
+			decryptScratch?.Dispose();
+			decryptScratch = null;
+		}
+	}
 
 	private static AaxcFileStorage AAXC { get; } = new AaxcFileStorage();
 	public static bool AaxcExists(string productId) => AAXC.Exists(productId);
