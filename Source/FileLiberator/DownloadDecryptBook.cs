@@ -551,7 +551,7 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 			var picBytes = PictureStorage.GetPictureSynchronously(new(picId, PictureSize.Native), cancellationToken);
 			if (picBytes.Length > 0)
 			{
-				File.WriteAllBytes(coverPath, picBytes);
+				FileUtility.WriteAllBytesAtomic(coverPath, picBytes);
 				SetFileTime(options.LibraryBook, coverPath);
 				OnFileCreated(options.LibraryBook, coverPath);
 			}

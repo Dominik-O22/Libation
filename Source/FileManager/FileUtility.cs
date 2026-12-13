@@ -1,4 +1,4 @@
-﻿using Dinah.Core;
+using Dinah.Core;
 using Polly;
 using Polly.Retry;
 using System;
@@ -178,6 +178,41 @@ public static class FileUtility
 		Policy
 		.Handle<Exception>()
 		.WaitAndRetry(maxRetryAttempts, i => pauseBetweenFailures);
+
+	/// <summary>Suffix of the in-progress files written by <see cref="GetSiblingPartialPath"/>.</summary>
+	public const string PartialFileExtension = ".libation-partial";
+
+	/// <summary>
+	/// A unique, dot-prefixed (hidden on macOS and Linux) path in the same directory as <paramref name="destination"/> to write to before
+	/// renaming into place. Same directory means same volume, so the final rename is atomic. The name does not
+	/// depend on the destination's name, so it cannot push a long file name over the file system's limit, and its
+	/// extension never matches an audio file type.
+	/// </summary>
+	public static LongPath GetSiblingPartialPath(LongPath destination)
+	{
+		var directory = Path.GetDirectoryName(destination.Path)
+			?? throw new ArgumentException("Destination has no parent directory.", nameof(destination));
+		return Path.Combine(directory, $".{Guid.NewGuid():N}{PartialFileExtension}");
+	}
+
+	/// <summary>
+	/// Like <see cref="File.WriteAllBytes(string, byte[])"/>, but writes to a sibling partial file and renames it
+	/// over <paramref name="path"/> when complete, so an interrupted write never leaves a truncated file behind.
+	/// </summary>
+	public static void WriteAllBytesAtomic(LongPath path, byte[] bytes)
+	{
+		var partial = GetSiblingPartialPath(path);
+		try
+		{
+			File.WriteAllBytes(partial, bytes);
+			File.Move(partial, path, overwrite: true);
+		}
+		finally
+		{
+			if (File.Exists(partial))
+				TrySaferDelete(partial);
+		}
+	}
 
 	/// <summary>Delete file. No error when source does not exist. Retry up to 3 times before throwing exception.</summary>
 	public static void SaferDelete(LongPath source)
