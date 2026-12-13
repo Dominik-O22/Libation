@@ -1,4 +1,4 @@
-﻿using Dinah.Core;
+using Dinah.Core;
 using LibationFileManager;
 using NuGet.Versioning;
 using System;
@@ -43,7 +43,12 @@ internal class WinInterop : IInteropFunctions
 
 		InstallUpgradeManager.PrepareForUpgrade(thisDir, upgradeBundle, targetVersion);
 
-		var zipExtractor = Path.Combine(Path.GetTempPath(), ExtractorExeName);
+		// Run the extractor from the upgrade's own staging folder rather than the shared temp root, so it is
+		// cleaned up with the rest of the upgrade files instead of lingering in temp indefinitely.
+		var bundleDir = Path.GetDirectoryName(Path.GetFullPath(upgradeBundle));
+		var zipExtractor = Path.Combine(
+			UpgradeTempFiles.IsStagingDirectory(bundleDir) ? bundleDir! : Path.GetTempPath(),
+			ExtractorExeName);
 
 		File.Copy(Path.Combine(thisDir, ExtractorExeName), zipExtractor, overwrite: true);
 

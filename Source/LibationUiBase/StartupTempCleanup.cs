@@ -1,0 +1,36 @@
+using DataLayer;
+using LibationFileManager;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace LibationUiBase;
+
+/// <summary>
+/// Best-effort removal of temporary files earlier runs left behind. Started by the GUI once it owns the
+/// single-instance lock, on a background thread so it never delays startup. Every step is age-gated or
+/// ownership-checked so it cannot disturb a LibationCli run or another Libation install working at the same time.
+/// </summary>
+public static class StartupTempCleanup
+{
+	public static Task RunInBackground(Task<List<LibraryBook>>? libraryTask)
+		=> Task.Run(async () =>
+		{
+			Run("stale upgrade files", () => UpgradeTempFiles.SweepStale(UpgradeTempFiles.DefaultStaleAge));
+			await Task.CompletedTask;
+		});
+
+	private static void Run(string description, Func<int> step)
+	{
+		try
+		{
+			var count = step();
+			if (count > 0)
+				Serilog.Log.Logger.Information("Startup cleanup removed {Count} {Description}", count, description);
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Warning(ex, "Startup cleanup of {Description} failed", description);
+		}
+	}
+}
