@@ -1,4 +1,4 @@
-﻿using ApplicationServices;
+using ApplicationServices;
 using DataLayer;
 using Dinah.Core.Collections.Generic;
 using LibationFileManager;
@@ -22,6 +22,7 @@ public partial class TrashBinDialog : Form
 		this.SetLibationIcon();
 		this.RestoreSizeAndLocation(Configuration.Instance);
 		this.FormClosing += (_, _) => this.SaveSizeAndLocation(Configuration.Instance);
+		this.FormClosed += (_, _) => SearchEngine.Dispose();
 
 		deletedCheckedLbl.Text = "";
 		plusBookcSheckedLbl.Text = "";

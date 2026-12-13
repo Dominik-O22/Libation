@@ -23,6 +23,7 @@ public partial class TrashBinDialog : DialogWindow
 
 		Closing += (_, _) => this.SaveSizeAndLocation(Configuration.Instance);
 		Loaded += async (_, _) => await VM.InitAsync();
+		Closed += (_, _) => VM.ReleaseSearchIndex();
 	}
 }
 
@@ -55,6 +56,9 @@ public class TrashBinViewModel : ViewModelBase
 			SetVisibleChecked(e => e.IsAudiblePlus, m_audiblePlusChecked.Value);
 		}
 	}
+
+	/// <summary>Deletes the temporary trash-bin search index.</summary>
+	public void ReleaseSearchIndex() => SearchEngine.Dispose();
 
 	public TrashBinViewModel()
 	{

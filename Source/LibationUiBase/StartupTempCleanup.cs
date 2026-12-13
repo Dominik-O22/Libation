@@ -18,6 +18,7 @@ public static class StartupTempCleanup
 		=> Task.Run(async () =>
 		{
 			Run("stale upgrade files", () => UpgradeTempFiles.SweepStale(UpgradeTempFiles.DefaultStaleAge));
+			Run("stale trash-bin search indexes", () => ApplicationServices.TempSearchEngine.SweepStale(TimeSpan.FromDays(1)));
 
 			if (libraryTask is not null)
 			{
