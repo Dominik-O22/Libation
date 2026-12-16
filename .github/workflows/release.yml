@@ -45,7 +45,6 @@ permissions:
 jobs:
   prebuild:
     uses: ./.github/workflows/get-version-info.yml
-    secrets: inherit
     with:
       version-override: ${{ inputs.version-override }}
       #validate only if building at least one platform, otherwise release won't run, no tag will be created, and so duplicate tags don't matter
@@ -65,7 +64,11 @@ jobs:
   build:
     needs: [prebuild]
     uses: ./.github/workflows/build.yml
-    secrets: inherit
+    secrets:
+      DISTRIBUTION_SIGNING_CERT: ${{ secrets.DISTRIBUTION_SIGNING_CERT }}
+      DISTRIBUTION_SIGNING_CERT_PW: ${{ secrets.DISTRIBUTION_SIGNING_CERT_PW }}
+      APPLE_DEV_PASSWORD: ${{ secrets.APPLE_DEV_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     with:
       build-windows: ${{ inputs.build-windows }}
       build-linux: ${{ inputs.build-linux }}

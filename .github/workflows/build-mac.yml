@@ -25,6 +25,16 @@ on:
         type: string
         description: "CPU architecture targeted by the build."
         required: true
+    # Used only when sign-app is true.
+    secrets:
+      DISTRIBUTION_SIGNING_CERT:
+        required: false
+      DISTRIBUTION_SIGNING_CERT_PW:
+        required: false
+      APPLE_DEV_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
 
 permissions:
   contents: read
