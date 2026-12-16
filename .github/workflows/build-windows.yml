@@ -23,6 +23,9 @@ on:
       retention-days:
         type: number
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: "Windows-${{ matrix.release_name }}-${{ matrix.architecture }} (${{ matrix.ui }})"
@@ -45,6 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: ${{ github.ref }}
           
       - name: Override version in props file

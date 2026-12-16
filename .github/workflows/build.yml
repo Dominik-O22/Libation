@@ -39,6 +39,9 @@ on:
         default: true
         description: "Whether to build for Windows"
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     if: ${{ inputs.build-windows }}

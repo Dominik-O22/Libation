@@ -37,6 +37,11 @@ on:
         type: string
         description: 'Debugging: Version number override'
 
+# Read-only for the version lookup, Docker and build jobs. The release job below
+# asks for contents: write to create the draft release.
+permissions:
+  contents: read
+
 jobs:
   prebuild:
     uses: ./.github/workflows/get-version-info.yml

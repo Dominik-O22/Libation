@@ -15,6 +15,10 @@ on:
       - Source/**
       - .github/workflows/**
 
+# The build, test and Docker jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   prebuild:
     uses: ./.github/workflows/get-version-info.yml

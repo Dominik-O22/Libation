@@ -30,6 +30,9 @@ on:
           There must be a corresponding Bundle_$OS.sh script file in ./Scripts
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: "${{ inputs.OS }}-${{ inputs.architecture }}"
@@ -39,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: ${{ github.ref }}
           
       - name: Override version in props file
