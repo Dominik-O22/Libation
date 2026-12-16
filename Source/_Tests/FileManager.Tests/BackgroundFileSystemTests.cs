@@ -309,3 +309,76 @@ public class PathsThatVanishBeforeTheyAreRead
 		return false;
 	}
 }
+
+/// <summary>
+/// Atomic writes and cross-device moves create a <c>.&lt;guid&gt;.libation-partial</c> file next to the destination
+/// and rename it into place. The watcher used to see the partial's Created event after the rename and log a
+/// FileNotFoundException for it. Partials are never wanted in the cache; the renamed final file still is.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class PartialFilesAreNotCached
+{
+	private string tempDir = string.Empty;
+
+	[TestInitialize]
+	public void Initialize()
+	{
+		tempDir = Path.Combine(Path.GetTempPath(), $"libation-bfs-partial-tests-{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempDir);
+	}
+
+	[TestCleanup]
+	public void Cleanup()
+	{
+		try
+		{
+			Directory.Delete(tempDir, recursive: true);
+		}
+		catch (IOException)
+		{
+		}
+	}
+
+	[TestMethod]
+	public void a_partial_file_is_not_cached_but_its_renamed_final_file_is()
+	{
+		using var sut = new BackgroundFileSystem(tempDir, "*.*", SearchOption.AllDirectories);
+
+		var partial = Path.Combine(tempDir, $".{Guid.NewGuid():N}{FileUtility.PartialFileExtension}");
+		File.WriteAllText(partial, "x");
+		var final = Path.Combine(tempDir, "Book [B0123456789].m4b");
+		File.Move(partial, final);
+
+		// a plain file created afterwards tells us the scanner has caught up past the partial's events
+		File.WriteAllText(Path.Combine(tempDir, "marker.txt"), "x");
+		Assert.IsTrue(WaitFor(() => sut.FindFile(new Regex(@"marker\.txt$")) is not null), "the marker file never reached the cache");
+
+		Assert.IsNotNull(sut.FindFile(new Regex(@"Book \[B0123456789\]\.m4b$")), "the renamed final file is missing from the cache");
+		Assert.AreEqual(0, sut.FindFiles(new Regex(Regex.Escape(FileUtility.PartialFileExtension) + "$")).Count, "a .libation-partial file was cached");
+	}
+
+	[TestMethod]
+	public void a_partial_file_left_behind_is_not_cached()
+	{
+		using var sut = new BackgroundFileSystem(tempDir, "*.*", SearchOption.AllDirectories);
+
+		File.WriteAllText(Path.Combine(tempDir, $".{Guid.NewGuid():N}{FileUtility.PartialFileExtension}"), "x");
+		File.WriteAllText(Path.Combine(tempDir, "marker.txt"), "x");
+		Assert.IsTrue(WaitFor(() => sut.FindFile(new Regex(@"marker\.txt$")) is not null), "the marker file never reached the cache");
+
+		Assert.AreEqual(0, sut.FindFiles(new Regex(Regex.Escape(FileUtility.PartialFileExtension) + "$")).Count, "a .libation-partial file was cached");
+	}
+
+	private static bool WaitFor(Func<bool> condition, int timeoutMs = 5000)
+	{
+		for (var waited = 0; waited < timeoutMs; waited += 50)
+		{
+			if (condition())
+				return true;
+			Thread.Sleep(50);
+		}
+
+		return false;
+	}
+}

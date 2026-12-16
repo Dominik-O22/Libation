@@ -219,6 +219,11 @@ public class BackgroundFileSystem : IDisposable
 		if (Path.GetFileName(path).Contains("LibationContext.db"))
 			return;
 
+		// Atomic writes and cross-device moves create a .<guid>.libation-partial file and rename it into place.
+		// It is gone by the time the rename happens, and the rename's event for the final name adds the real file.
+		if (Path.GetFileName(path).EndsWith(FileUtility.PartialFileExtension, StringComparison.Ordinal))
+			return;
+
 		// Whether it exists and what it is were two questions, and the answer to the first could stop being true
 		// before the second was asked: a download's temp file, or a folder the user has just moved or deleted, is
 		// gone by the time its attributes are read. One question instead, and its failure means the same thing
@@ -238,6 +243,12 @@ public class BackgroundFileSystem : IDisposable
 		try
 		{
 			return File.GetAttributes(path);
+		}
+		// The path is simply gone, which is normal for transient files. No stack trace needed.
+		catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+		{
+			Serilog.Log.Logger.Verbose("Nothing to add to the file cache for {Path}: {Reason}", (string)path, ex.GetType().Name);
+			return null;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
