@@ -186,14 +186,20 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 	{
 		try
 		{
+			var removed = 0;
 			foreach (var leftover in decryptOutputPaths.Where(p => File.Exists(p)))
-				FileUtility.TrySaferDelete(leftover);
+				if (FileUtility.TrySaferDelete(leftover))
+					removed++;
 
 			if (audioMovedToBooks)
 			{
 				foreach (var cacheFile in cacheFilePaths.Where(p => File.Exists(p)))
-					FileUtility.TrySaferDelete(cacheFile);
+					if (FileUtility.TrySaferDelete(cacheFile))
+						removed++;
 			}
+
+			if (removed > 0)
+				Serilog.Log.Logger.Information("Cleanup removed {Count} temporary download/decrypt files", removed);
 		}
 		catch (Exception ex)
 		{

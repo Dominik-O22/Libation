@@ -59,15 +59,22 @@ public sealed class ProcessScratchDirectory : IDisposable
 	public void Dispose()
 	{
 		try { lockStream.Dispose(); } catch { }
+		var removed = false;
 		try
 		{
 			if (Directory.Exists(FullName))
+			{
 				Directory.Delete(FullName, recursive: true);
+				removed = true;
+			}
 		}
 		catch (Exception ex)
 		{
 			try { Serilog.Log.Logger.Debug(ex, "Could not delete scratch folder {Folder}", FullName); } catch { }
 		}
+		// may run at process exit, after Serilog has been shut down
+		if (removed)
+			try { Serilog.Log.Logger.Information("Removed process scratch folder {Folder}", FullName); } catch { }
 	}
 
 	/// <summary>
@@ -125,6 +132,8 @@ public sealed class ProcessScratchDirectory : IDisposable
 			// may be called very early, before Serilog is configured
 			try { Serilog.Log.Logger.Warning(ex, "Error sweeping stale scratch files in {Folder}", parentDirectory); } catch { }
 		}
+		if (deleted > 0)
+			try { Serilog.Log.Logger.Information("Removed {Count} stale scratch folders and files from {Folder}", deleted, parentDirectory); } catch { }
 		return deleted;
 	}
 

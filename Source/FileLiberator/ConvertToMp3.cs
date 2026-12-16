@@ -176,8 +176,8 @@ public class ConvertToMp3 : AudioDecodable, IProcessable<ConvertToMp3>
 		}
 		finally
 		{
-			if (!moved)
-				FileUtility.TrySaferDelete(tempPath);
+			if (!moved && File.Exists(tempPath) && FileUtility.TrySaferDelete(tempPath))
+				try { Serilog.Log.Logger.Information("Removed MP3 conversion scratch file {File}", tempPath); } catch { }
 		}
 	}
 

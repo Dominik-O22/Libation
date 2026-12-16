@@ -46,6 +46,7 @@ public static class UpgradeTempFiles
 			if (!IsStagingDirectory(dir, tempRoot) || !Directory.Exists(dir))
 				return false;
 			Directory.Delete(dir!, recursive: true);
+			try { Serilog.Log.Logger.Information("Removed upgrade staging folder {Folder}", dir); } catch { }
 			return true;
 		}
 		catch (Exception ex)

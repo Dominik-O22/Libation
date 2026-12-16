@@ -64,15 +64,21 @@ public class TempSearchEngine : ISearchEngine, IDisposable
 	/// <summary>Deletes this instance's index. Best-effort.</summary>
 	public void Dispose()
 	{
+		var removed = false;
 		try
 		{
 			if (Directory.Exists(SearchEnginePath))
+			{
 				Directory.Delete(SearchEnginePath, recursive: true);
+				removed = true;
+			}
 		}
 		catch (Exception ex)
 		{
 			Serilog.Log.Logger.Debug(ex, "Could not delete temporary search index {Path}", SearchEnginePath);
 		}
+		if (removed)
+			try { Serilog.Log.Logger.Information("Removed temporary search index {Folder}", SearchEnginePath); } catch { }
 		GC.SuppressFinalize(this);
 	}
 

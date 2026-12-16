@@ -78,8 +78,8 @@ public class MoveWithProgress
 		{
 			if (moved)
 				FileUtility.SaferDelete(sourceFileInfo.FullName);
-			else
-				FileUtility.TrySaferDelete(partialFile.FullName);
+			else if (File.Exists(partialFile.FullName) && FileUtility.TrySaferDelete(partialFile.FullName))
+				try { Log.Logger.Information("Removed incomplete cross-device move file {File}", partialFile.FullName); } catch { }
 		}
 		return moved;
 	}

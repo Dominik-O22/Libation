@@ -209,8 +209,8 @@ public static class FileUtility
 		}
 		finally
 		{
-			if (File.Exists(partial))
-				TrySaferDelete(partial);
+			if (File.Exists(partial) && TrySaferDelete(partial))
+				try { Serilog.Log.Logger.Information("Removed incomplete atomic write file {File}", partial); } catch { }
 		}
 	}
 
