@@ -23,7 +23,7 @@ Nearly 100% of the difference is look and feel -- it's a matter of preference.
 | Chardonnay | `%LocalAppData%\Libation` |
 | Classic | `%LocalAppData%\Libation-Classic` |
 
-Do not install to `Program Files`. Read-only install folders break configuration and in-app updates.
+Do not install to `Program Files`. Read-only install folders break configuration and in-app updates (see [Troubleshooting](/docs/advanced/troubleshoot#windows-program-files-upgrade)).
 
 **Portable (advanced):** download the `.zip` instead, extract to a folder you can write to, and run `Libation.exe` from that folder. Zips are also what the in-app updater uses when you choose to upgrade from inside Libation. Extract to a normal local path, not inside OneDrive or another synced folder - see [Troubleshooting](/docs/advanced/troubleshoot#windows-cloud-sync-install).
 
@@ -37,6 +37,36 @@ Requires 64-bit Windows 10 or later. Older versions of Windows are not supported
 - [Linux](./installation/linux.md) (if you use **Snap**, read the [Snap](./installation/linux.md#snap) section after each refresh so `appsettings.json` and `LibationFiles` stay on the same revision)
 - [MacOS](./installation/mac.md)
 
+## Pre-release updates (alphas, betas, and release candidates) {#pre-release-updates}
+
+By default, Libation only checks for stable releases. Starting in **14.3.0**, you can opt into pre-release builds (alphas, betas, and release candidates) from inside the app.
+
+### Why pre-releases exist
+Pre-releases let you get urgent fixes—such as responses to Audible API or DRM changes—before a full stable release has finished testing. Because they are still being tested, they are off by default.
+
+> [!NOTE]
+> **Which version are you on?**
+> - **`14.2.5` or earlier:** Neither pre-release option exists. Upgrade to `14.3.0` or newer first (in-app via **About... -> Check for Upgrade**, or manually from [GitHub Releases](https://github.com/LibationOrg/Libation/releases)).
+> - **`14.3.0`:** Has the ongoing **Settings -> Important** pre-release setting (which checks for all future pre-releases), but not the one-off **About...** checkbox.
+> - **`14.3.1` or newer (including `14.4`+):** Supports both the one-off **About...** checkbox and the ongoing **Settings -> Important** setting.
+
+### How to check for pre-releases
+
+- **One-off check (`14.3.1` or newer, stay on stable afterward):** Open **About...**, check **Include pre-releases**, and click **Check for Upgrade** (where in-app upgrades are supported by your OS). This checks for the latest pre-release once without changing your Settings, so you will move back to stable when the next stable release ships without continuing on future alphas/betas.
+- **Ongoing pre-release updates (`14.3.0` or newer):** Open **Settings -> Important**, check **Include pre-releases when checking for Libation updates**, and save. Libation will then include pre-releases in startup checks (if **Check for new Libation versions at startup** is enabled) and in **About... -> Check for Upgrade**.
+
+If an in-app upgrade fails on Windows or is unavailable on Linux, see [Windows `Program Files` upgrades](/docs/advanced/troubleshoot#windows-program-files-upgrade) or [Linux in-app upgrades](/docs/advanced/troubleshoot#linux-in-app-upgrade).
+
+### What's new in 14.3.0
+Upgrading from `14.2.5` (or earlier) to `14.3.0`+ enables:
+- **Automatic recovery from Audible `CustomerThrottled` / obsolete device registration errors:** Instead of failing downloads or requiring you to delete and re-add accounts, Libation detects obsolete registration throttling, switches your profile to Android + Widevine, preserves all accounts and marketplaces, prompts for a fresh sign-in, and clears stalled download deferrals automatically.
+- **Updated Audible authentication:** Adds support for Audible's newer Bearer token authentication with automatic fallback to legacy tokens when needed.
+- **Pre-release update channel:** Adds **Include pre-releases when checking for Libation updates** (including `libationcli version --check-for-upgrade` support).
+- **Clearer download error reporting and platform fixes:** Surfaces real failure causes (such as a full disk) instead of generic download errors, explains `audible://` browser sign-in links, and fixes Linux Wayland blank sign-in windows.
+
+> [!WARNING]
+> **Downgrading back to 14.2.5 or earlier:** Pre-releases record `-rc.X` version tags in your database, which older versions fail to parse (`FormatException`). If you ever downgrade from a pre-release back to `14.2.5`, see [Library fails to load after downgrading from a pre-release](/docs/advanced/troubleshoot#library-fails-to-load-after-downgrading-from-a-pre-release-formatexception).
+
 ## Create Accounts
 
 Create your account(s):
@@ -48,6 +78,18 @@ Create your account(s):
 ::: tip Pre-Amazon accounts
 Most people use a normal region and their Audible **email**. If your account predates Amazon and still signs in with a **username**, choose a **pre-amazon** locale and put that username in the Audible email/login field.
 :::
+
+### Account Settings Columns
+
+The Accounts table in **Settings > Accounts** contains the following options for each account:
+
+- **Scan**: When checked, this account will be automatically included whenever you run a library scan.
+- **Signed in?**: Indicates authentication status:
+  - **Checked (full checkmark):** Signed in with modern credentials (both ADP request signing and Bearer authorization tokens, using the latest Android device registration profile).
+  - **Indeterminate (dash or half-checked):** Signed in with legacy credentials (valid tokens such as ADP request signatures or an older device registration). Libation continues using these legacy credentials without forcing a re-login until challenged by Audible.
+  - **Unchecked (empty):** Not signed in, or marked for fresh authentication. If you need to refresh your credentials or device registration without deleting your account or losing your additional marketplaces, simply uncheck **Signed in?** and click **Save**. Libation preserves all your account settings and prompts you for a fresh sign-in on your next scan or download.
+- **Marketplaces**: Lets you scan and import titles from secondary Audible marketplaces associated with this account (see below).
+- **Delete (`x`)**: Removes the account from Libation. (Your downloaded audiobooks and library database are preserved).
 
 ### Titles bought from another country
 

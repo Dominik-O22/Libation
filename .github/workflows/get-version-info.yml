@@ -1,0 +1,104 @@
+# get-version-info.yml
+# Gets the version and build info from the Directory.Build.props file
+---
+name: Get Version Info
+
+on:
+  workflow_dispatch:
+    inputs:
+      validate-version-tag:
+        type: boolean
+        description: 'Fail if version tag already exist'
+      version-override:
+        type: string
+        description: 'Version number to use in release tag'
+  workflow_call:
+    inputs:
+      validate-version-tag:
+        type: boolean
+        description: 'Fail if version tag already exist'
+      version-override:
+        type: string
+        description: 'Version number to use in release tag'
+    outputs:
+      dotnet-version:
+        description: "The version of .NET required to build"
+        value: ${{ jobs.get-version-info.outputs.dotnet-version }}
+      build-version:
+        description: "The version number from the branch's Directory.Build.props file"
+        value: ${{ jobs.get-version-info.outputs.build-version }}
+      version-tag:
+        description: "The tag name to use to create a release (only if inputs.validate-version-tag is true)"
+        value: ${{ jobs.get-version-info.outputs.version-tag }}
+
+env:
+  VERSION_PROPERTY_FILE: 'Directory.Build.props'
+
+jobs:
+  get-version-info:
+    runs-on: ubuntu-slim
+    outputs:
+      dotnet-version: ${{ steps.get_version.outputs.dotnet-version }}
+      build-version: ${{ steps.get_version.outputs.build-version }}
+      version-tag: ${{ steps.find_tag.outputs.version-tag }}
+    steps:
+    
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          sparse-checkout: ${{ env.VERSION_PROPERTY_FILE }}
+          sparse-checkout-cone-mode: false
+      
+      - name: Override version in props file
+        if: ${{ inputs.version-override != '' }}
+        run: sed -Ei 's/(<Version>).*(<\/Version>)/\1${{ inputs.version-override }}\2/' ${{ env.VERSION_PROPERTY_FILE }}
+
+      - name: Get build version and dotnet target version
+        id: get_version
+        run: |
+          PROPS_URL="https://github.com/${{ github.repository }}/blob/${{ github.ref }}/${{ env.VERSION_PROPERTY_FILE }}"
+          REF_URL="https://github.com/${{ github.repository }}/tree/${{ github.ref }}"
+          
+          echo "Build Proprities retrieved from latest [${{ env.VERSION_PROPERTY_FILE }}]($PROPS_URL) " \
+               "on [${{ github.ref }}]($REF_URL)"  >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          
+          build_version="$(sed -En 's/.*<Version>(.*)<\/Version>.*/\1/p' ./${{ env.VERSION_PROPERTY_FILE }})"
+          echo "build-version=${build_version}" >> "${GITHUB_OUTPUT}"
+          override=${{ inputs.version-override }}
+          echo "| Build Version ${override:+(overridden in workflow) }| $build_version |" >> $GITHUB_STEP_SUMMARY
+          
+          target_framework="$(sed -En 's/.*<TargetFramework>(.*)<\/TargetFramework>.*/\1/p' ./${{ env.VERSION_PROPERTY_FILE }})"
+          echo "| Target Framework | $target_framework |" >> $GITHUB_STEP_SUMMARY
+          
+          dotnet_version="$(sed -En 's/net([0-9]+).*/\1/p' <<< $target_framework).x"
+          echo "dotnet-version=${dotnet_version}" >> "${GITHUB_OUTPUT}"
+          echo "| Dotnet Version | $dotnet_version |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+      - name: Find tag from version number
+        id: find_tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version_tag="v${{ steps.get_version.outputs.build-version }}"
+          echo "version-tag=${version_tag}" >> "${GITHUB_OUTPUT}"
+          PROPS_URL="https://github.com/${{ github.repository }}/blob/${{ github.ref }}/${{ env.VERSION_PROPERTY_FILE }}"
+          TAG_URL=https://github.com/${{ github.repository }}/releases/tag/$version_tag
+          
+          if (gh api repos/${{ github.repository }}/git/ref/tags/$version_tag --silent); then
+            echo ":bangbang: The $version_tag tag [already exists]($TAG_URL)." >> $GITHUB_STEP_SUMMARY
+            if [ "${{ inputs.validate-version-tag }}" = "true" ]; then
+              if [ "${{ inputs.version-override }}" = "" ]; then
+                message="Try editing the \`<Version>\` number in [${{ env.VERSION_PROPERTY_FILE }}]($PROPS_URL)."
+              else
+                message="Provide a different version number."
+              fi
+              echo ":x: Validation Fail: $message" >> $GITHUB_STEP_SUMMARY
+              exit 1
+            fi
+          else
+            echo ":white_check_mark: The \`$version_tag\` tag is available on ${{ github.repository }}" >> $GITHUB_STEP_SUMMARY
+          fi

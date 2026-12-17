@@ -1,4 +1,4 @@
-﻿using AudibleApi;
+using AudibleApi;
 using AudibleApi.Common;
 using Dinah.Core;
 using LibationFileManager;
@@ -7,6 +7,7 @@ using Polly;
 using Polly.Retry;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Threading.Channels;
 
 namespace AudibleUtilities;
@@ -15,7 +16,11 @@ namespace AudibleUtilities;
 public class ApiExtended
 {
 	public static Func<Account, ILoginChoiceEager>? LoginChoiceFactory { get; set; }
+	/// <summary>Raised after an account completes a forced re-registration or credential upgrade.</summary>
+	public static event Action<Account>? AccountReRegistered;
+	internal static void OnAccountReRegistered(Account account) => AccountReRegistered?.Invoke(account);
 	public Api Api { get; private set; }
+	public Account Account { get; private set; }
 
 	private const int MaxConcurrency = 10;
 	private const int BatchSize = 50;
@@ -24,7 +29,22 @@ public class ApiExtended
 	/// <summary>Upper bound on how many dropped titles a single log entry will name.</summary>
 	private const int MaxLoggedTitles = 50;
 
-	private ApiExtended(Api api) => Api = api;
+	private ApiExtended(Api api, Account account)
+	{
+		Api = api;
+		Account = account;
+
+		// Configure the API to present only the authentication methods the account actually possesses.
+		var methods = ApiAuthenticationMethod.None;
+		if (account.IdentityTokens?.HasRequiredTokens(ApiAuthenticationMethod.AdpSignature) == true)
+			methods |= ApiAuthenticationMethod.AdpSignature;
+		if (account.IdentityTokens?.HasRequiredTokens(ApiAuthenticationMethod.BearerToken) == true)
+			methods |= ApiAuthenticationMethod.BearerToken;
+
+		Api.AuthenticationMethods = methods != ApiAuthenticationMethod.None
+			? methods
+			: ApiAuthenticationMethod.AdpSignature;
+	}
 
 	private static readonly SemaphoreSlim InteractiveLoginGate = new(1, 1);
 
@@ -41,9 +61,13 @@ public class ApiExtended
 		ArgumentValidator.EnsureNotNull(account, nameof(account));
 		ArgumentValidator.EnsureNotNull(account.AccountId, nameof(account.AccountId));
 		var locale = ArgumentValidator.EnsureNotNull(account.Locale, nameof(account.Locale));
+		var expectedAmazonAccountId = account.LastAmazonAccountId ?? account.IdentityTokens?.AmazonAccountId;
 
 		try
 		{
+			if (account.RequiresReRegistration)
+				throw new AuthenticationRequiredException(account, "Account requires a fresh login and device registration.");
+
 			Serilog.Log.Logger.Information("{@DebugInfo}", new
 			{
 				AccountMaskedLogEntry = account.MaskedLogEntry,
@@ -55,7 +79,8 @@ public class ApiExtended
 					AudibleApiStorage.AccountsSettingsFile,
 					account.GetIdentityTokensJsonPath(),
 					storeLocale);
-			return new ApiExtended(api);
+			recordLastAmazonAccountIdIfMissing(account);
+			return new ApiExtended(api, account);
 		}
 		catch (Exception ex)
 		{
@@ -82,9 +107,11 @@ public class ApiExtended
 				throw new AuthenticationRequiredException(
 					account,
 					message: $"Stored credentials for {account.MaskedLogEntry} "
-						+ (missingCredentials ? "are missing or incomplete" : "could not be used")
+						+ (account.RequiresReRegistration
+							? "require a new login and device registration"
+							: missingCredentials ? "are missing or incomplete" : "could not be used")
 						+ (LoginChoiceFactory is null
-							? " and interactive login is not available in this context (CLI/Docker)."
+							? $" and interactive login is not available in this context (CLI/Docker). Run 'libationcli login-external --account {account.AccountId} --locale {locale.Name}' to sign in."
 							: " and interactive login was not allowed.")
 						+ $" {ex.Message}",
 					innerException: ex);
@@ -93,6 +120,45 @@ public class ApiExtended
 			await InteractiveLoginGate.WaitAsync();
 			try
 			{
+				// Re-read disk state first: another concurrent caller may have completed login while we waited on the gate.
+				if (File.Exists(AudibleApiStorage.AccountsSettingsFile))
+				{
+					Account? reloaded;
+					using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+						reloaded = persister.AccountsSettings.GetAccount(account.AccountId, locale.Name);
+
+					if (reloaded is not null)
+					{
+						// Sync IdentityTokens before RequiresReRegistration: any setter on `account`
+						// triggers an attached caller AccountsSettingsPersister to flush its in-memory copy.
+						if (reloaded.IdentityTokens is not null)
+							account.IdentityTokens = reloaded.IdentityTokens;
+						expectedAmazonAccountId ??= reloaded.LastAmazonAccountId ?? reloaded.IdentityTokens?.AmazonAccountId;
+						if (reloaded.LastAmazonAccountId is not null)
+							account.LastAmazonAccountId = reloaded.LastAmazonAccountId;
+						account.RequiresReRegistration = reloaded.RequiresReRegistration;
+					}
+
+					if (!account.RequiresReRegistration
+						&& AccountCredentialStatus.GetSignInStatus(account) == AccountSignInStatus.Modern)
+					{
+						try
+						{
+							var cachedApi = await EzApiCreator.GetApiAsync(
+								locale,
+								AudibleApiStorage.AccountsSettingsFile,
+								account.GetIdentityTokensJsonPath(),
+								storeLocale);
+							recordLastAmazonAccountIdIfMissing(account);
+							return new ApiExtended(cachedApi, account);
+						}
+						catch (Exception retryEx)
+						{
+							Serilog.Log.Logger.Debug(retryEx, "Non-interactive retry after InteractiveLoginGate failed for {Account}; proceeding with interactive login.", account.MaskedLogEntry);
+						}
+					}
+				}
+
 				Serilog.Log.Logger.Information("{@DebugInfo}", new
 				{
 					LoginType = nameof(ILoginChoiceEager),
@@ -100,12 +166,31 @@ public class ApiExtended
 					LocaleName = locale.Name
 				});
 
+				if (account.RequiresReRegistration)
+				{
+					account.IdentityTokens?.Invalidate();
+					using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+					{
+						var matching = persister.AccountsSettings.GetAccount(account.AccountId, account.Locale?.Name);
+						matching?.IdentityTokens?.Invalidate();
+					}
+				}
+
+				bool missingRequiredTokens = account.IdentityTokens is not null && !account.IdentityTokens.HasRequiredTokens(AccountCredentialStatus.RequiredAuthenticationMethods);
+				bool forceLogin = missingRequiredTokens || account.RequiresReRegistration;
 				var api = await EzApiCreator.GetApiAsync(
 					LoginChoiceFactory(account),
 					locale,
 					AudibleApiStorage.AccountsSettingsFile,
 					account.GetIdentityTokensJsonPath(),
-					Configuration.Instance.GetDeviceRegistrationProfile());
+					Configuration.Instance.GetDeviceRegistrationProfile(),
+					forceLogin: forceLogin,
+					requiredAuthMethods: AccountCredentialStatus.RequiredAuthenticationMethods);
+
+				SyncAccountFromDiskAfterLogin(account, expectedAmazonAccountId: expectedAmazonAccountId);
+
+				if (forceLogin)
+					OnAccountReRegistered(account);
 
 				// login happens against the account's own marketplace, so the api it hands back reads that one.
 				// re-create once the tokens exist if some other marketplace is the one actually wanted.
@@ -116,7 +201,7 @@ public class ApiExtended
 						account.GetIdentityTokensJsonPath(),
 						storeLocale);
 
-				return new ApiExtended(api);
+				return new ApiExtended(api, account);
 			}
 			finally
 			{
@@ -125,18 +210,106 @@ public class ApiExtended
 		}
 	}
 
+	private static void recordLastAmazonAccountIdIfMissing(Account account)
+	{
+		if (account.LastAmazonAccountId is not null || account.IdentityTokens?.AmazonAccountId is not { } amazonId)
+			return;
+
+		account.LastAmazonAccountId = amazonId;
+		if (!File.Exists(AudibleApiStorage.AccountsSettingsFile))
+			return;
+
+		using var persister = AudibleApiStorage.GetAccountsSettingsPersister();
+		var matching = persister.AccountsSettings.GetAccount(account.AccountId, account.Locale?.Name);
+		if (matching is not null && matching.LastAmazonAccountId is null)
+			matching.LastAmazonAccountId = amazonId;
+	}
+
+	/// <summary>
+	/// Reloads newly persisted tokens onto the in-memory <paramref name="account"/> before clearing
+	/// <see cref="Account.RequiresReRegistration"/>, so an open caller persister cannot flush stale
+	/// invalidated tokens back over the new ones on disk.
+	/// When <paramref name="expectedAmazonAccountId"/> (or <see cref="Account.LastAmazonAccountId"/>) is known
+	/// and differs from the newly signed-in <c>AmazonAccountId</c>, invalidates the mismatched tokens and
+	/// throws <see cref="AmazonAccountMismatchException"/>.
+	/// </summary>
+	internal static void SyncAccountFromDiskAfterLogin(Account account, string? accountsSettingsFile = null, string? expectedAmazonAccountId = null)
+	{
+		using (var persister = accountsSettingsFile is null
+			? AudibleApiStorage.GetAccountsSettingsPersister()
+			: new AccountsSettingsPersister(accountsSettingsFile))
+		{
+			var matching = persister.AccountsSettings.GetAccount(account.AccountId, account.Locale?.Name);
+			if (matching is not null)
+			{
+				var actualAmazonAccountId = matching.IdentityTokens?.AmazonAccountId;
+				expectedAmazonAccountId ??= matching.LastAmazonAccountId;
+				if (!string.IsNullOrWhiteSpace(expectedAmazonAccountId)
+					&& !string.IsNullOrWhiteSpace(actualAmazonAccountId)
+					&& !string.Equals(expectedAmazonAccountId, actualAmazonAccountId, StringComparison.OrdinalIgnoreCase))
+				{
+					// Do not leave the mismatched token active on this account.
+					matching.IdentityTokens?.Invalidate();
+					matching.RequiresReRegistration = true;
+					account.IdentityTokens?.Invalidate();
+					account.RequiresReRegistration = true;
+
+					var matchedOtherAccount = persister.AccountsSettings.Accounts.FirstOrDefault(a =>
+						!ReferenceEquals(a, matching)
+						&& string.Equals(a.Locale?.Name, matching.Locale?.Name, StringComparison.OrdinalIgnoreCase)
+						&& string.Equals(a.LastAmazonAccountId ?? a.IdentityTokens?.AmazonAccountId, actualAmazonAccountId, StringComparison.OrdinalIgnoreCase));
+
+					throw new AmazonAccountMismatchException(matching, expectedAmazonAccountId, actualAmazonAccountId, matchedOtherAccount);
+				}
+
+				if (matching.IdentityTokens is not null)
+					account.IdentityTokens = matching.IdentityTokens;
+				if (!string.IsNullOrWhiteSpace(actualAmazonAccountId))
+				{
+					matching.LastAmazonAccountId = actualAmazonAccountId;
+					account.LastAmazonAccountId = actualAmazonAccountId;
+				}
+				matching.RequiresReRegistration = false;
+			}
+		}
+		account.RequiresReRegistration = false;
+	}
+
 	private static AsyncRetryPolicy policy { get; }
 		= Policy.Handle<Exception>()
 		// 2 retries == 3 total
 		.RetryAsync(2);
 
-	public Task<List<Item>> GetLibraryValidatedAsync(LibraryOptions libraryOptions)
+	public async Task<List<Item>> GetLibraryValidatedAsync(LibraryOptions libraryOptions)
 	{
 		// bug on audible's side. the 1st time after a long absence, a query to get library will return without titles or authors. a subsequent identical query will be successful. this is true whether or not tokens are refreshed
 		// worse, this 1st dummy call doesn't seem to help:
 		//    var page = await api.GetLibraryAsync(new AudibleApi.LibraryOptions { NumberOfResultPerPage = 1, PageNumber = 1, PurchasedAfter = DateTime.Now.AddYears(-20), ResponseGroups = AudibleApi.LibraryOptions.ResponseGroupOptions.ALL_OPTIONS });
 		// i don't want to incur the cost of making a full dummy call every time because it fails sometimes
-		return policy.ExecuteAsync(() => getItemsAsync(libraryOptions));
+		try
+		{
+			return await policy.ExecuteAsync(() => getItemsAsync(libraryOptions));
+		}
+		catch (NotAuthenticatedException ex)
+		{
+			if (Account is not null && Account.SignInStatus == AccountSignInStatus.Legacy)
+			{
+				Account.RequiresReRegistration = true;
+				using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+				{
+					var matching = persister.AccountsSettings.GetAccount(Account.AccountId, Account.Locale?.Name);
+					if (matching is not null)
+						matching.RequiresReRegistration = true;
+				}
+
+				throw new AuthenticationRequiredException(
+					Account,
+					$"Stored legacy credentials for {Account.MaskedLogEntry} were rejected by Audible. A fresh sign-in is required to upgrade to modern credentials.",
+					ex);
+			}
+
+			throw;
+		}
 	}
 
 	/// <summary>

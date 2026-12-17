@@ -6,7 +6,9 @@ namespace FileLiberator;
 
 /// <summary>
 /// Detects a rare Audible API failure mode where ADRM licenserequest returns Sable error 000307
-/// with acr:null. Some titles (e.g. B08XDZCH78 in the US marketplace) only deliver via Widevine.
+/// with acr:null.
+/// Some titles (e.g. B08XDZCH78 in the US marketplace, or non-US titles where legacy AAX is disabled)
+/// only deliver via Widevine.
 /// Keep all detection here so this edge case does not spread through download or UI code.
 /// </summary>
 public static class WidevineRecommendation
@@ -52,8 +54,11 @@ public static class WidevineRecommendation
 		return !config.UseWidevine && IsAdrmLicenseUnavailableError(ex);
 	}
 
-	/// <summary>One line for logs and CLI when <see cref="ShouldRecommendWidevine"/> applies.</summary>
-	public static string BuildLogSummary(string bookTitleWithSubtitle)
-		=> $"{bookTitleWithSubtitle}: Audible returned no ADRM license (Sable acr:null). "
-			+ "Some rare titles only download with Widevine — try Settings > Audio File Options > Use Widevine DRM.";
+	/// <summary>One line for logs and CLI when <see cref="ShouldRecommendWidevine(ApiErrorException, Configuration)"/> applies.</summary>
+	public static string BuildLogSummary(string bookTitleWithSubtitle, string? accountId = null)
+	{
+		var accountSuffix = string.IsNullOrWhiteSpace(accountId) ? "" : $" for account '{accountId}'";
+		return $"{bookTitleWithSubtitle}: Standard (ADRM) license unavailable. "
+			+ $"Libation enabled Widevine DRM and marked account{accountSuffix} for re-registration. Sign in to complete setup.";
+	}
 }

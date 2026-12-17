@@ -39,6 +39,18 @@ There are two possible causes of this error.
    1. [Run hangover](#how-to-run-the-hangover-app) and execute the following command in the "Database" tab: `PRAGMA journal_mode=DELETE`
    2. run this command in your terminal: `sqlite3 "path/to/libation/files/LibationContext.db" "PRAGMA journal_mode=DELETE;"`
 
+## Library fails to load after downgrading from a pre-release (`FormatException`)
+
+**Symptoms:** After downgrading from a pre-release build (for example `14.3.0-rc.1` back to `14.2.5`), Libation throws `System.FormatException` while loading the library and the book grid stays empty.
+
+**Cause:** Pre-release builds record semantic version strings with a suffix (such as `14.3.0-rc.1`) in `UserDefinedItem.LastDownloadedVersion`. Releases prior to `14.3.0` parse that column with `System.Version.Parse`, which rejects the `-...` suffix.
+
+**Fix:** [Run hangover](#how-to-run-the-hangover-app) and execute the following command in the "Database" tab (or run it with `sqlite3` against `LibationContext.db`) to strip the pre-release suffix:
+
+```sql
+UPDATE UserDefinedItem SET LastDownloadedVersion = substr(LastDownloadedVersion, 1, instr(LastDownloadedVersion, '-') - 1) WHERE LastDownloadedVersion LIKE '%-%';
+```
+
 ## Library scan fails ("Unexpected character" or "HTML instead of JSON")
 
 Audible returned an HTML page instead of JSON. Common causes: transient outage, expired login, VPN/proxy, or rate limiting. What to try:
@@ -166,14 +178,16 @@ That leaves three options: wait for signed builds, run Libation on a machine tha
 
 Code signing is in progress. Libation has applied to the [SignPath Foundation](https://signpath.io/), which signs open source projects for free. Signed builds run under Smart App Control with nothing to change on your side. The application has to be approved first, so there is no date for it; watch the [releases page](https://github.com/rmcrackan/Libation/releases). Signing will not silence every Windows warning at once, because SmartScreen keeps warning about new downloads until they earn a reputation, signed or not.
 
-> [!WARNING] Turning Smart App Control off cannot be undone
-> Windows will not turn Smart App Control back on without a reset or reinstall, so weigh that against simply waiting. An earlier version of this page suggested disabling it temporarily and re-enabling it afterwards. That is not possible; ignore that advice if you saw it.
+> [!WARNING]
+> **Re-enabling Smart App Control depends on your Windows 11 build**
+>
+> On earlier Windows 11 builds, turning Smart App Control off cannot be undone without resetting or reinstalling Windows. On up-to-date Windows 11 systems (24H2, 25H2, and 26H2 with 2026 cumulative updates), Microsoft allows turning Smart App Control back **On** from **Smart App Control settings** without a clean install, provided **optional diagnostic data** is enabled and the device is not in S Mode, organization-managed, or blocked by developer/policy settings (see [Microsoft's Smart App Control FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions#can-i-turn-smart-app-control-on-manually)). Note that turning it back on will block unsigned Libation builds again while it is active.
 
 **If it is already Off**
 
 Then the block comes from a different Application Control or Device Guard policy, normally one set by whoever manages the PC. Ask them to allow Libation.
 
-Reports: [#1873](https://github.com/rmcrackan/Libation/issues/1873), [#1876](https://github.com/rmcrackan/Libation/issues/1876), [#1967](https://github.com/rmcrackan/Libation/issues/1967).
+Reports: [#1873](https://github.com/rmcrackan/Libation/issues/1873), [#1876](https://github.com/rmcrackan/Libation/issues/1876), [#1967](https://github.com/rmcrackan/Libation/issues/1967), [#2219](https://github.com/rmcrackan/Libation/issues/2219).
 
 ### Recover from an incomplete in-app upgrade {#windows-incomplete-in-app-upgrade}
 
@@ -189,6 +203,17 @@ If Libation reports that an in-app upgrade did not replace every install file, o
 Install Libation to a normal local path, not inside OneDrive, Dropbox, or a similar synced folder. The `*-setup.exe` installer does this for you by installing under `%LocalAppData%`.
 
 Sync clients replace files with placeholders, restore old copies, and leave conflict copies behind. Inside an install folder that breaks in-app upgrades, and inside your Libation data folder it can corrupt the search index.
+
+### In-app upgrade fails when installed in `Program Files` {#windows-program-files-upgrade}
+
+**Symptoms:** Libation prompts to upgrade, downloads the update, and then fails during extraction/installation (or `appsettings.json` changes do not stick).
+
+**Cause:** Windows protects `Program Files` and `Program Files (x86)` with restricted write permissions. Non-elevated Libation runs cannot write configuration files there, and the in-app updater (`ZipExtractor`) must request UAC elevation—which fails if you do not have admin rights, dismiss the prompt, or Windows/security software blocks modifying `Program Files`.
+
+**Fix:** Do not install Libation in `Program Files`.
+1. Quit Libation completely.
+2. Download the latest `*-setup.exe` installer from [Releases](https://github.com/rmcrackan/Libation/releases) (it installs to `%LocalAppData%\Libation` or `%LocalAppData%\Libation-Classic`, which requires no admin rights), **or** extract the `.zip` to a user-writable folder such as `C:\Apps\Libation`.
+3. Remove the old `Program Files` installation. Your library database and settings in `%UserProfile%\Libation` are separate and will remain intact.
 
 ### Hangover (Windows)
 
@@ -247,6 +272,19 @@ On some Linux setups the home directory or default temp area sits on a stacked o
 
 **What to try:** In **Settings -> Download/Decrypt**, set **Books** and the **in-progress / temporary** location (the folder used while files are downloaded and decrypted) to **shorter paths** on a normal, unencrypted volume if you can—for example an external drive mounted without an extra encryption layer. A user on Mint described this approach in [GitHub issue #1199](https://github.com/rmcrackan/Libation/issues/1199) (that thread also mentions `MissingMethodException`, which usually indicates a mismatched or partial install rather than path length alone).
 
+### In-app upgrade is unavailable or fails on Linux {#linux-in-app-upgrade}
+
+**Symptoms:** **About... -> Check for Upgrade** tells you that in-app upgrades are not supported, or downloading an update fails when launching the package manager.
+
+**Cause:** Libation's Linux in-app updater only supports `.deb` and `.rpm` installations (detected via `/usr/bin/libation` or `/bin/libation`) and delegates installation to `apt`, `dnf`, `dnf5`, or `yum` via `pkexec`. It cannot self-update when installed through:
+- **Snap, AppImage, AUR (`libation`), or Nix** — these are managed by their own package managers or updaters, not `apt`/`dnf`.
+- **Manual/portable directory extracts** — `/usr/bin/libation` is not present.
+- **Minimal desktops / headless sessions without a polkit agent (`pkexec`)** — elevation to install the `.deb`/`.rpm` fails.
+
+**Fix:**
+- **Snap / AUR / Nix / AppImage (AM/AppMan):** Update Libation using your package manager or updater instead of the in-app button. You can also uncheck **Check for new Libation versions at startup** in **Settings -> Important** so Libation stops prompting.
+- **Manual `.deb`/`.rpm` or portable installs:** Download the new package from [Releases](https://github.com/rmcrackan/Libation/releases) and install it manually (`sudo apt install ./libation.deb` or `sudo dnf5 install ./libation.rpm`).
+
 ### Linux Snap and SQLite write failures {#linux-snap-and-sqlite-write-failures}
 
 Symptoms include a crash on startup that mentions `LibationContext.db` under a path like `~/snap/libation/<number>/.local/share/Libation/`.
@@ -259,13 +297,27 @@ Symptoms include a crash on startup that mentions `LibationContext.db` under a p
 
 3. **Non-Snap build** - If you still suspect Snap confinement after the above, try a `.deb` / `.rpm` / AppImage build from [Releases](https://github.com/rmcrackan/Libation/releases) to compare behavior.
 
-## Download fails with "DRM license response not OK" or "Content license denied"
+## Download fails with "DRM license response not OK", "Content license denied", or `CustomerThrottled`
 
-These errors come from Audible refusing to grant a download license. Common causes:
+These errors come from Audible refusing to grant a download license. Depending on your Libation version, you may see:
+- **Libation 14.2.4 and earlier:** A generic "Content license denied" / "DRM license response not OK" error or a raw `CustomerThrottled` exception in the log, with no guidance on how to fix it.
+- **Libation 14.2.5:** A message explaining how to refresh your device registration by hand.
+- **Libation 14.3.0 and newer:** Automatic detection and guided re-registration (preserving all accounts, marketplaces, and history).
 
-1. **Device-registration trouble after Audible's early September 2026 changes** -- for `CustomerThrottled`, or when Audible's app plays the title, try the [full recovery procedure](/docs/advanced/device-registration#how-to-register-an-account-again): deregister Libation devices, upgrade to the [latest release](https://github.com/rmcrackan/Libation/releases/latest), remove/save the account, restart, verify removal, re-add, and scan/sign in. The full procedure includes extra steps only for logins that scan additional marketplaces. Your library and files are preserved. This is a recommended workaround, not a guaranteed fix.
-2. **Temporary Audible outage or Plus throttling** -- if recovery does not help, wait 24 to 48 hours, sometimes a few days. Heavy Plus downloading can still trigger genuine rate limits.
-3. **Title requires Widevine** -- some Plus titles no longer download as AAXC; enable **Use Widevine DRM** in Settings and re-add your account if prompted. The iPhone registration cannot use Widevine. See [issue #1580](https://github.com/rmcrackan/Libation/issues/1580) and [Device registration](/docs/advanced/device-registration#widevine).
+**Recommended fix — upgrade to the latest release (14.3.0 or newer):**
+- **If you are on `14.2.5` or earlier:** Upgrade to the latest stable release (`14.3.0+`) via **About... -> Check for Upgrade** (or manually from [GitHub Releases](https://github.com/LibationOrg/Libation/releases); Docker users can pull `:latest`).
+- **If you are on `14.3.0` and want a newer pre-release:** Enable **Include pre-releases when checking for Libation updates** in **Settings -> Important**, save, and click **About... -> Check for Upgrade** (note: this opts into all future pre-releases until you uncheck it).
+- **If you are on `14.3.1` or newer (including `14.4`+) and want a one-off pre-release:** Open **About...**, check **Include pre-releases**, and click **Check for Upgrade** (where in-app upgrades are supported).
+
+If the in-app upgrade fails or is unavailable on your OS, see [Windows `Program Files` upgrades](#windows-program-files-upgrade) or [Linux in-app upgrades](#linux-in-app-upgrade).
+
+For details on what the pre-release channel includes, see [Pre-release updates](/docs/getting-started#pre-release-updates).
+
+Common causes once you are on a current build:
+
+1. **Device-registration trouble (`CustomerThrottled` on obsolete profiles)** -- Libation automatically detects when `CustomerThrottled` is caused by an obsolete device profile or disabled Widevine. It automatically configures Android + Widevine and prompts you to sign in to re-register on your next scan or download, preserving all your account settings and marketplaces. See [Device registration](/docs/advanced/device-registration).
+2. **Volume rate limiting (`CustomerThrottled` after mass downloads)** -- downloading dozens of Plus titles in a short window or running [Scan for Better Quality Audiobooks](/docs/features/audio-file-formats#upgrading-existing-audiobooks-and-rate-limiting) to re-download your library can trigger Audible's server-side rate limits. Wait 24 to 48 hours for the block to expire, and turn on the [Daily download limit](/docs/features/daily-download-limit) (set to "All books" for bulk re-downloads) to pace your downloads.
+3. **Title requires Widevine** -- some titles no longer download as AAXC; enable **Use Widevine DRM** in Settings. Libation will prompt you to re-register your accounts if needed, without deleting them. See [Device registration](/docs/advanced/device-registration).
 4. **Spatial / Dolby Atmos requested (older Libation versions)** -- Audible now requires Widevine L1 for many spatial titles. Libation 13.1.3+ no longer offers spatial download. See [Spatial Audio & DRM](/docs/advanced/spatial-audio).
 5. **You no longer have rights to the title** -- it was returned, it left the Plus catalog, or the account that owned it is no longer active. Check the title in the Audible app or website.
 

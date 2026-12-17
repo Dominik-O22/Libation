@@ -79,4 +79,18 @@ public class WidevineRecommendationTests
 
 		Assert.IsFalse(WidevineRecommendation.ShouldRecommendWidevine(ex, config));
 	}
+
+	[TestMethod]
+	public void BuildLogSummary_includes_account_when_provided()
+	{
+		var summaryWithAccount = WidevineRecommendation.BuildLogSummary("Starsight", "user@example.com");
+		Assert.IsTrue(summaryWithAccount.Contains("Starsight"));
+		Assert.IsTrue(summaryWithAccount.Contains("user@example.com"));
+		Assert.IsTrue(summaryWithAccount.Contains("enabled Widevine DRM"));
+
+		var summaryWithoutAccount = WidevineRecommendation.BuildLogSummary("Starsight");
+		Assert.IsTrue(summaryWithoutAccount.Contains("Starsight"));
+		Assert.IsFalse(summaryWithoutAccount.Contains("for account"));
+		Assert.IsTrue(summaryWithoutAccount.Contains("enabled Widevine DRM"));
+	}
 }

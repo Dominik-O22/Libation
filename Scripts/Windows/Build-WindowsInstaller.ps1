@@ -108,17 +108,8 @@ if (-not $SkipPublish) {
     }
 }
 
-Write-Host 'Removing standalone WindowsConfigApp launcher artifacts ...'
-$removeFiles = @(
-    'WindowsConfigApp.exe',
-    'WindowsConfigApp.runtimeconfig.json',
-    'WindowsConfigApp.deps.json'
-)
 Push-Location $BinDir
 try {
-    foreach ($file in $removeFiles) {
-        if (Test-Path $file) { Remove-Item $file -Force }
-    }
     if (-not (Test-Path 'Libation.exe')) {
         throw "Libation.exe not found in $BinDir. Publish or point -BinDir at a complete output folder."
     }
@@ -142,9 +133,12 @@ $setupIcon = Join-Path $PSScriptRoot 'libation.ico'
 if (-not (Test-Path $setupIcon)) {
     throw "Installer icon not found: $setupIcon"
 }
+
+$VersionNum=$($Version -split "-")[0]
 $iss = Join-Path $PSScriptRoot 'Libation.iss'
 $defines = @(
     "/DMyVersion=$Version",
+    "/DMyVersionNum=$VersionNum",
     "/DMySetupIcon=$setupIcon",
     "/DMyReleaseName=$releaseName",
     "/DMyArchitecture=$Architecture",

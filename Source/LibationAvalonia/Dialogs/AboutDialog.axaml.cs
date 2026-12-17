@@ -1,9 +1,10 @@
-﻿using LibationAvalonia.Controls;
+﻿using AppScaffolding;
+using LibationAvalonia.Controls;
 using LibationAvalonia.ViewModels;
-using AppScaffolding;
 using LibationFileManager;
 using LibationUiBase;
 using LibationUiBase.Forms;
+using NuGet.Versioning;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -30,8 +31,8 @@ public partial class AboutDialog : DialogWindow
 		upgrader.DownloadCompleted += async (_, _) => await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => mainWindow?.ViewModel?.DownloadProgress = null);
 
 		_viewModel.CanCheckForUpgrade = false;
-		Version? latestVersion = null;
-		var result = await upgrader.CheckForUpgradeAsync(OnUpgradeAvailable);
+		NuGetVersion? latestVersion = null;
+		var result = await upgrader.CheckForUpgradeAsync(OnUpgradeAvailable, _viewModel.IncludePreRelease);
 
 		_viewModel.CanCheckForUpgrade = true;
 		_viewModel.UpgradeButtonText = result.Outcome switch
@@ -72,6 +73,7 @@ public class AboutVM : ViewModelBase
 {
 	public string Version { get; }
 	public bool CanCheckForUpgrade { get => field; set => this.RaiseAndSetIfChanged(ref field, value); } = true;
+	public bool IncludePreRelease { get => field; set => this.RaiseAndSetIfChanged(ref field, value); } = Configuration.Instance.CheckForPreRelease;
 	public string UpgradeButtonText { get => field; set => this.RaiseAndSetIfChanged(ref field, value); } = "Check for Upgrade";
 
 	public IEnumerable<LibationContributor> PrimaryContributors => LibationContributor.PrimaryContributors;

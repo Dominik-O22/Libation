@@ -1,4 +1,4 @@
-﻿using ApplicationServices;
+using ApplicationServices;
 using DataLayer;
 using FileLiberator;
 using LibationFileManager;
@@ -191,14 +191,15 @@ public class ProcessQueueViewModel : ReactiveObject
 
 	private void Queue_CompletedCountChanged(object? sender, int e)
 	{
-		var errCount = Queue.Completed.Count(p => p.Result
+		var completed = Queue.Completed;
+		var errCount = completed.Count(p => p.Result
 			is ProcessBookResult.FailedAbort
 			or ProcessBookResult.FailedSkip
 			or ProcessBookResult.FailedRetry
 			or ProcessBookResult.ValidationFail
 			or ProcessBookResult.WidevineRecommended
 			or ProcessBookResult.DiskFull);
-		var completeCount = Queue.Completed.Count(p => p.Result is ProcessBookResult.Success);
+		var completeCount = completed.Count(p => p.Result is ProcessBookResult.Success);
 
 		ErrorCount = errCount;
 		CompletedCount = completeCount;
@@ -815,6 +816,7 @@ public class ProcessQueueViewModel : ReactiveObject
 					}
 					else if (result == ProcessBookResult.LicenseDeniedPossibleOutage
 						|| result == ProcessBookResult.LicenseDeniedThrottled
+						|| result == ProcessBookResult.LicenseDeniedThrottledRecovered
 						|| (result == ProcessBookResult.LicenseDenied && book.LibraryBook.IsAudiblePlus))
 					{
 						bool show;
@@ -828,6 +830,7 @@ public class ProcessQueueViewModel : ReactiveObject
 							{
 								ProcessBookResult.LicenseDeniedPossibleOutage => ContentLicenseDeniedUserMessage.BuildDialogBodyForPossibleOutage(title, locale, updateStatus, hasAdditionalMarketplaces),
 								ProcessBookResult.LicenseDeniedThrottled => ContentLicenseDeniedUserMessage.BuildDialogBodyForThrottling(title, locale, updateStatus, hasAdditionalMarketplaces),
+								ProcessBookResult.LicenseDeniedThrottledRecovered => ContentLicenseDeniedUserMessage.BuildDialogBodyForThrottlingRecovered(title),
 								_ => ContentLicenseDeniedUserMessage.BuildDialogBodyForPlusCatalog(title, locale, updateStatus, hasAdditionalMarketplaces)
 							};
 							await MessageBoxBase.Show(

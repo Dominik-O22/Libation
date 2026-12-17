@@ -1,4 +1,4 @@
-﻿using AudibleApi;
+using AudibleApi;
 using AudibleApi.Authorization;
 using Dinah.Core;
 using Dinah.Core.Security;
@@ -87,6 +87,69 @@ public class Account : IUpdatable, ILogMasked
 			update();
 		}
 	}
+
+	/// <summary>
+	/// The Amazon customer ID (<c>CustomerInfo.UserId</c>, e.g. <c>amzn1.account.…</c>) from the last
+	/// successful sign-in for this account. Preserved across <see cref="Identity.Invalidate"/> so re-login
+	/// can detect if the user accidentally signed into a different Amazon account.
+	/// </summary>
+	[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+	public string? LastAmazonAccountId
+	{
+		get => field;
+		set
+		{
+			var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+			if (v == field)
+				return;
+			field = v;
+			update();
+		}
+	}
+
+	/// <summary>
+	/// True when this account must obtain a new device registration and token set before next use
+	/// (e.g. after switching to Widevine or encountering CustomerThrottled on an obsolete device).
+	/// </summary>
+	[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+	public bool RequiresReRegistration
+	{
+		get => field;
+		set
+		{
+			if (field == value)
+				return;
+			field = value;
+			update();
+		}
+	}
+
+	/// <summary>
+	/// True when the account has tokens registered with a non-Android device type (e.g. Mkb79IPhone)
+	/// or a legacy device serial format that is incompatible with modern Widevine downloads.
+	/// </summary>
+	public bool HasObsoleteDeviceRegistration()
+	{
+		if (IdentityTokens is null)
+			return false;
+
+		if (IdentityTokens.DeviceType != AudibleApi.Resources.DeviceType)
+			return true;
+
+		var serial = IdentityTokens.DeviceSerialNumber;
+		if (string.IsNullOrEmpty(serial)
+			|| serial.Length != 20
+			|| !serial.All(char.IsAsciiHexDigit))
+			return true;
+
+		return false;
+	}
+
+	/// <summary>
+	/// Authentication status of the account: Modern (full credentials), Legacy (functional with older tokens), or NotSignedIn.
+	/// </summary>
+	[JsonIgnore]
+	public AccountSignInStatus SignInStatus => AccountCredentialStatus.GetSignInStatus(this);
 
 	/// <summary>
 	/// The marketplace this account is registered with: where it logs in, and the only place its tokens can be
