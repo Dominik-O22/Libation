@@ -5,7 +5,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="FileLiberator.Tests" />
+		<InternalsVisibleTo Include="FileLiberator.Tests" Key="$(LibationOrgStrongNamePublicKey)" />
 	</ItemGroup>
 
 	<ItemGroup>
