@@ -226,7 +226,16 @@ public partial class MainVM
 		}
 		catch (Exception ex)
 		{
-			if (WebView2LoginErrorMessage.TryFindInTree(ex, out var webViewEx) && webViewEx is not null)
+			if (AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
+			{
+				await MessageBox.Show(
+					MainWindow,
+					mismatchEx.Message,
+					"Wrong Amazon Account",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Warning);
+			}
+			else if (WebView2LoginErrorMessage.TryFindInTree(ex, out var webViewEx) && webViewEx is not null)
 			{
 				await MessageBox.ShowAdminAlert(
 					MainWindow,

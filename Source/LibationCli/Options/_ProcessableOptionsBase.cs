@@ -281,11 +281,20 @@ public abstract class ProcessableOptionsBase : OptionsBase
 			}
 
 			runLimit?.Attempting(libraryBook.Book.AudibleProductId);
-			await ProcessOneAsync(processable, libraryBook, validate, authEx =>
-			{
-				unauthenticatedAccountKeys.Add(accountKey);
-				authFailures.Add(authEx);
-			});
+			await ProcessOneAsync(
+				processable,
+				libraryBook,
+				validate,
+				authEx =>
+				{
+					unauthenticatedAccountKeys.Add(accountKey);
+					authFailures.Add(authEx);
+				},
+				_ =>
+				{
+					unauthenticatedAccountKeys.Add(accountKey);
+					Environment.ExitCode = (int)ExitCode.RunTimeError;
+				});
 			return true;
 		}
 
@@ -331,7 +340,12 @@ public abstract class ProcessableOptionsBase : OptionsBase
 		return true;
 	}
 
-	protected async Task ProcessOneAsync(Processable Processable, LibraryBook libraryBook, bool validate, Action<AuthenticationRequiredException>? onAuthFailure = null)
+	protected async Task ProcessOneAsync(
+		Processable Processable,
+		LibraryBook libraryBook,
+		bool validate,
+		Action<AuthenticationRequiredException>? onAuthFailure = null,
+		Action<AmazonAccountMismatchException>? onAccountMismatch = null)
 	{
 		try
 		{
@@ -397,6 +411,15 @@ public abstract class ProcessableOptionsBase : OptionsBase
 
 			Serilog.Log.Logger.Error(clEx, "Content license denied {@DebugInfo}", new { Book = libraryBook.LogFriendly() });
 			ReportNextAttempt(libraryBook);
+		}
+		catch (Exception ex) when (AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
+		{
+			Serilog.Log.Logger.Error(ex, "Amazon account mismatch for {Book}", libraryBook.LogFriendly());
+			Console.Error.WriteLine(mismatchEx.Message);
+			if (onAccountMismatch is not null)
+				onAccountMismatch(mismatchEx);
+			else
+				Environment.ExitCode = (int)ExitCode.RunTimeError;
 		}
 		catch (Exception ex) when (AuthenticationExceptionHelper.IsAuthenticationFailure(ex))
 		{

@@ -31,18 +31,27 @@ public static class AuthenticationExceptionHelper
 	/// the one that knows which account needs a login.
 	/// </summary>
 	public static AuthenticationRequiredException? FindAuthenticationRequired(Exception ex)
+		=> FindInTree<AuthenticationRequiredException>(ex);
+
+	/// <summary>
+	/// Finds an <see cref="AmazonAccountMismatchException"/> in <paramref name="ex"/> or its inner chain.
+	/// </summary>
+	public static AmazonAccountMismatchException? FindAmazonAccountMismatch(Exception ex)
+		=> FindInTree<AmazonAccountMismatchException>(ex);
+
+	private static TException? FindInTree<TException>(Exception ex) where TException : Exception
 	{
 		for (var current = ex; current is not null; current = current.InnerException)
 		{
-			if (current is AuthenticationRequiredException auth)
-				return auth;
+			if (current is TException match)
+				return match;
 		}
 
 		if (ex is AggregateException aggregate)
 		{
 			foreach (var inner in aggregate.InnerExceptions)
 			{
-				if (FindAuthenticationRequired(inner) is { } found)
+				if (FindInTree<TException>(inner) is { } found)
 					return found;
 			}
 		}
