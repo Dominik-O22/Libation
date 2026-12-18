@@ -42,6 +42,10 @@ public class QueueDownloadDecryptTests
 		MessageBoxBase.ShowAsyncImpl = null!;
 		Configuration.RestoreSingletonInstance();
 
+		// QueueDownloadDecryptAsync checks DecryptInProgressDirectory, which creates this process's scratch folder and
+		// holds its .owner.lock open until the process exits. Windows won't delete a file that is still open.
+		AudibleFileStorage.ReleaseDecryptScratchDirectories();
+
 		if (Directory.Exists(tempDir))
 			Directory.Delete(tempDir, recursive: true);
 	}

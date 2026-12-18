@@ -1,3 +1,4 @@
+using FileManager;
 using LibationFileManager;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -48,9 +49,11 @@ public class ConvertToMp3TempFileTests
 			temp => { seenTemp = temp; File.Move(temp, dest); return dest; },
 			CancellationToken.None);
 
-		Assert.AreEqual(dest, (string)final);
+		// LongPath adds the \\?\ prefix on Windows
+		Assert.AreEqual(dest, final.PathWithoutPrefix);
 		Assert.IsNotNull(seenTemp);
-		Assert.AreEqual(scratchDir, Path.GetDirectoryName(seenTemp), "scratch file must live in the configured DecryptInProgress folder, not system temp");
+		LongPath seenDir = Path.GetDirectoryName(seenTemp)!;
+		Assert.AreEqual(scratchDir, seenDir.PathWithoutPrefix, "scratch file must live in the configured DecryptInProgress folder, not system temp");
 		Assert.AreEqual(3, new FileInfo(dest).Length);
 		Assert.AreEqual(0, ScratchFiles().Length);
 	}

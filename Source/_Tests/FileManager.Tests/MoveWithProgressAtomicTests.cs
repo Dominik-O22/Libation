@@ -1,3 +1,4 @@
+using FileManager;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
@@ -138,7 +139,8 @@ public class MoveWithProgressAtomicTests
 	public void sibling_partial_path_is_in_same_directory_and_not_audio()
 	{
 		var dest = Path.Combine(destDir, new string('x', 240) + ".m4b");
-		var partial = (string)FileUtility.GetSiblingPartialPath(dest);
+		// LongPath adds the \\?\ prefix on Windows
+		var partial = FileUtility.GetSiblingPartialPath(dest).PathWithoutPrefix;
 
 		Assert.AreEqual(Path.GetFullPath(destDir), Path.GetFullPath(Path.GetDirectoryName(partial)!));
 		Assert.IsTrue(Path.GetFileName(partial).StartsWith('.'));

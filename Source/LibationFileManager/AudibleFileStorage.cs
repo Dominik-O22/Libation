@@ -129,7 +129,8 @@ public abstract class AudibleFileStorage
 		}
 	}
 
-	private static void ReleaseDecryptScratchDirectories()
+	// internal so tests that point InProgress at a temp folder can release the held .owner.lock before deleting it
+	internal static void ReleaseDecryptScratchDirectories()
 	{
 		lock (decryptScratchLocker)
 		{
