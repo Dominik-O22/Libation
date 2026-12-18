@@ -41,6 +41,11 @@ internal static class CliInteractiveLogin
 		}
 
 		ApiExtended.LoginChoiceFactory = account => new CliLoginChoiceEager(account, Console.In, Console.Out);
+		ApiExtended.AccountMismatchRetryHandler = mismatchEx =>
+		{
+			stderr.WriteLine(mismatchEx.Message);
+			return Task.FromResult(true);
+		};
 		return true;
 	}
 

@@ -16,6 +16,12 @@ namespace AudibleUtilities;
 public class ApiExtended
 {
 	public static Func<Account, ILoginChoiceEager>? LoginChoiceFactory { get; set; }
+	/// <summary>
+	/// Optional UI handler invoked when interactive re-login completes against a different Amazon account
+	/// than expected. Returns true to prompt the user to sign in again, or false to cancel without
+	/// showing a duplicate error.
+	/// </summary>
+	public static Func<AmazonAccountMismatchException, Task<bool>>? AccountMismatchRetryHandler { get; set; }
 	/// <summary>Raised after an account completes a forced re-registration or credential upgrade.</summary>
 	public static event Action<Account>? AccountReRegistered;
 	internal static void OnAccountReRegistered(Account account) => AccountReRegistered?.Invoke(account);
@@ -166,42 +172,55 @@ public class ApiExtended
 					LocaleName = locale.Name
 				});
 
-				if (account.RequiresReRegistration)
+				while (true)
 				{
-					account.IdentityTokens?.Invalidate();
-					using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+					if (account.RequiresReRegistration)
 					{
-						var matching = persister.AccountsSettings.GetAccount(account.AccountId, account.Locale?.Name);
-						matching?.IdentityTokens?.Invalidate();
+						account.IdentityTokens?.Invalidate();
+						using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+						{
+							var matching = persister.AccountsSettings.GetAccount(account.AccountId, account.Locale?.Name);
+							matching?.IdentityTokens?.Invalidate();
+						}
 					}
-				}
 
-				bool missingRequiredTokens = account.IdentityTokens is not null && !account.IdentityTokens.HasRequiredTokens(AccountCredentialStatus.RequiredAuthenticationMethods);
-				bool forceLogin = missingRequiredTokens || account.RequiresReRegistration;
-				var api = await EzApiCreator.GetApiAsync(
-					LoginChoiceFactory(account),
-					locale,
-					AudibleApiStorage.AccountsSettingsFile,
-					account.GetIdentityTokensJsonPath(),
-					Configuration.Instance.GetDeviceRegistrationProfile(),
-					forceLogin: forceLogin,
-					requiredAuthMethods: AccountCredentialStatus.RequiredAuthenticationMethods);
-
-				SyncAccountFromDiskAfterLogin(account, expectedAmazonAccountId: expectedAmazonAccountId);
-
-				if (forceLogin)
-					OnAccountReRegistered(account);
-
-				// login happens against the account's own marketplace, so the api it hands back reads that one.
-				// re-create once the tokens exist if some other marketplace is the one actually wanted.
-				if (storeLocale is not null && storeLocale.Name != locale.Name)
-					api = await EzApiCreator.GetApiAsync(
+					bool missingRequiredTokens = account.IdentityTokens is not null && !account.IdentityTokens.HasRequiredTokens(AccountCredentialStatus.RequiredAuthenticationMethods);
+					bool forceLogin = missingRequiredTokens || account.RequiresReRegistration;
+					var api = await EzApiCreator.GetApiAsync(
+						LoginChoiceFactory(account),
 						locale,
 						AudibleApiStorage.AccountsSettingsFile,
 						account.GetIdentityTokensJsonPath(),
-						storeLocale);
+						Configuration.Instance.GetDeviceRegistrationProfile(),
+						forceLogin: forceLogin,
+						requiredAuthMethods: AccountCredentialStatus.RequiredAuthenticationMethods);
 
-				return new ApiExtended(api, account);
+					try
+					{
+						SyncAccountFromDiskAfterLogin(account, expectedAmazonAccountId: expectedAmazonAccountId);
+					}
+					catch (AmazonAccountMismatchException mismatchEx) when (AccountMismatchRetryHandler is { } retryHandler)
+					{
+						if (await retryHandler(mismatchEx))
+							continue;
+
+						throw new OperationCanceledException(mismatchEx.Message, mismatchEx);
+					}
+
+					if (forceLogin)
+						OnAccountReRegistered(account);
+
+					// login happens against the account's own marketplace, so the api it hands back reads that one.
+					// re-create once the tokens exist if some other marketplace is the one actually wanted.
+					if (storeLocale is not null && storeLocale.Name != locale.Name)
+						api = await EzApiCreator.GetApiAsync(
+							locale,
+							AudibleApiStorage.AccountsSettingsFile,
+							account.GetIdentityTokensJsonPath(),
+							storeLocale);
+
+					return new ApiExtended(api, account);
+				}
 			}
 			finally
 			{

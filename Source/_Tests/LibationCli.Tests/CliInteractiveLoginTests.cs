@@ -2,6 +2,7 @@ using AudibleUtilities;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace LibationCli.Tests;
 
@@ -13,16 +14,23 @@ public class CliInteractiveLoginTests
 	private const string ResponseUrl = "https://www.amazon.com/ap/maplanding?openid.oa2.authorization_code=abc";
 
 	private Func<Account, AudibleApi.ILoginChoiceEager>? savedFactory;
+	private Func<AmazonAccountMismatchException, Task<bool>>? savedMismatchRetryHandler;
 
 	[TestInitialize]
 	public void Initialize()
 	{
 		savedFactory = ApiExtended.LoginChoiceFactory;
+		savedMismatchRetryHandler = ApiExtended.AccountMismatchRetryHandler;
 		ApiExtended.LoginChoiceFactory = null;
+		ApiExtended.AccountMismatchRetryHandler = null;
 	}
 
 	[TestCleanup]
-	public void Cleanup() => ApiExtended.LoginChoiceFactory = savedFactory;
+	public void Cleanup()
+	{
+		ApiExtended.LoginChoiceFactory = savedFactory;
+		ApiExtended.AccountMismatchRetryHandler = savedMismatchRetryHandler;
+	}
 
 	[TestMethod]
 	public void TryEnable_NotRequested_LeavesFactoryUnsetAndSaysNothing()

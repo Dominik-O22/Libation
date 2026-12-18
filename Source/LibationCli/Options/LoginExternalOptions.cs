@@ -174,21 +174,33 @@ internal class LoginExternalOptions : OptionsBase
 		var loginExternal = new CliLoginExternal(presetResponse);
 		try
 		{
-			_ = await EzApiCreator.GetApiAsync(
-				loginExternal,
-				locale,
-				AudibleApiStorage.AccountsSettingsFile,
-				jsonPath,
-				registrationProfile,
-				forceLogin: forceLogin,
-				requiredAuthMethods: requiredAuth);
+			while (true)
+			{
+				_ = await EzApiCreator.GetApiAsync(
+					loginExternal,
+					locale,
+					AudibleApiStorage.AccountsSettingsFile,
+					jsonPath,
+					registrationProfile,
+					forceLogin: forceLogin,
+					requiredAuthMethods: requiredAuth);
 
-			Account? account;
-			using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
-				account = persister.AccountsSettings.GetAccount(accountId, locale.Name);
+				Account? account;
+				using (var persister = AudibleApiStorage.GetAccountsSettingsPersister())
+					account = persister.AccountsSettings.GetAccount(accountId, locale.Name);
 
-			if (account is not null)
-				ApiExtended.SyncAccountFromDiskAfterLogin(account, expectedAmazonAccountId: expectedAmazonAccountId);
+				try
+				{
+					if (account is not null)
+						ApiExtended.SyncAccountFromDiskAfterLogin(account, expectedAmazonAccountId: expectedAmazonAccountId);
+					break;
+				}
+				catch (AmazonAccountMismatchException mismatchEx) when (string.IsNullOrEmpty(presetResponse))
+				{
+					Console.Error.WriteLine(mismatchEx.Message);
+					forceLogin = true;
+				}
+			}
 
 			if (forceLogin)
 				DownloadAttemptFailureStore.ClearForAccount(accountId, DataLayer.DownloadFailureKind.LicenseDenied);
