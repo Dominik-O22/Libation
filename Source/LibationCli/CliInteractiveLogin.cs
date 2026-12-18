@@ -75,7 +75,10 @@ internal static class CliInteractiveLogin
 			if (Uri.TryCreate(line, UriKind.Absolute, out _))
 				return line;
 
-			stdout.WriteLine("The response URL must be a valid absolute URL. Please try again.");
+			stdout.WriteLine(
+				string.IsNullOrWhiteSpace(accountLabel)
+					? "The response URL must be a valid absolute URL. Please try again or leave blank to cancel."
+					: "The response URL must be a valid absolute URL. Please try again or leave blank to skip this account for now.");
 		}
 	}
 
