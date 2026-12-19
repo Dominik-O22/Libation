@@ -62,6 +62,7 @@ public class NetworkFileStream : Stream, IUpdatable
 	private FileStream _readFile { get; }
 	private CancellationTokenSource _cancellationSource { get; } = new();
 	private EventWaitHandle? _downloadedPiece { get; set; }
+	internal HttpMessageHandler? MessageHandler { get; init; }
 
 	private DateTime NextUpdateTime { get; set; }
 
@@ -179,7 +180,7 @@ public class NetworkFileStream : Stream, IUpdatable
 
 		//Initiate connection with the first request block and
 		//get the total content length before returning.
-		var client = new HttpClient();
+		var client = MessageHandler is null ? new HttpClient() : new HttpClient(MessageHandler, disposeHandler: false);
 		BlockResponse response;
 		try
 		{
@@ -222,9 +223,8 @@ public class NetworkFileStream : Stream, IUpdatable
 		}
 	}
 
-    // avoid infinite retry loops if the server consistently fails for a particular title
-    private const int MAX_TLS_RETRIES = 5;
-    private const int MAX_EOF_RETRIES = 5;
+    // avoid infinite retry loops if the server consistently fails without making progress
+    private const int MAX_NO_PROGRESS_RETRIES = 3;
 
     private sealed class PrematureEofException(string message) : WebException(message);
     private sealed class RangeNotSatisfiableException(string message) : WebException(message);
@@ -240,8 +240,7 @@ public class NetworkFileStream : Stream, IUpdatable
 		{
 			var startPosition = WritePosition;
 
-            var tlsRetryCount = 0;
-            var eofRetryCount = 0;
+            var noProgressRetryCount = 0;
             while (WritePosition < ContentLength && !IsCancelled)
 			{
 				try
@@ -249,38 +248,52 @@ public class NetworkFileStream : Stream, IUpdatable
 					await DownloadToFile(blockResponse);
 					if (WritePosition < ContentLength && !IsCancelled)
 					{
-						if (WritePosition == startPosition)
+						if (!await TryWaitForNoProgressRetryAsync(startPosition))
 							throw new WebException($"Download made no progress at position 0x{WritePosition:X10} of 0x{ContentLength:X10}.");
 						(startPosition, blockResponse) = await resumeFromWritePositionAsync(client, blockResponse);
 					}
 				}
 				catch (HttpIOException e)
 					when (e.HttpRequestError is HttpRequestError.ResponseEnded
-							&& WritePosition != startPosition
 							&& WritePosition < ContentLength && !IsCancelled)
 				{
+					if (!await TryWaitForNoProgressRetryAsync(startPosition))
+						throw;
 					Serilog.Log.Logger.Debug($"The download connection ended before the file completed downloading all 0x{ContentLength:X10} bytes");
 					(startPosition, blockResponse) = await resumeFromWritePositionAsync(client, blockResponse);
                 }
                 catch (IOException e)
                     when (e.InnerException is System.ComponentModel.Win32Exception { NativeErrorCode: -2146893008 }
-                            && WritePosition != startPosition
-                            && WritePosition < ContentLength && !IsCancelled
-							&& ++tlsRetryCount <= MAX_TLS_RETRIES)
+                            && WritePosition < ContentLength && !IsCancelled)
                 {
+                    if (!await TryWaitForNoProgressRetryAsync(startPosition))
+                        throw;
                     Serilog.Log.Logger.Warning($"TLS decryption failure at position 0x{WritePosition:X10}. Reconnecting and resuming download.");
                     (startPosition, blockResponse) = await resumeFromWritePositionAsync(client, blockResponse);
                 }
                 catch (PrematureEofException)
-                    when (WritePosition != startPosition
-                            && WritePosition < ContentLength && !IsCancelled
-                            && ++eofRetryCount <= MAX_EOF_RETRIES)
+                    when (WritePosition < ContentLength && !IsCancelled)
                 {
+                    if (!await TryWaitForNoProgressRetryAsync(startPosition))
+                        throw;
                     Serilog.Log.Logger.Warning(
-                        "Download stream from {Host} ended early at 0x{WritePosition:X10}/0x{ContentLength:X10} (retry {Retry}/{MaxRetries}). Reconnecting and resuming download.",
-                        Uri.Host, WritePosition, ContentLength, eofRetryCount, MAX_EOF_RETRIES);
+                        "Download stream from {Host} ended early at 0x{WritePosition:X10}/0x{ContentLength:X10}. Reconnecting and resuming download.",
+                        Uri.Host, WritePosition, ContentLength);
                     (startPosition, blockResponse) = await resumeFromWritePositionAsync(client, blockResponse);
                 }
+            }
+
+            async Task<bool> TryWaitForNoProgressRetryAsync(long chunkStartPosition)
+            {
+                if (WritePosition != chunkStartPosition)
+                {
+                    noProgressRetryCount = 0;
+                    return true;
+                }
+                if (++noProgressRetryCount > MAX_NO_PROGRESS_RETRIES)
+                    return false;
+                await Task.Delay(250 * noProgressRetryCount, _cancellationSource.Token);
+                return true;
             }
 		}
 		catch (Exception ex)
