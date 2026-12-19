@@ -41,14 +41,18 @@ internal static class CliInteractiveLogin
 		}
 
 		ApiExtended.LoginChoiceFactory = account => new CliLoginChoiceEager(account, Console.In, Console.Out);
+		ApiExtended.AccountMismatchRetryHandler = mismatchEx =>
+		{
+			stderr.WriteLine(mismatchEx.Message);
+			return Task.FromResult(true);
+		};
 		return true;
 	}
 
 	/// <summary>
-	/// Prints the login URL and reads back the post-login URL.
+	/// Prints the login URL and reads back the post-login URL, re-prompting if the pasted text is not an absolute URL.
 	/// </summary>
 	/// <returns>The pasted URL, or null when the user entered nothing.</returns>
-	/// <exception cref="ArgumentException">The pasted text is not an absolute URL.</exception>
 	internal static string? PromptForResponseUrl(string loginUrl, TextReader stdin, TextWriter stdout, string? accountLabel = null)
 	{
 		stdout.WriteLine();
@@ -63,14 +67,24 @@ internal static class CliInteractiveLogin
 		if (!string.IsNullOrWhiteSpace(accountLabel))
 			stdout.WriteLine("Press Enter without pasting to skip this account.");
 		stdout.WriteLine();
-		stdout.Write("Paste URL: ");
-		stdout.Flush();
 
-		var line = stdin.ReadLine()?.Trim();
-		if (string.IsNullOrEmpty(line))
-			return null;
+		while (true)
+		{
+			stdout.Write("Paste URL: ");
+			stdout.Flush();
 
-		return ValidateResponseUrl(line);
+			var line = stdin.ReadLine()?.Trim();
+			if (string.IsNullOrEmpty(line))
+				return null;
+
+			if (Uri.TryCreate(line, UriKind.Absolute, out _))
+				return line;
+
+			stdout.WriteLine(
+				string.IsNullOrWhiteSpace(accountLabel)
+					? "The response URL must be a valid absolute URL. Please try again or leave blank to cancel."
+					: "The response URL must be a valid absolute URL. Please try again or leave blank to skip this account for now.");
+		}
 	}
 
 	internal static string ValidateResponseUrl(string url)

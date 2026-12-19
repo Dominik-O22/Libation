@@ -62,6 +62,13 @@ public partial class Form1 : Form
 		}
 		Shown += Form1_Shown;
 		ApiExtended.LoginChoiceFactory = account => new WinformLoginChoiceEager(account, this);
+		ApiExtended.AccountMismatchRetryHandler = ex => Task.FromResult(Invoke(() =>
+			MessageBox.Show(
+				this,
+				$"{ex.Message}\r\n\r\nTry signing in again?",
+				"Wrong Amazon Account",
+				MessageBoxButtons.YesNo,
+				MessageBoxIcon.Warning) == DialogResult.Yes));
 	}
 
 	private void Form1_FormClosing(object? sender, FormClosingEventArgs e)

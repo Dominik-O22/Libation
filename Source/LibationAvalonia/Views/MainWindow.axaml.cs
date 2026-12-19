@@ -26,6 +26,13 @@ public partial class MainWindow : ReactiveWindow<MainVM>
 			Configuration.CreateMockInstance();
 
 		ApiExtended.LoginChoiceFactory = account => Dispatcher.UIThread.Invoke(() => new Dialogs.Login.AvaloniaLoginChoiceEager(account));
+		ApiExtended.AccountMismatchRetryHandler = ex => Dispatcher.UIThread.InvokeAsync(async () =>
+			await MessageBox.Show(
+				this,
+				$"{ex.Message}\r\n\r\nTry signing in again?",
+				"Wrong Amazon Account",
+				MessageBoxButtons.YesNo,
+				MessageBoxIcon.Warning) is DialogResult.Yes);
 
 		AudibleApiStorage.LoadError += AudibleApiStorage_LoadError;
 		InitializeComponent();

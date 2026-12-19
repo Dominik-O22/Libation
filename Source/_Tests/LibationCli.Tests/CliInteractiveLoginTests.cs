@@ -2,6 +2,7 @@ using AudibleUtilities;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace LibationCli.Tests;
 
@@ -13,16 +14,23 @@ public class CliInteractiveLoginTests
 	private const string ResponseUrl = "https://www.amazon.com/ap/maplanding?openid.oa2.authorization_code=abc";
 
 	private Func<Account, AudibleApi.ILoginChoiceEager>? savedFactory;
+	private Func<AmazonAccountMismatchException, Task<bool>>? savedMismatchRetryHandler;
 
 	[TestInitialize]
 	public void Initialize()
 	{
 		savedFactory = ApiExtended.LoginChoiceFactory;
+		savedMismatchRetryHandler = ApiExtended.AccountMismatchRetryHandler;
 		ApiExtended.LoginChoiceFactory = null;
+		ApiExtended.AccountMismatchRetryHandler = null;
 	}
 
 	[TestCleanup]
-	public void Cleanup() => ApiExtended.LoginChoiceFactory = savedFactory;
+	public void Cleanup()
+	{
+		ApiExtended.LoginChoiceFactory = savedFactory;
+		ApiExtended.AccountMismatchRetryHandler = savedMismatchRetryHandler;
+	}
 
 	[TestMethod]
 	public void TryEnable_NotRequested_LeavesFactoryUnsetAndSaysNothing()
@@ -82,10 +90,44 @@ public class CliInteractiveLoginTests
 	}
 
 	[TestMethod]
-	public void PromptForResponseUrl_NotAUrl_Throws()
+	public void PromptForResponseUrl_InvalidThenValid_RepromptsAndReturnsValidUrl()
+	{
+		var stdout = new StringWriter();
+
+		var result = CliInteractiveLogin.PromptForResponseUrl(LoginUrl, new StringReader($"not a url\n{ResponseUrl}\n"), stdout);
+
+		Assert.AreEqual(ResponseUrl, result);
+		StringAssert.Contains(stdout.ToString(), "valid absolute URL");
+	}
+
+	[TestMethod]
+	public void PromptForResponseUrl_InvalidThenEmpty_RepromptsAndReturnsNull()
+	{
+		var stdout = new StringWriter();
+
+		var result = CliInteractiveLogin.PromptForResponseUrl(LoginUrl, new StringReader("not a url\n\n"), stdout);
+
+		Assert.IsNull(result);
+		StringAssert.Contains(stdout.ToString(), "valid absolute URL");
+	}
+
+	[TestMethod]
+	public void ValidateResponseUrl_NotAUrl_Throws()
 	{
 		Assert.ThrowsExactly<ArgumentException>(
-			() => CliInteractiveLogin.PromptForResponseUrl(LoginUrl, new StringReader("not a url\n"), new StringWriter()));
+			() => CliInteractiveLogin.ValidateResponseUrl("not a url"));
+	}
+
+	[TestMethod]
+	public void FindAmazonAccountMismatch_FindsDirectWrappedAndAggregatedMismatch()
+	{
+		var account = new Account("test@example.com");
+		var mismatch = new AmazonAccountMismatchException(account, "amzn1.account.A", "amzn1.account.B");
+
+		Assert.AreSame(mismatch, AuthenticationExceptionHelper.FindAmazonAccountMismatch(mismatch));
+		Assert.AreSame(mismatch, AuthenticationExceptionHelper.FindAmazonAccountMismatch(new InvalidOperationException("outer", mismatch)));
+		Assert.AreSame(mismatch, AuthenticationExceptionHelper.FindAmazonAccountMismatch(new AggregateException(mismatch)));
+		Assert.IsNull(AuthenticationExceptionHelper.FindAmazonAccountMismatch(new InvalidOperationException("other")));
 	}
 
 	[TestMethod]

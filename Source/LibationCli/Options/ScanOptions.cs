@@ -41,6 +41,13 @@ public class ScanOptions : OptionsBase
 		Console.WriteLine($"Total processed: {result.TotalCount}");
 		Console.WriteLine($"New: {result.NewCount}");
 
+		if (result.AccountMismatches.Count > 0)
+		{
+			foreach (var mismatch in result.AccountMismatches)
+				Console.Error.WriteLine(mismatch.Message);
+			Environment.ExitCode = (int)ExitCode.RunTimeError;
+		}
+
 		if (result.AuthFailures.Count > 0)
 		{
 			AuthenticationRequiredCliSummary.WriteSummary(result.AuthFailures, Console.Out, Console.Error);

@@ -128,7 +128,8 @@ public static class LibraryCommands
 		int TotalCount,
 		int NewCount,
 		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
-		IReadOnlyCollection<string> FailedAccounts);
+		IReadOnlyCollection<string> FailedAccounts,
+		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches);
 
 	public static Task<(int totalCount, int newCount)> ImportAccountAsync(params Account[]? accounts)
 		=> ImportAccountAsync(accounts, allowInteractiveLogin: true);
@@ -147,7 +148,7 @@ public static class LibraryCommands
 		logRestart();
 
 		if (accounts is null || accounts.Length == 0)
-			return new(0, 0, [], []);
+			return new(0, 0, [], [], []);
 
 		await ImportGate.WaitAsync();
 		int newCount = 0;
@@ -182,7 +183,7 @@ public static class LibraryCommands
 				Log.Logger.Information($"GetAllLibraryItems: Total count {totalCount}");
 
 				if (totalCount == 0)
-					return new(0, 0, scanResult.AuthFailures, scanResult.FailedAccounts);
+					return new(0, 0, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches);
 
 				Log.Logger.Information("Begin long-running import");
 				logTime($"pre {nameof(ImportIntoDbAsync)}");
@@ -190,7 +191,7 @@ public static class LibraryCommands
 				logTime($"post {nameof(ImportIntoDbAsync)}");
 				Log.Logger.Information($"Import complete. New count {newCount}");
 
-				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts);
+				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches);
 			}
             catch (Exception lfEx) when (AuthenticationExceptionHelper.IsAuthenticationFailure(lfEx))
             {
@@ -307,13 +308,15 @@ public static class LibraryCommands
 	private sealed record ScanResult(
 		List<ImportItem> Items,
 		IReadOnlyCollection<string> FailedAccounts,
-		IReadOnlyList<AuthenticationRequiredException> AuthFailures);
+		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
+		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches);
 
 	private static async Task<ScanResult> scanAccountsAsync(Account[] accounts, LibraryOptions libraryOptions, bool allowInteractiveLogin, bool continueOnAuthFailure = false)
 	{
 		var tasks = new List<Task<List<ImportItem>>>();
 		var failedAccounts = new List<string>();
 		var authFailures = new List<AuthenticationRequiredException>();
+		var accountMismatches = new List<AmazonAccountMismatchException>();
 
 		await using LogArchiver? archiver
 			 = Log.Logger.IsDebugEnabled()
@@ -343,6 +346,15 @@ public static class LibraryCommands
 
 				tasks.AddRange(accountTasks);
 			}
+			catch (Exception ex) when (AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
+			{
+				if (!continueOnAuthFailure)
+					throw;
+
+				Log.Logger.Error(ex, "Amazon account mismatch while scanning account {Account}", account.MaskedLogEntry);
+				failedAccounts.Add(account.MaskedLogEntry ?? account.AccountId ?? "[unknown account]");
+				accountMismatches.Add(mismatchEx);
+			}
 			// continueOnAuthFailure with interactive login is the CLI's --interactive-login: an account whose
 			// sign-in was skipped at the prompt is still summarized as needing sign-in.
 			catch (Exception ex) when ((!allowInteractiveLogin || continueOnAuthFailure) && AuthenticationExceptionHelper.IsAuthenticationFailure(ex))
@@ -367,7 +379,7 @@ public static class LibraryCommands
 		// import library in parallel
 		var arrayOfLists = await Task.WhenAll(tasks);
 		var importItems = arrayOfLists.SelectMany(a => a).ToList();
-		return new ScanResult(importItems, failedAccounts, authFailures);
+		return new ScanResult(importItems, failedAccounts, authFailures, accountMismatches);
 	}
 
 	/// <param name="locale">
