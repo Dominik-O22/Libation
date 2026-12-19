@@ -1,4 +1,4 @@
-﻿using AAXClean;
+using AAXClean;
 using AAXClean.Codecs;
 using DataLayer;
 using Dinah.Core.ErrorHandling;
@@ -91,26 +91,21 @@ public class ConvertToMp3 : AudioDecodable, IProcessable<ConvertToMp3>
 				long currentFileNumBytesProcessed = 0;
 				try
 				{
-					var tempPath = Path.GetTempFileName();
-					using (var mp3File = File.Open(tempPath, FileMode.OpenOrCreate, FileAccess.ReadWrite))
-					{
-						Mp4Operation = m4bBook.ConvertToMp3Async(mp3File, lameConfig, chapters);
-						Mp4Operation.ConversionProgressUpdate += m4bBook_ConversionProgressUpdate;
-						await Mp4Operation;
-					}
-
-					if (cancellationToken.IsCancellationRequested)
-						FileUtility.SaferDelete(tempPath);
-
-					cancellationToken.ThrowIfCancellationRequested();
-
-					var realMp3Path
-							= FileUtility.SaferMoveToValidPath(
-								tempPath,
-								entry.proposedMp3Path,
-								Configuration.ReplacementCharacters,
-								extension: "mp3",
-								Configuration.OverwriteExisting);
+					var realMp3Path = await WriteToTempThenMoveAsync(
+						AudibleFileStorage.DecryptInProgressDirectory,
+						async mp3File =>
+						{
+							Mp4Operation = m4bBook.ConvertToMp3Async(mp3File, lameConfig, chapters);
+							Mp4Operation.ConversionProgressUpdate += m4bBook_ConversionProgressUpdate;
+							await Mp4Operation;
+						},
+						tempPath => FileUtility.SaferMoveToValidPath(
+							tempPath,
+							entry.proposedMp3Path,
+							Configuration.ReplacementCharacters,
+							extension: "mp3",
+							Configuration.OverwriteExisting),
+						cancellationToken);
 
 					SetFileTime(libraryBook, realMp3Path);
 					if (Path.GetDirectoryName(realMp3Path) is string outputDir)
@@ -147,6 +142,42 @@ public class ConvertToMp3 : AudioDecodable, IProcessable<ConvertToMp3>
 			OnCompleted(libraryBook);
 			CancellationTokenSource.Dispose();
 			CancellationTokenSource = null;
+		}
+	}
+
+	/// <summary>
+	/// Writes a conversion to a uniquely named scratch file in <paramref name="scratchDirectory"/> (Libation's
+	/// DecryptInProgress folder, so it lives under the user's InProgress setting rather than the system temp
+	/// folder) and hands it to <paramref name="moveIntoPlace"/> once complete. The scratch file is deleted on every
+	/// path that does not end with it moved: a conversion error, a failed move, or cancellation.
+	/// </summary>
+	/// <returns>The final path returned by <paramref name="moveIntoPlace"/>.</returns>
+	internal static async Task<LongPath> WriteToTempThenMoveAsync(
+		LongPath? scratchDirectory,
+		Func<Stream, Task> writeAsync,
+		Func<LongPath, LongPath> moveIntoPlace,
+		CancellationToken cancellationToken)
+	{
+		if (scratchDirectory is null)
+			throw new DirectoryNotFoundException("Could not create the DecryptInProgress directory. Check the InProgress folder setting.");
+
+		LongPath tempPath = Path.Combine(scratchDirectory, $"{Guid.NewGuid():N}.mp3.tmp");
+		bool moved = false;
+		try
+		{
+			using (var tempStream = File.Open(tempPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read))
+				await writeAsync(tempStream);
+
+			cancellationToken.ThrowIfCancellationRequested();
+
+			var finalPath = moveIntoPlace(tempPath);
+			moved = true;
+			return finalPath;
+		}
+		finally
+		{
+			if (!moved && File.Exists(tempPath) && FileUtility.TrySaferDelete(tempPath))
+				try { Serilog.Log.Logger.Information("Removed MP3 conversion scratch file {File}", tempPath); } catch { }
 		}
 	}
 

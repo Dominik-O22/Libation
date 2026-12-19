@@ -101,6 +101,7 @@ static class Program
 			//*******************************************************************//
 			StartupAssemblyBootstrap.PrepareForBackgroundDataAccess();
 			libraryLoadTask = Task.Run(() => DbContexts.GetLibrary_Flat_NoTracking(includeParents: true));
+			_ = StartupTempCleanup.RunInBackground(libraryLoadTask);
 		}
 		catch (Exception ex)
 		{

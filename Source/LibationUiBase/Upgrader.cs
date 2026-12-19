@@ -1,4 +1,4 @@
-﻿using AppScaffolding;
+using AppScaffolding;
 using Dinah.Core.Net.Http;
 using LibationFileManager;
 using System;
@@ -110,6 +110,8 @@ public class Upgrader : UpgraderBase
 		{
 			var message = $"Failed to download the upgrade: {upgradeProperties.ZipUrl}";
 			Serilog.Log.Logger.Error(ex, message);
+			// A partial zip is of no use to anyone; don't leave it (and its folder) in temp.
+			UpgradeTempFiles.TryDeleteStagingDirectoryFor(zipFile);
 			OnUpgradeFailed(message, ex);
 			return null;
 		}

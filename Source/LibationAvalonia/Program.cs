@@ -85,6 +85,7 @@ static class Program
 					App.RunMigrations(config);
 					StartupAssemblyBootstrap.PrepareForBackgroundDataAccess();
 					App.LibraryTask = Task.Run(() => DbContexts.GetLibrary_Flat_NoTracking(includeParents: true));
+					_ = LibationUiBase.StartupTempCleanup.RunInBackground(App.LibraryTask);
 				}
 			}
 

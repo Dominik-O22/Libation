@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32.SafeHandles;
+using Microsoft.Win32.SafeHandles;
 using Serilog;
 using System;
 using System.Buffers;
@@ -49,22 +49,39 @@ public class MoveWithProgress
 			return true;
 		}
 
+		return await MoveByCopyAsync(sourceFileInfo, destinationFile, overwrite, cancellation);
+	}
+
+	/// <summary>
+	/// Cross-device move. Copies to a dot-prefixed partial file next to <paramref name="destinationFile"/> and only
+	/// renames it into place once the copy is complete, so a crash, cancellation or error mid-copy can never leave
+	/// a truncated file under the real name (where, for audio, it would be matched by product id and taken for a
+	/// finished book). The partial file is deleted on failure, an existing destination is left untouched, and the
+	/// source is only deleted once the destination is in place.
+	/// </summary>
+	internal async Task<bool> MoveByCopyAsync(FileInfo sourceFileInfo, FileInfo destinationFile, bool overwrite, CancellationToken cancellation)
+	{
 		if (destinationFile.Exists && !overwrite)
 			throw new IOException("The file exists.");
 
-		bool success = false;
+		var partialFile = new FileInfo(FileUtility.GetSiblingPartialPath(destinationFile.FullName));
+		bool moved = false;
 		try
 		{
-			success = await CopyWithProgressAsync(sourceFileInfo, destinationFile, cancellation);
+			if (await CopyWithProgressAsync(sourceFileInfo, partialFile, cancellation))
+			{
+				File.Move(partialFile.FullName, destinationFile.FullName, overwrite);
+				moved = true;
+			}
 		}
 		finally
 		{
-			if (success)
+			if (moved)
 				FileUtility.SaferDelete(sourceFileInfo.FullName);
-			else
-				FileUtility.SaferDelete(destinationFile.FullName);
+			else if (File.Exists(partialFile.FullName) && FileUtility.TrySaferDelete(partialFile.FullName))
+				try { Log.Logger.Information("Removed incomplete cross-device move file {File}", partialFile.FullName); } catch { }
 		}
-		return success;
+		return moved;
 	}
 
 	private static string? GetDeviceId(FileSystemInfo? fsEntry)
@@ -78,7 +95,7 @@ public class MoveWithProgress
 		const int BlockSizeMb = 8;
 		const int BlockSizeBytes = BlockSizeMb * (1 << 20);
 		using FileStream sourceStream = sourceFileInfo.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
-		using FileStream destinationStream = destinationFile.Open(FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
+		using FileStream destinationStream = destinationFile.Open(FileMode.CreateNew, FileAccess.Write, FileShare.None);
 
 		using IMemoryOwner<byte> pool = MemoryPool<byte>.Shared.Rent(2 * BlockSizeBytes);
 		Memory<byte> readBuff = pool.Memory.Slice(0, BlockSizeBytes);

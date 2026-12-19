@@ -34,7 +34,7 @@ public static class TrashBinSearch
 			if (trashed.Count == 0)
 				return [];
 
-			var searchEngine = new TempSearchEngine();
+			using var searchEngine = new TempSearchEngine();
 			if (!searchEngine.ReindexSearchEngine(trashed))
 				return [];
 
