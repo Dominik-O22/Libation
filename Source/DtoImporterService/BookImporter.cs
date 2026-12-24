@@ -270,7 +270,8 @@ public class BookImporter : ItemsImporterBase
 			foreach (var ladder in CategoryImporter.GetUsableLadders(item))
 			{
 				var categoryIds = ladder.Select(l => l.CategoryId).ToList();
-				ladders.Add(categoryImporter.LadderCache.Single(c => c.Equals(categoryIds)));
+				ladders.Add(categoryImporter.FindLadder(categoryIds)
+					?? throw new InvalidOperationException($"Category ladder was not imported: {string.Join(" > ", categoryIds)}"));
 			}
 			//Set all ladders at once so ladders that have been
 			//removed by audible can be removed from the DB

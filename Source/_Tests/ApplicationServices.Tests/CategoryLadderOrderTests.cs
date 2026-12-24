@@ -24,6 +24,7 @@ namespace ApplicationServices.Tests;
 public class CategoryLadderOrderTests
 {
 	private const string Asin = "B0LADDER01";
+	private const string OtherAsin = "B0LADDER02";
 	private const string MigrationBeforeLadderPositions = "20260826123725_AddBookCopyright";
 
 	private string dbPath = null!;
@@ -40,6 +41,29 @@ public class CategoryLadderOrderTests
 	private LibationContext OpenDatabase() => LibationContextFactory.CreateSqlite($"Data Source={dbPath};Pooling=False");
 
 	private static Category Category(string id, string name) => new(new AudibleCategoryId(id), name);
+
+	private static Item ItemWithLadders(string asin, params (string Id, string Name)[][] ladders)
+		=> new()
+		{
+			Asin = asin,
+			Title = "Title",
+			ContentType = "Product",
+			CategoryLadders =
+			[
+				.. ladders.Select(ladder => new AudibleCategoryLadder
+				{
+					Ladder = [.. ladder.Select(category => new Ladder { Id = category.Id, Name = category.Name })]
+				})
+			]
+		};
+
+	private void Import(params Item[] items)
+	{
+		using var context = OpenDatabase();
+		LibationContextFactory.ApplyMigrations(context, dbPath);
+		new LibraryBookImporter(context, new HashSet<string>()).Import([.. items.Select(item => new ImportItem(item, "me@example.com", "us"))]);
+		context.SaveChanges();
+	}
 
 	private void SaveBookWithLadder(params (string Id, string Name)[] categories)
 	{
@@ -111,86 +135,105 @@ public class CategoryLadderOrderTests
 	}
 
 	[TestMethod]
-	public async Task changing_position_changes_the_lowest_category()
+	public void a_category_repeated_in_a_ladder_is_imported_once()
 	{
-		SaveBookWithLadder(("cat1", "Business & Careers"), ("cat2", "Money & Finance"), ("cat3", "White Collar & Corporate Crime"));
+		Import(ItemWithLadders(Asin,
+			[("cat1", "Business & Careers"), ("cat2", "Money & Finance"), ("cat1", "Business & Careers")],
+			[("cat3", "Zeta"), ("cat3", "Zeta")]));
 
-		using (var context = OpenDatabase())
-			await context.Database.ExecuteSqlRawAsync(
-				"""UPDATE "CategoryCategoryLadder" SET "Position" = 2 - "Position" """);
+		using var context = OpenDatabase();
+		var book = context.GetLibraryBook_Flat_NoTracking(Asin)!.Book;
+		var ladders = book.Categories.Select(c => c.CategoryLadder).OrderBy(l => l.CategoryLadderId).ToList();
+
+		Assert.AreEqual(2, ladders.Count);
+		Assert.AreEqual("Business & Careers > Money & Finance", ladders[0].ToString());
+		CollectionAssert.AreEqual(new[] { 0, 1 }, ladders[0].CategoriesLink.Select(link => link.Position).Order().ToArray());
+		Assert.AreEqual("Zeta", ladders[1].ToString());
+		CollectionAssert.AreEqual(new[] { 0 }, ladders[1].CategoriesLink.Select(link => link.Position).ToArray());
+	}
+
+	[TestMethod]
+	public void rescans_keep_ladders_whose_category_ids_are_out_of_audible_order()
+	{
+		// Fiction and Mystery are stored first. Classics is stored in the same import, so its CategoryId is larger
+		// than Fiction's and EF inserts that ladder's join rows in category-id order, not in audible order.
+		var firstItem = ItemWithLadders(Asin, [("cat1", "Fiction"), ("cat2", "Mystery")]);
+		var secondItem = ItemWithLadders(OtherAsin, [("cat3", "Classics"), ("cat1", "Fiction")]);
+		Import(firstItem, secondItem);
 
 		using (var context = OpenDatabase())
 		{
-			var book = context.GetLibraryBook_Flat_NoTracking(Asin)!.Book;
+			var book = context.GetLibraryBook_Flat_NoTracking(OtherAsin)!.Book;
+			var ladder = book.Categories.Single().CategoryLadder;
 
-			CollectionAssert.AreEqual(new[] { "Business & Careers" }, book.LowestCategoryNames());
-			CollectionAssert.AreEqual(
-				new[] { "White Collar & Corporate Crime", "Money & Finance", "Business & Careers" },
-				book.Categories.Single().CategoryLadder.Categories.Select(c => c.Name).ToArray());
+			Assert.AreEqual("Classics > Fiction", ladder.ToString());
+			CollectionAssert.AreEqual(new[] { "Fiction" }, book.LowestCategoryNames());
+		}
+
+		// Rescanning must find the stored ladders in audible order: no duplicate ladder and no reordering.
+		Import(firstItem, secondItem);
+
+		using (var context = OpenDatabase())
+		{
+			var ladders = context.GetCategoryLadders().OrderBy(l => l.CategoryLadderId).ToList();
+			Assert.AreEqual(2, ladders.Count);
+			Assert.AreEqual("Fiction > Mystery", ladders[0].ToString());
+			Assert.AreEqual("Classics > Fiction", ladders[1].ToString());
+			Assert.AreEqual("Classics > Fiction", context.GetLibraryBook_Flat_NoTracking(OtherAsin)!.Book.Categories.Single().CategoryLadder.ToString());
 		}
 	}
 
 	[TestMethod]
-	public void ladders_are_only_equal_when_the_category_order_matches()
+	public void ladders_with_the_same_categories_in_another_order_are_kept_apart()
 	{
-		var broadThenDeep = new CategoryLadder([Category("1", "Fiction"), Category("2", "Horror")]);
-		var deepThenBroad = new CategoryLadder([Category("2", "Horror"), Category("1", "Fiction")]);
-		var sameOrder = new CategoryLadder([Category("1", "Fiction"), Category("2", "Horror")]);
-
-		Assert.AreEqual(broadThenDeep, sameOrder);
-		Assert.AreEqual(broadThenDeep.GetHashCode(), sameOrder.GetHashCode());
-		Assert.AreNotEqual(broadThenDeep, deepThenBroad);
-		Assert.IsTrue(new HashSet<CategoryLadder> { broadThenDeep }.Contains(sameOrder));
-		Assert.IsFalse(new HashSet<CategoryLadder> { broadThenDeep }.Contains(deepThenBroad));
-		Assert.IsFalse(broadThenDeep.Equals(new[] { "2", "1" }));
-		Assert.IsTrue(broadThenDeep.Equals(new[] { "1", "2" }));
-	}
-
-	[TestMethod]
-	public void rescanning_the_same_book_does_not_add_a_duplicate_ladder()
-	{
-		Item item = new()
-		{
-			Asin = Asin,
-			Title = "Title",
-			ContentType = "Product",
-			CategoryLadders =
-			[
-				new AudibleCategoryLadder
-				{
-					Ladder =
-					[
-						new Ladder { Id = "cat1", Name = "Business & Careers" },
-						new Ladder { Id = "cat2", Name = "Money & Finance" },
-						new Ladder { Id = "cat3", Name = "White Collar & Corporate Crime" },
-					]
-				}
-			]
-		};
+		var item = ItemWithLadders(Asin,
+			[("cat1", "Fiction"), ("cat2", "Horror")],
+			[("cat2", "Horror"), ("cat1", "Fiction")]);
+		Import(item);
 
 		using (var context = OpenDatabase())
 		{
-			LibationContextFactory.ApplyMigrations(context, dbPath);
-			new LibraryBookImporter(context, new HashSet<string>()).Import([new ImportItem(item, "me@example.com", "us")]);
-			context.SaveChanges();
+			var ladders = context.GetLibraryBook_Flat_NoTracking(Asin)!.Book.Categories.Select(c => c.CategoryLadder.ToString()).Order().ToArray();
+			CollectionAssert.AreEqual(new[] { "Fiction > Horror", "Horror > Fiction" }, ladders);
 		}
 
-		// A second scan loads the stored ladders and must recognise the ladder already saved with the same order.
-		using (var context = OpenDatabase())
-		{
-			new LibraryBookImporter(context, new HashSet<string>()).Import([new ImportItem(item, "me@example.com", "us")]);
-			context.SaveChanges();
-		}
+		// Rescanning must match each ladder by its own order and must not add duplicates.
+		Import(item);
 
 		using (var context = OpenDatabase())
 		{
-			var ladder = context.GetCategoryLadders().Single();
-			Assert.AreEqual("Business & Careers > Money & Finance > White Collar & Corporate Crime", ladder.ToString());
+			Assert.AreEqual(2, context.GetCategoryLadders().Count());
+			var ladders = context.GetLibraryBook_Flat_NoTracking(Asin)!.Book.Categories.Select(c => c.CategoryLadder.ToString()).Order().ToArray();
+			CollectionAssert.AreEqual(new[] { "Fiction > Horror", "Horror > Fiction" }, ladders);
 		}
 	}
 
 	[TestMethod]
-	public async Task migration_assigns_positions_in_existing_row_order()
+	public void ladders_are_looked_up_by_their_ordered_category_ids()
+	{
+		var item = ItemWithLadders(Asin,
+			[("cat1", "Fiction"), ("cat2", "Horror")],
+			[("cat2", "Horror"), ("cat1", "Fiction")],
+			[("cat1", "Fiction"), ("cat2", "Horror"), ("cat1", "Fiction")]);
+		Import(item);
+
+		using var context = OpenDatabase();
+		var importer = new CategoryImporter(context);
+		importer.Import([new ImportItem(item, "me@example.com", "us")]);
+
+		Assert.AreEqual("Fiction > Horror", importer.FindLadder(["cat1", "cat2"])?.ToString());
+		Assert.AreEqual("Horror > Fiction", importer.FindLadder(["cat2", "cat1"])?.ToString());
+		Assert.IsNull(importer.FindLadder(["cat1"]));
+		Assert.IsNull(importer.FindLadder(["cat2", "cat1", "cat2"]));
+
+		// A ladder that repeats a category is imported and looked up under its de-duplicated ids.
+		var repeated = CategoryImporter.GetUsableLadders(item).Last();
+		CollectionAssert.AreEqual(new[] { "cat1", "cat2" }, repeated.Select(l => l.CategoryId).ToArray());
+		Assert.AreEqual("Fiction > Horror", importer.FindLadder(repeated.Select(l => l.CategoryId))?.ToString());
+	}
+
+	[TestMethod]
+	public async Task migration_assigns_positions_in_existing_row_order_and_removes_orphan_ladders()
 	{
 		using (var context = OpenDatabase())
 		{
@@ -204,14 +247,16 @@ public class CategoryLadderOrderTests
 					(3, 'cat3', 'White Collar & Corporate Crime'),
 					(4, 'cat4', 'Fiction'),
 					(5, 'cat5', 'Horror');
-				""");
-			await context.Database.ExecuteSqlRawAsync("""INSERT INTO "CategoryLadders" ("CategoryLadderId") VALUES (10), (20)""");
-			// Row insertion order is the order the old implicit join table returned on SQLite.
-			await context.Database.ExecuteSqlRawAsync(
-				"""
+				INSERT INTO "CategoryLadders" ("CategoryLadderId") VALUES (10), (20), (30);
+				-- Row insertion order is the order the old implicit join table returned on SQLite.
 				INSERT INTO "CategoryCategoryLadder" ("_categoriesCategoryId", "_categoryLaddersCategoryLadderId") VALUES
 					(1, 10), (2, 10), (3, 10),
-					(4, 20), (5, 20);
+					(4, 20), (5, 20),
+					(4, 30);
+				INSERT INTO "Books" ("BookId", "AudibleProductId", "ContentType", "Description", "IsAbridged", "IsSpatial", "LengthInMinutes", "Locale", "Subtitle", "Title", "Rating_OverallRating", "Rating_PerformanceRating", "Rating_StoryRating")
+					VALUES (100, 'B0LADDER01', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0);
+				-- Ladder 10 is used; ladders 20 and 30 are orphans.
+				INSERT INTO "BookCategory" ("BookId", "CategoryLadderId") VALUES (100, 10);
 				""");
 		}
 
@@ -220,17 +265,128 @@ public class CategoryLadderOrderTests
 			LibationContextFactory.ApplyMigrations(context, dbPath);
 
 			var ladders = context.GetCategoryLadders().OrderBy(l => l.CategoryLadderId).ToList();
-			Assert.AreEqual(2, ladders.Count);
-
+			Assert.AreEqual(1, ladders.Count);
+			Assert.AreEqual(10, ladders[0].CategoryLadderId);
 			CollectionAssert.AreEqual(
 				new[] { "Business & Careers", "Money & Finance", "White Collar & Corporate Crime" },
 				ladders[0].Categories.Select(c => c.Name).ToArray());
 			CollectionAssert.AreEqual(new[] { 0, 1, 2 }, ladders[0].CategoriesLink.Select(link => link.Position).Order().ToArray());
 
-			CollectionAssert.AreEqual(
-				new[] { "Fiction", "Horror" },
-				ladders[1].Categories.Select(c => c.Name).ToArray());
-			CollectionAssert.AreEqual(new[] { 0, 1 }, ladders[1].CategoriesLink.Select(link => link.Position).Order().ToArray());
+			Assert.AreEqual(0, await context.Database
+				.SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "CategoryCategoryLadder" WHERE "_categoryLaddersCategoryLadderId" IN (20, 30)""")
+				.SingleAsync());
+			Assert.AreEqual(1, await context.Database
+				.SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "BookCategory" WHERE "CategoryLadderId" = 10""")
+				.SingleAsync());
 		}
+	}
+
+	[TestMethod]
+	public async Task migration_merges_only_duplicate_ladders_that_show_the_same_order()
+	{
+		using (var context = OpenDatabase())
+		{
+			await context.GetService<IMigrator>().MigrateAsync(MigrationBeforeLadderPositions);
+
+			await context.Database.ExecuteSqlRawAsync(
+				"""
+				INSERT INTO "Categories" ("CategoryId", "AudibleCategoryId", "Name") VALUES
+					(1, 'cat1', 'Fiction'),
+					(2, 'cat2', 'Horror');
+				INSERT INTO "CategoryLadders" ("CategoryLadderId") VALUES (10), (20), (30), (40);
+				-- 10, 20 and 40 have the same stored order [Fiction, Horror]; 30 is stored the other way round.
+				INSERT INTO "CategoryCategoryLadder" ("_categoriesCategoryId", "_categoryLaddersCategoryLadderId") VALUES
+					(1, 10), (2, 10),
+					(1, 20), (2, 20),
+					(2, 30), (1, 30),
+					(1, 40), (2, 40);
+				INSERT INTO "Books" ("BookId", "AudibleProductId", "ContentType", "Description", "IsAbridged", "IsSpatial", "LengthInMinutes", "Locale", "Subtitle", "Title", "Rating_OverallRating", "Rating_PerformanceRating", "Rating_StoryRating")
+					VALUES (100, 'B0LADDER01', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0),
+					       (101, 'B0LADDER02', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0),
+					       (102, 'B0LADDER03', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0);
+				INSERT INTO "BookCategory" ("BookId", "CategoryLadderId") VALUES
+					(100, 10), (100, 20),
+					(101, 20),
+					(102, 30);
+				""");
+		}
+
+		using (var context = OpenDatabase())
+		{
+			LibationContextFactory.ApplyMigrations(context, dbPath);
+
+			var ladders = context.GetCategoryLadders().OrderBy(l => l.CategoryLadderId).ToList();
+			CollectionAssert.AreEqual(new[] { 10, 30 }, ladders.Select(l => l.CategoryLadderId).ToArray());
+			Assert.AreEqual("Fiction > Horror", ladders[0].ToString());
+			Assert.AreEqual("Horror > Fiction", ladders[1].ToString());
+
+			var bookCategories = await context.Database
+				.SqlQueryRaw<string>("""SELECT "BookId" || ':' || "CategoryLadderId" AS "Value" FROM "BookCategory" ORDER BY "BookId", "CategoryLadderId" """)
+				.ToListAsync();
+			CollectionAssert.AreEqual(new[] { "100:10", "101:10", "102:30" }, bookCategories);
+			Assert.AreEqual(0, await context.Database
+				.SqlQueryRaw<int>("""SELECT COUNT(*) AS "Value" FROM "CategoryCategoryLadder" WHERE "_categoryLaddersCategoryLadderId" NOT IN (10, 30)""")
+				.SingleAsync());
+		}
+	}
+
+	[TestMethod]
+	public async Task rescanning_a_migrated_library_saves_the_audible_order()
+	{
+		using (var context = OpenDatabase())
+		{
+			await context.GetService<IMigrator>().MigrateAsync(MigrationBeforeLadderPositions);
+
+			await context.Database.ExecuteSqlRawAsync(
+				"""
+				INSERT INTO "Categories" ("CategoryId", "AudibleCategoryId", "Name") VALUES
+					(1, 'cat1', 'Fiction'),
+					(2, 'cat2', 'Mystery'),
+					(3, 'cat3', 'Classics');
+				INSERT INTO "CategoryLadders" ("CategoryLadderId") VALUES (10), (20);
+				-- The old implicit join table stored ladder 20 in category-id order, the reverse of its audible order.
+				INSERT INTO "CategoryCategoryLadder" ("_categoriesCategoryId", "_categoryLaddersCategoryLadderId") VALUES
+					(1, 10), (2, 10),
+					(1, 20), (3, 20);
+				INSERT INTO "Books" ("BookId", "AudibleProductId", "ContentType", "Description", "IsAbridged", "IsSpatial", "LengthInMinutes", "Locale", "Subtitle", "Title", "Rating_OverallRating", "Rating_PerformanceRating", "Rating_StoryRating")
+					VALUES (100, 'B0LADDER01', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0),
+					       (101, 'B0LADDER02', 0, '', 0, 0, 600, 'us', '', 'Title', 0, 0, 0);
+				INSERT INTO "UserDefinedItem" ("BookId", "BookStatus", "IsFinished", "Tags", "Rating_OverallRating", "Rating_PerformanceRating", "Rating_StoryRating")
+					VALUES (100, 0, 0, '', 0, 0, 0), (101, 0, 0, '', 0, 0, 0);
+				INSERT INTO "BookCategory" ("BookId", "CategoryLadderId") VALUES (100, 10), (101, 20);
+				""");
+		}
+
+		using (var context = OpenDatabase())
+		{
+			LibationContextFactory.ApplyMigrations(context, dbPath);
+
+			// The migration can only keep the stored order: ladder 20 is backwards until the book is scanned again.
+			Assert.AreEqual("Fiction > Classics", context.GetCategoryLadders().Single(l => l.CategoryLadderId == 20).ToString());
+
+			context.LibraryBooks.Add(new LibraryBook(context.Books.Single(b => b.BookId == 100), DateTime.UtcNow, "account"));
+			context.LibraryBooks.Add(new LibraryBook(context.Books.Single(b => b.BookId == 101), DateTime.UtcNow, "account"));
+			context.SaveChanges();
+		}
+
+		var firstItem = ItemWithLadders(Asin, [("cat1", "Fiction"), ("cat2", "Mystery")]);
+		var secondItem = ItemWithLadders(OtherAsin, [("cat3", "Classics"), ("cat1", "Fiction")]);
+		Import(firstItem, secondItem);
+
+		using (var context = OpenDatabase())
+		{
+			// The scan saved ladder 20's audible order as a new ladder and pointed the book at it.
+			var ladders = context.GetCategoryLadders().OrderBy(l => l.CategoryLadderId).ToList();
+			Assert.AreEqual(3, ladders.Count);
+			Assert.AreEqual("Fiction > Mystery", ladders[0].ToString());
+			Assert.AreEqual("Classics > Fiction", ladders.Single(l => l.CategoryLadderId == 21).ToString());
+			Assert.AreEqual("Classics > Fiction", context.GetLibraryBook_Flat_NoTracking(OtherAsin)!.Book.Categories.Single().CategoryLadder.ToString());
+		}
+
+		// Scanning again finds the corrected ladder and adds nothing more.
+		Import(firstItem, secondItem);
+
+		using (var context = OpenDatabase())
+			Assert.AreEqual(3, context.GetCategoryLadders().Count());
 	}
 }

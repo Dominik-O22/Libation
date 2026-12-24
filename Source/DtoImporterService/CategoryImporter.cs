@@ -15,7 +15,19 @@ public class CategoryImporter : ItemsImporterBase
 	private Dictionary<string, Category> CategoryCache { get; set; } = new();
 	public HashSet<DataLayer.CategoryLadder> LadderCache { get; private set; } = new();
 
+	// Ladders by their ordered category ids. Looking a ladder up must not scan (and order) every ladder in the library.
+	private Dictionary<string, DataLayer.CategoryLadder> LadderIndex { get; set; } = new();
+
+	private const char LadderKeySeparator = '\u001f';
+
 	public CategoryImporter(LibationContext context) : base(context) { }
+
+	private static string LadderKey(IEnumerable<string?> categoryIds)
+		=> string.Join(LadderKeySeparator, categoryIds);
+
+	/// <summary>Finds the cached ladder whose categories, in order, are <paramref name="categoryIds"/>, or null if there is none.</summary>
+	public DataLayer.CategoryLadder? FindLadder(IEnumerable<string?> categoryIds)
+		=> LadderIndex.TryGetValue(LadderKey(categoryIds), out var ladder) ? ladder : null;
 
 	protected override int DoImport(IEnumerable<ImportItem> importItems)
 	{
@@ -31,12 +43,14 @@ public class CategoryImporter : ItemsImporterBase
 
 	/// <summary>
 	/// The item's category ladders without the categories that lack an id or a name. A ladder with none left is dropped.
+	/// A category repeated within a ladder is kept only at its first position.
 	/// </summary>
 	internal static IEnumerable<Ladder[]> GetUsableLadders(Item item)
 		=> (item.CategoryLadders ?? [])
 		.Select(cl => (cl?.Ladder ?? [])
 			.OfType<Ladder>()
 			.Where(l => !string.IsNullOrWhiteSpace(l.CategoryId) && !string.IsNullOrWhiteSpace(l.CategoryName))
+			.DistinctBy(l => l.CategoryId)
 			.ToArray())
 		.Where(l => l.Length > 0);
 
@@ -45,6 +59,12 @@ public class CategoryImporter : ItemsImporterBase
 		// load existing => local
 		LadderCache = DbContext.GetCategoryLadders().ToHashSet();
 		CategoryCache = LadderCache.SelectMany(cl => cl.Categories).ToDictionarySafe(c => c.AudibleCategoryId);
+
+		// Databases written by older versions may contain the same ladder several times. Equal ladders have the
+		// same order, so either of them is a valid lookup result.
+		LadderIndex = new();
+		foreach (var ladder in LadderCache)
+			LadderIndex[LadderKey(ladder.OrderedCategoryIds)] = ladder;
 	}
 
 	// only use after loading contributors => local
@@ -89,6 +109,7 @@ public class CategoryImporter : ItemsImporterBase
 			var entity = entityEntry.Entity;
 
 			LadderCache.Add(entity);
+			LadderIndex[LadderKey(entity.OrderedCategoryIds)] = entity;
 			return entity;
 		}
 		catch (Exception ex)
