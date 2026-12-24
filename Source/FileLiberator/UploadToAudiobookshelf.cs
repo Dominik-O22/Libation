@@ -279,20 +279,32 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 		return BuildUploadFileList(audioFiles, GetCoverArtPath(libraryBook, audioFiles.FirstOrDefault()), pdfFiles);
 	}
 
-	/// <summary>Libation's known cover art output path. Same logic as DownloadDecryptBook.DownloadCoverArt.</summary>
 	private static string? GetCoverArtPath(LibraryBook libraryBook, string? firstAudioFile)
 	{
 		if (firstAudioFile is null || Path.GetDirectoryName(firstAudioFile) is not string dir)
 			return null;
 
-		var coverPath = AudibleFileStorage.Audio.GetCustomDirFilename(
+		// Same naming as DownloadDecryptBook.DownloadCoverArt
+		var expectedPath = AudibleFileStorage.Audio.GetCustomDirFilename(
 			libraryBook,
 			dir,
 			".jpg",
-			returnFirstExisting: false);
+			returnFirstExisting: true);
 
-		return File.Exists(coverPath) ? coverPath : null;
+		return FindSavedCover(libraryBook.Book.AudibleProductId, expectedPath);
 	}
+
+	/// <summary>
+	/// The cover recorded for this book when it was saved or, without a record, the one at
+	/// <paramref name="expectedPath"/>. That path must contain the id: a template without it can give
+	/// two books the same name, and a wrong cover is worse than none.
+	/// </summary>
+	internal static string? FindSavedCover(string productId, string expectedPath)
+		=> FilePathCache.GetFiles(productId)
+			.Select(f => (string)f.path)
+			.Where(p => p.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+			.Concat(expectedPath.Contains(productId, StringComparison.OrdinalIgnoreCase) ? [expectedPath] : [])
+			.FirstOrDefault(File.Exists);
 
 	public static UploadToAudiobookshelf Create(Configuration config) => new() { Configuration = config };
 	private UploadToAudiobookshelf() { }
