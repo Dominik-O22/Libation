@@ -159,6 +159,33 @@ An account can read more than one marketplace - see [Titles bought from another 
 
 If no accounts exist yet, the CLI prints `No accounts configured.` and exits successfully.
 
+## List failed downloads (`list-failures`)
+
+Prints the titles whose last download attempt was refused by Audible and that Libation recorded to retry later. Use it on a headless or Docker install to see what failed and why, or to get the ASINs of those titles for retrying on another machine.
+
+```console
+libationcli list-failures
+libationcli list-failures --bare
+```
+
+The table shows the ASIN, title, failure kind, the reason Audible gave, when the attempt last failed, when the title will next be attempted (local time), and the account. Long reasons are shortened in the table.
+
+`--bare` (`-b`) prints tab-separated values with no table or header, one failed title per line, in this order: ASIN, title, failure (`LicenseDenied`, `AssetUnavailable`, or `ServiceInterruption`), reason, last failed, retry after, account. Dates are ISO 8601 local time with offset (for example `2026-12-25T09:30:00+08:00`). Tabs and line breaks inside a title or reason are printed as spaces so each record stays on one line.
+
+For example, to retry every failed title on another Libation install (one whose library already contains those books):
+
+```bash
+libationcli list-failures --bare | cut -f1 | xargs libationcli liberate
+```
+
+Inside Docker, run it against the running container's configuration:
+
+```bash
+docker exec libation LibationCli list-failures --bare
+```
+
+Only failures where Audible refused the download (a license denial, no audio for the title yet, or a service interruption) are recorded. A failure unrelated to Audible - a dropped connection, a decrypt error, a full disk - is not recorded and is retried on the next run. A recorded failure is kept until a download succeeds or you reset the title's status (mark it **Download Pending** or run `libationcli liberate <ASIN>`), so a title whose wait has already ended is still listed; compare **Retry after** with the current time to see which ones are due now. When nothing is recorded, the table prints `No failed downloads.` and `--bare` prints nothing. See [Retrying titles Audible refuses](/docs/features/retrying-refused-downloads) for how the waits work.
+
 ## Scan All Libraries
 
 ```console
