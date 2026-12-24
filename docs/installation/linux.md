@@ -6,6 +6,32 @@
 
 New Libation releases are automatically packed into `.deb` and `.rpm` package and are available from the [Libation repository's releases page](https://github.com/rmcrackan/Libation/releases).
 
+## Flatpak
+
+Libation can run inside a Flatpak sandbox. The manifest template is [Flatpak/com.getlibation.Libation.yml.in](https://github.com/LibationOrg/Libation/blob/master/Flatpak/com.getlibation.Libation.yml.in); it packages the `Libation.X.X.X-linux-chardonnay-ARCH.tar.gz` release tarballs.
+
+The Flatpak workflow (`.github/workflows/flatpak.yml`) runs on each release, generates the manifest from the template and uploads the bundle as the `com.getlibation.Libation.flatpak` workflow artifact, together with the generated `com.getlibation.Libation.yml` manifest. It is not attached to the GitHub release page: download the artifact from the workflow run and install it:
+
+```bash
+flatpak install ./com.getlibation.Libation.flatpak
+```
+
+To build the bundle from a checkout, first generate the manifest for a release with `Scripts/Update_Flatpak_Manifest.sh X.X.X` (this fills in the release tarball urls and checksums in `Flatpak/com.getlibation.Libation.yml` from the template), then:
+
+```bash
+flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build-dir Flatpak/com.getlibation.Libation.yml
+flatpak build-bundle repo com.getlibation.Libation.flatpak com.getlibation.Libation
+```
+
+What is different under Flatpak:
+
+- Settings, the library database, logs and large temporary download files live in Libation's own directories under `~/.var/app/com.getlibation.Libation/` (`data/Libation` and `cache/Libation`). They are separate from a `.deb`/`.rpm` install and survive Flatpak updates.
+- Books default to `~/Music/Libation/Books` when the host has an XDG music folder, and to `~/Libation/Books` when it does not (Flatpak only maps `xdg-music` when the host configured it). `~/Music`, `~/Documents` and `~/Libation` are shared with the sandbox at the same paths, so books remain visible to the rest of your desktop.
+- Inside the sandbox the rest of `$HOME` is a temporary folder that is wiped when Libation exits. The settings dialog therefore refuses a Books location outside those shared folders (`~/Music`, `~/Documents`, `~/Libation`, or Libation's own `~/.var/app/com.getlibation.Libation` folder), and the **Music** and **Documents** presets are only shown when the host has them.
+- "The same folder that Libation is running from" is not offered: inside Flatpak that is the read-only application image.
+- The built-in browser for Audible sign-in is disabled (use external browser sign-in), the same as under Snap.
+- Libation does not self-upgrade under Flatpak. When a newer release exists, the update notice explains that Flatpak manages updates (`flatpak update` or your software centre) and links to the GitHub release page instead of offering a `.deb`/`.rpm` package. The startup upgrade check can still be turned off in Important settings.
+
 ## Snap
 
 If you install Libation from [Snapcraft](https://snapcraft.io/) (or another Snap channel), data lives under your home directory in versioned folders, for example `~/snap/libation/177/.local/share/Libation/`. Snap keeps a `current` symlink that points at the active revision. Each refresh can add a new numeric folder while copying config into it.
