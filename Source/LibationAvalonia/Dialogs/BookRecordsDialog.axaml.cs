@@ -7,6 +7,8 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DataLayer;
 using FileLiberator;
+using LibationFileManager;
+using LibationUiBase;
 using LibationUiBase.Forms;
 using ReactiveUI;
 using System;
@@ -146,32 +148,46 @@ public partial class BookRecordsDialog : DialogWindow
 
 		try
 		{
+			var config = Configuration.Instance;
+			var defaultFormat = config.ClipsBookmarksFileFormat;
+			var defaultDirectory = BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config);
+			var startLocation = defaultDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(defaultDirectory);
+
+			var xlsxFileType = new FilePickerFileType("Excel Workbook (*.xlsx)")
+			{
+				Patterns = new[] { "*.xlsx" },
+				AppleUniformTypeIdentifiers = new[] { "org.openxmlformats.spreadsheetml.sheet" }
+			};
+			var csvFileType = new FilePickerFileType("CSV files (*.csv)")
+			{
+				Patterns = new[] { "*.csv" },
+				AppleUniformTypeIdentifiers = new[] { "public.comma-separated-values-text" }
+			};
+			var jsonFileType = new FilePickerFileType("JSON files (*.json)")
+			{
+				Patterns = new[] { "*.json" },
+				AppleUniformTypeIdentifiers = new[] { "public.json" }
+			};
+			var allFilesFileType = new FilePickerFileType("All files (*.*)") { Patterns = new[] { "*" } };
+
+			var defaultFileType = defaultFormat switch
+			{
+				Configuration.ClipBookmarkFormat.Xlsx => xlsxFileType,
+				Configuration.ClipBookmarkFormat.CSV => csvFileType,
+				Configuration.ClipBookmarkFormat.Json => jsonFileType,
+				_ => xlsxFileType
+			};
+
 			var saveFileDialog =
 			await Dispatcher.UIThread.InvokeAsync(() => new FilePickerSaveOptions
 			{
 				Title = "Where to export book records",
 				SuggestedFileName = $"{libraryBook.Book.TitleWithSubtitle} - Records",
-				DefaultExtension = "xlsx",
+				SuggestedStartLocation = startLocation,
+				DefaultExtension = BookRecordsExportDefaults.GetExtension(defaultFormat),
+				SuggestedFileType = defaultFileType,
 				ShowOverwritePrompt = true,
-				FileTypeChoices = new FilePickerFileType[]
-				{
-					new("Excel Workbook (*.xlsx)")
-					{
-						Patterns = new[] { "*.xlsx" },
-						AppleUniformTypeIdentifiers = new[] { "org.openxmlformats.spreadsheetml.sheet" }
-					},
-					new("CSV files (*.csv)")
-					{
-						Patterns = new[] { "*.csv" },
-						AppleUniformTypeIdentifiers = new[] { "public.comma-separated-values-text" }
-					},
-					new("JSON files (*.json)")
-					{
-						Patterns = new[] { "*.json" },
-						AppleUniformTypeIdentifiers  = new[] { "public.json" }
-					},
-					new("All files (*.*)") { Patterns = new[] { "*" } },
-				}
+				FileTypeChoices = new[] { xlsxFileType, csvFileType, jsonFileType, allFilesFileType }
 			});
 
 			var selectedFile = (await StorageProvider.SaveFilePickerAsync(saveFileDialog))?.TryGetLocalPath();
