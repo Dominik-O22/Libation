@@ -299,10 +299,12 @@ public class UploadToAudiobookshelfTests
 	}
 
 	[TestMethod]
-	public void ClassifyUploadFailure_classifies_connection_socket_errors()
+	[DataRow(SocketError.ConnectionReset)]
+	[DataRow(SocketError.NotConnected)]
+	public void ClassifyUploadFailure_classifies_connection_socket_errors(SocketError error)
 	{
 		Assert.AreEqual(UploadToAudiobookshelf.UploadFailureKind.Network,
-			UploadToAudiobookshelf.ClassifyUploadFailure(new SocketException((int)SocketError.ConnectionReset)));
+			UploadToAudiobookshelf.ClassifyUploadFailure(new SocketException((int)error)));
 	}
 
 	[TestMethod]

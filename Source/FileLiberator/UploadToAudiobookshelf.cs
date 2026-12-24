@@ -198,6 +198,7 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 			or SocketError.NetworkReset
 			or SocketError.NetworkUnreachable
 			or SocketError.NoData
+			or SocketError.NotConnected
 			or SocketError.NotInitialized
 			or SocketError.Shutdown
 			or SocketError.TimedOut
