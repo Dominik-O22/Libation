@@ -135,7 +135,19 @@ public class DownloadDecryptSettingsVM : ViewModelBase
 	public string FolderTemplate { get => _folderTemplate; set { this.RaiseAndSetIfChanged(ref _folderTemplate, value); } }
 	public string FileTemplate { get => _fileTemplate; set { this.RaiseAndSetIfChanged(ref _fileTemplate, value); } }
 	public string ChapterFileTemplate { get => _chapterFileTemplate; set { this.RaiseAndSetIfChanged(ref _chapterFileTemplate, value); } }
-	public bool UseCoverAsFolderIcon { get; set; }
+	public bool UseCoverAsFolderIcon { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	/// <summary>
+	/// Refresh only the settings that can be imported from a conversion settings file, so unsaved
+	/// edits elsewhere in the settings dialog are preserved.
+	/// </summary>
+	public void ReloadConversionSettings(Configuration config)
+	{
+		FolderTemplate = config.FolderTemplate;
+		FileTemplate = config.FileTemplate;
+		ChapterFileTemplate = config.ChapterFileTemplate;
+		UseCoverAsFolderIcon = config.UseCoverAsFolderIcon;
+		SaveMetadataToFile = config.SaveMetadataToFile;
+	}
 	public bool SaveMetadataToFile { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 
 	public bool BadBookAsk { get; set; }

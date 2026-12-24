@@ -90,6 +90,16 @@ public class ImportantSettingsVM : ViewModelBase
 		RefreshTokenStorageUiState();
 	}
 
+	/// <summary>
+	/// Refresh only the settings that can be imported from a conversion settings file, so unsaved
+	/// edits elsewhere in the settings dialog are preserved.
+	/// </summary>
+	public void ReloadConversionSettings(Configuration config)
+	{
+		CreationTime = DateTimeSources.SingleOrDefault(v => v.Value == config.CreationTime) ?? DateTimeSources[0];
+		LastWriteTime = DateTimeSources.SingleOrDefault(v => v.Value == config.LastWriteTime) ?? DateTimeSources[0];
+	}
+
 	public LongPath GetBooksDirectory()
 		=> Configuration.GetKnownDirectory(BooksDirectory) is Configuration.KnownDirectories.None ? BooksDirectory : System.IO.Path.Combine(BooksDirectory, "Books");
 
@@ -174,6 +184,12 @@ public class ImportantSettingsVM : ViewModelBase
 	public string ConvertButtonToolTip { get; } = TokenStorageSettingsUi.ConvertButtonToolTip;
 	public string ExportButtonText { get; } = TokenStorageSettingsUi.ExportButtonText;
 	public string ExportButtonToolTip { get; } = TokenStorageSettingsUi.ExportButtonToolTip;
+	public string ConversionSettingsSectionLabel { get; } = ConversionSettingsUi.SectionLabel;
+	public string ConversionSettingsDescription { get; } = ConversionSettingsUi.SectionDescription;
+	public string ExportConversionSettingsText { get; } = ConversionSettingsUi.ExportButtonText;
+	public string ExportConversionSettingsToolTip { get; } = ConversionSettingsUi.ExportButtonToolTip;
+	public string ImportConversionSettingsText { get; } = ConversionSettingsUi.ImportButtonText;
+	public string ImportConversionSettingsToolTip { get; } = ConversionSettingsUi.ImportButtonToolTip;
 	public bool CanEditEncryptTokens { get; }
 	public bool ExportButtonEnabled { get; }
 
@@ -182,8 +198,8 @@ public class ImportantSettingsVM : ViewModelBase
 	public bool OverwriteExisting { get; set; }
 	public float GridScaleFactor { get; set; }
 	public float GridFontScaleFactor { get; set; }
-	public EnumDisplay<Configuration.DateTimeSource> CreationTime { get; set; }
-	public EnumDisplay<Configuration.DateTimeSource> LastWriteTime { get; set; }
+	public EnumDisplay<Configuration.DateTimeSource> CreationTime { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public EnumDisplay<Configuration.DateTimeSource> LastWriteTime { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public bool UseWebView { get; set; }
 	public bool CheckForUpgradesAtStartup { get; set; }
 	public bool CheckForPreRelease { get; set; }

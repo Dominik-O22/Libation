@@ -13,8 +13,8 @@ namespace LibationAvalonia.ViewModels.Settings;
 public class AudioSettingsVM : ViewModelBase
 {
 	private string _chapterTitleTemplate;
-	public EnumDisplay<SampleRate> SelectedSampleRate { get; set; }
-	public NAudio.Lame.EncoderQuality SelectedEncoderQuality { get; set; }
+	public EnumDisplay<SampleRate> SelectedSampleRate { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public NAudio.Lame.EncoderQuality SelectedEncoderQuality { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 
 	public AvaloniaList<EnumDisplay<SampleRate>> SampleRates { get; }
 			= new(Enum.GetValues<SampleRate>()
@@ -99,6 +99,40 @@ public class AudioSettingsVM : ViewModelBase
 		config.Request_xHE_AAC = Request_xHE_AAC;
 	}
 
+	/// <summary>
+	/// Refresh only the settings that can be imported from a conversion settings file, so unsaved
+	/// edits elsewhere in the settings dialog are preserved.
+	/// </summary>
+	public void ReloadConversionSettings(Configuration config)
+	{
+		CreateCueSheet = config.CreateCueSheet;
+		SaveMetadataToFile = config.SaveMetadataToFile;
+		CombineNestedChapterTitles = config.CombineNestedChapterTitles;
+		AllowLibationFixup = config.AllowLibationFixup;
+		DownloadCoverArt = config.DownloadCoverArt;
+		RetainAaxFile = config.RetainAaxFile;
+		DownloadClipsBookmarks = config.DownloadClipsBookmarks;
+		ClipBookmarkFormat = config.ClipsBookmarksFileFormat;
+		SplitFilesByChapter = config.SplitFilesByChapter;
+		MinimumFileDuration = config.MinimumFileDuration;
+		MergeOpeningAndEndCredits = config.MergeOpeningAndEndCredits;
+		StripAudibleBrandAudio = config.StripAudibleBrandAudio;
+		StripUnabridged = config.StripUnabridged;
+		UseBookDescriptionAsComment = config.UseBookDescriptionAsComment;
+		ChapterTitleTemplate = config.ChapterTitleTemplate;
+		DecryptToLossy = config.DecryptToLossy;
+		MoveMoovToBeginning = config.MoveMoovToBeginning;
+		LameTargetBitrate = config.LameTargetBitrate;
+		LameDownsampleMono = config.LameDownsampleMono;
+		LameConstantBitrate = config.LameConstantBitrate;
+		LameMatchSource = config.LameMatchSourceBR;
+		LameBitrate = config.LameBitrate;
+		LameVBRQuality = config.LameVBRQuality;
+		SelectedEncoderQuality = config.LameEncoderQuality;
+		SelectedSampleRate = SampleRates.SingleOrDefault(s => s.Value == config.MaxSampleRate) ?? SampleRates[0];
+		FileDownloadQuality = DownloadQualities.SingleOrDefault(s => s.Value == config.FileDownloadQuality) ?? DownloadQualities[0];
+	}
+
 	public AvaloniaList<EnumDisplay<Configuration.DownloadQuality>> DownloadQualities { get; } = new([
 				new EnumDisplay<Configuration.DownloadQuality>(Configuration.DownloadQuality.Normal),
 				new EnumDisplay<Configuration.DownloadQuality>(Configuration.DownloadQuality.High),
@@ -134,36 +168,36 @@ public class AudioSettingsVM : ViewModelBase
 	public string MoveMoovToBeginningText { get; } = Configuration.GetDescription(nameof(Configuration.MoveMoovToBeginning));
 	public string MoveMoovToBeginningTip => Configuration.GetHelpText(nameof(MoveMoovToBeginning));
 
-	public bool CreateCueSheet { get; set; }
+	public bool CreateCueSheet { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public bool SaveMetadataToFile { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
-	public bool CombineNestedChapterTitles { get; set; }
-	public bool DownloadCoverArt { get; set; }
-	public bool RetainAaxFile { get; set; }
+	public bool CombineNestedChapterTitles { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public bool DownloadCoverArt { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public bool RetainAaxFile { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string RetainAaxFileTip => Configuration.GetHelpText(nameof(RetainAaxFile));
 	public bool DownloadClipsBookmarks { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public bool UseWidevine { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public bool Request_xHE_AAC { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public bool RequestSpatial { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 
-	public EnumDisplay<Configuration.DownloadQuality> FileDownloadQuality { get; set; }
+	public EnumDisplay<Configuration.DownloadQuality> FileDownloadQuality { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public EnumDisplay<Configuration.SpatialCodec> SpatialAudioCodec { get; set; }
-	public Configuration.ClipBookmarkFormat ClipBookmarkFormat { get; set; }
-	public bool MergeOpeningAndEndCredits { get; set; }
+	public Configuration.ClipBookmarkFormat ClipBookmarkFormat { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public bool MergeOpeningAndEndCredits { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string MergeOpeningAndEndCreditsTip => Configuration.GetHelpText(nameof(MergeOpeningAndEndCredits));
-	public bool StripAudibleBrandAudio { get; set; }
+	public bool StripAudibleBrandAudio { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string StripAudibleBrandAudioTip => Configuration.GetHelpText(nameof(StripAudibleBrandAudio));
-	public bool StripUnabridged { get; set; }
+	public bool StripUnabridged { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string StripUnabridgedTip => Configuration.GetHelpText(nameof(StripUnabridged));
 	public bool UseBookDescriptionAsComment { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string UseBookDescriptionAsCommentTip => Configuration.GetHelpText(nameof(UseBookDescriptionAsComment));
 	public bool DecryptToLossy { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string DecryptToLossyTip => Configuration.GetHelpText(nameof(DecryptToLossy));
 	public string MinimumFileDurationTip => Configuration.GetHelpText(nameof(MinimumFileDuration));
-	public bool MoveMoovToBeginning { get; set; }
+	public bool MoveMoovToBeginning { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 
-	public bool LameDownsampleMono { get; set; } = Design.IsDesignMode;
+	public bool LameDownsampleMono { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string LameDownsampleMonoTip => Configuration.GetHelpText(nameof(LameDownsampleMono));
-	public bool LameConstantBitrate { get; set; } = Design.IsDesignMode;
+	public bool LameConstantBitrate { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 
 	public bool SplitFilesByChapter { get => field; set { this.RaiseAndSetIfChanged(ref field, value); } }
 	public int MinimumFileDuration { get => field; set { this.RaiseAndSetIfChanged(ref field, value); } }

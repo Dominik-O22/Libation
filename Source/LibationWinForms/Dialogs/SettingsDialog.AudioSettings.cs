@@ -116,6 +116,49 @@ partial class SettingsDialog
 		downloadClipsBookmarksCbox_CheckedChanged(this, EventArgs.Empty);
 	}
 
+	private void Reload_AudioSettingsConversionSettings(Configuration config)
+	{
+		allowLibationFixupCbox.Checked = config.AllowLibationFixup;
+		createCueSheetCbox.Checked = config.CreateCueSheet;
+		saveMetadataToFileAudioCbox.Checked = config.SaveMetadataToFile;
+		downloadCoverArtCbox.Checked = config.DownloadCoverArt;
+		downloadClipsBookmarksCbox.Checked = config.DownloadClipsBookmarks;
+		fileDownloadQualityCb.SelectedItem = config.FileDownloadQuality;
+		clipsBookmarksFormatCb.SelectedItem = config.ClipsBookmarksFileFormat;
+		retainAaxFileCbox.Checked = config.RetainAaxFile;
+		combineNestedChapterTitlesCbox.Checked = config.CombineNestedChapterTitles;
+		splitFilesByChapterCbox.Checked = config.SplitFilesByChapter;
+		minFileDurationNud.Value = Math.Clamp(config.MinimumFileDuration, (int)minFileDurationNud.Minimum, (int)minFileDurationNud.Maximum);
+		mergeOpeningEndCreditsCbox.Checked = config.MergeOpeningAndEndCredits;
+		stripUnabridgedCbox.Checked = config.StripUnabridged;
+		stripAudibleBrandingCbox.Checked = config.StripAudibleBrandAudio;
+		useBookDescriptionAsCommentCbox.Checked = config.UseBookDescriptionAsComment;
+		convertLosslessRb.Checked = !config.DecryptToLossy;
+		convertLossyRb.Checked = config.DecryptToLossy;
+		moveMoovAtomCbox.Checked = config.MoveMoovToBeginning;
+		lameTargetBitrateRb.Checked = config.LameTargetBitrate;
+		lameTargetQualityRb.Checked = !config.LameTargetBitrate;
+		maxSampleRateCb.SelectedItem = maxSampleRateCb.Items
+			.OfType<EnumDisplay<AAXClean.SampleRate>>()
+			.FirstOrDefault(v => v.Value == config.MaxSampleRate);
+		encoderQualityCb.SelectedItem = encoderQualityCb.Items
+			.OfType<EnumDisplay<NAudio.Lame.EncoderQuality>>()
+			.FirstOrDefault(v => v.Value == config.LameEncoderQuality);
+		lameDownsampleMonoCbox.Checked = config.LameDownsampleMono;
+		lameBitrateTb.Value = Math.Clamp(config.LameBitrate, lameBitrateTb.Minimum, lameBitrateTb.Maximum);
+		lameConstantBitrateCbox.Checked = config.LameConstantBitrate;
+		LameMatchSourceBRCbox.Checked = config.LameMatchSourceBR;
+		lameVBRQualityTb.Value = Math.Clamp(config.LameVBRQuality, lameVBRQualityTb.Minimum, lameVBRQualityTb.Maximum);
+		chapterTitleTemplateTb.Text = config.ChapterTitleTemplate;
+
+		lameTargetRb_CheckedChanged(this, EventArgs.Empty);
+		LameMatchSourceBRCbox_CheckedChanged(this, EventArgs.Empty);
+		convertFormatRb_CheckedChanged(this, EventArgs.Empty);
+		allowLibationFixupCbox_CheckedChanged(this, EventArgs.Empty);
+		splitFilesByChapterCbox_CheckedChanged(this, EventArgs.Empty);
+		downloadClipsBookmarksCbox_CheckedChanged(this, EventArgs.Empty);
+	}
+
 	private void Save_AudioSettings(Configuration config)
 	{
 		config.AllowLibationFixup = allowLibationFixupCbox.Checked;

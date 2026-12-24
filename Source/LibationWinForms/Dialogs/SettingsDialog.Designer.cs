@@ -68,6 +68,10 @@ namespace LibationWinForms.Dialogs
 			gridFontScaleFactorLbl = new System.Windows.Forms.Label();
 			gridFontScaleFactorTbar = new System.Windows.Forms.TrackBar();
 			tokenStorageGb = new System.Windows.Forms.GroupBox();
+			conversionSettingsGb = new System.Windows.Forms.GroupBox();
+			conversionSettingsDescLbl = new System.Windows.Forms.Label();
+			exportConversionSettingsBtn = new System.Windows.Forms.Button();
+			importConversionSettingsBtn = new System.Windows.Forms.Button();
 			updateExistingTokensBtn = new System.Windows.Forms.Button();
 			exportMasterKeyBtn = new System.Windows.Forms.Button();
 			osSecretStoreUnavailableLbl = new System.Windows.Forms.Label();
@@ -506,6 +510,7 @@ namespace LibationWinForms.Dialogs
 			tab1ImportantSettings.Controls.Add(label22);
 			tab1ImportantSettings.Controls.Add(groupBox1);
 			tab1ImportantSettings.Controls.Add(tokenStorageGb);
+			tab1ImportantSettings.Controls.Add(conversionSettingsGb);
 			tab1ImportantSettings.Controls.Add(booksGb);
 			tab1ImportantSettings.Controls.Add(logsBtn);
 			tab1ImportantSettings.Controls.Add(loggingLevelCb);
@@ -669,6 +674,51 @@ namespace LibationWinForms.Dialogs
 			exportMasterKeyBtn.Text = "Export encryption key...";
 			exportMasterKeyBtn.UseVisualStyleBackColor = true;
 			exportMasterKeyBtn.Click += exportMasterKeyBtn_Click;
+			//
+			// conversionSettingsGb
+			//
+			conversionSettingsGb.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+			conversionSettingsGb.Controls.Add(conversionSettingsDescLbl);
+			conversionSettingsGb.Controls.Add(exportConversionSettingsBtn);
+			conversionSettingsGb.Controls.Add(importConversionSettingsBtn);
+			conversionSettingsGb.Location = new System.Drawing.Point(6, 595);
+			conversionSettingsGb.Name = "conversionSettingsGb";
+			conversionSettingsGb.Size = new System.Drawing.Size(810, 78);
+			conversionSettingsGb.TabIndex = 15;
+			conversionSettingsGb.TabStop = false;
+			conversionSettingsGb.Text = "[Conversion settings]";
+			//
+			// conversionSettingsDescLbl
+			//
+			conversionSettingsDescLbl.AutoSize = true;
+			conversionSettingsDescLbl.Location = new System.Drawing.Point(8, 20);
+			conversionSettingsDescLbl.MaximumSize = new System.Drawing.Size(560, 0);
+			conversionSettingsDescLbl.Name = "conversionSettingsDescLbl";
+			conversionSettingsDescLbl.Size = new System.Drawing.Size(100, 15);
+			conversionSettingsDescLbl.TabIndex = 2;
+			conversionSettingsDescLbl.Text = "[Conversion settings description]";
+			//
+			// exportConversionSettingsBtn
+			//
+			exportConversionSettingsBtn.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+			exportConversionSettingsBtn.Location = new System.Drawing.Point(438, 42);
+			exportConversionSettingsBtn.Name = "exportConversionSettingsBtn";
+			exportConversionSettingsBtn.Size = new System.Drawing.Size(170, 27);
+			exportConversionSettingsBtn.TabIndex = 0;
+			exportConversionSettingsBtn.Text = "Export conversion settings...";
+			exportConversionSettingsBtn.UseVisualStyleBackColor = true;
+			exportConversionSettingsBtn.Click += exportConversionSettingsBtn_Click;
+			//
+			// importConversionSettingsBtn
+			//
+			importConversionSettingsBtn.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+			importConversionSettingsBtn.Location = new System.Drawing.Point(618, 42);
+			importConversionSettingsBtn.Name = "importConversionSettingsBtn";
+			importConversionSettingsBtn.Size = new System.Drawing.Size(180, 27);
+			importConversionSettingsBtn.TabIndex = 1;
+			importConversionSettingsBtn.Text = "Import conversion settings...";
+			importConversionSettingsBtn.UseVisualStyleBackColor = true;
+			importConversionSettingsBtn.Click += importConversionSettingsBtn_Click;
 			// 
 			// osSecretStoreUnavailableLbl
 			// 
@@ -2045,5 +2095,9 @@ namespace LibationWinForms.Dialogs
 		private System.Windows.Forms.Label absFolderLbl;
 		private System.Windows.Forms.ComboBox absFolderCb;
 		private System.Windows.Forms.CheckBox preReleaseCbox;
+		private System.Windows.Forms.GroupBox conversionSettingsGb;
+		private System.Windows.Forms.Label conversionSettingsDescLbl;
+		private System.Windows.Forms.Button exportConversionSettingsBtn;
+		private System.Windows.Forms.Button importConversionSettingsBtn;
 	}
 }
