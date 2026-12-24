@@ -186,11 +186,11 @@ public class NetworkFileStream : Stream, IUpdatable
 		{
 			response = await RequestNextByteRangeAsync(client);
 		}
-		catch (RangeNotSatisfiableException) when (WritePosition > 0)
+		catch (RangeRefusedException ex) when (WritePosition > 0)
 		{
 			Serilog.Log.Logger.Warning(
-				"Partial download {File} write position (0x{WritePosition:X10}) was rejected by server (416 Range Not Satisfiable). Discarding partial data and starting over.",
-				SaveFilePath, WritePosition);
+				"Partial download {File} cannot be resumed at 0x{WritePosition:X10}. {Reason} Discarding partial data and starting over.",
+				SaveFilePath, WritePosition, ex.Message);
 			resetPartialDownload();
 			response = await RequestNextByteRangeAsync(client);
 		}
@@ -227,7 +227,8 @@ public class NetworkFileStream : Stream, IUpdatable
     private const int MAX_NO_PROGRESS_RETRIES = 3;
 
     private sealed class PrematureEofException(string message) : WebException(message);
-    private sealed class RangeNotSatisfiableException(string message) : WebException(message);
+    /// <summary>The server is reachable but will not continue from <see cref="WritePosition"/>.</summary>
+    private sealed class RangeRefusedException(string message) : WebException(message);
 
     private bool isResumeMismatch(BlockResponse response)
         => (ContentLength != 0 && ContentLength != response.FileSize)
@@ -349,20 +350,21 @@ public class NetworkFileStream : Stream, IUpdatable
         {
             if (response.StatusCode == HttpStatusCode.OK)
             {
-                if (WritePosition != 0)
-                    throw new WebException(
-                        $"Server at {Uri.Host} ignored the requested byte range. " +
-                        "Cannot resume this download from a full-file response.");
-
+                // Checked first: starting over needs it, so without it the partial download is worth keeping.
                 var fileSize = response.Content.Headers.ContentLength ??
                     throw new WebException(
                         "The response did not contain a Content-Length.");
+
+                if (WritePosition != 0)
+                    throw new RangeRefusedException(
+                        $"Server at {Uri.Host} ignored the requested byte range. " +
+                        "Cannot resume this download from a full-file response.");
 
                 return new BlockResponse(response, fileSize, fileSize, strongETag(response));
             }
 
             if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
-                throw new RangeNotSatisfiableException($"Server at {Uri.Host} responded with 416 Range Not Satisfiable at position 0x{WritePosition:X10}.");
+                throw new RangeRefusedException($"Server at {Uri.Host} responded with 416 Range Not Satisfiable at position 0x{WritePosition:X10}.");
 
             if (response.StatusCode != HttpStatusCode.PartialContent)
                 throw new WebException($"Server at {Uri.Host} responded with unexpected status code: {response.StatusCode}.");
