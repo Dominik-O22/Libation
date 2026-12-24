@@ -386,6 +386,58 @@ public class UploadToAudiobookshelfTests
 		}
 	}
 
+	[TestMethod]
+	public void GetFilesToUpload_includes_the_cover_saved_next_to_the_audio()
+	{
+		var directory = CreateEmptyBooksDirectory();
+		try
+		{
+			var config = ConfiguredForAudiobookshelf();
+			config.Books = directory;
+			AudibleUtilities.AudibleApiStorage.EnsureAccountsSettingsFileExists();
+			var book = LibraryBookWith(LiberatedStatus.Liberated);
+			var audio = Path.Combine(directory, "B0TEST0001.m4b");
+			// The name DownloadDecryptBook saves the cover under
+			var cover = ((LongPath)AudibleFileStorage.Audio.GetCustomDirFilename(book, directory, ".jpg")).PathWithoutPrefix;
+			foreach (var path in new[] { audio, cover })
+				File.WriteAllText(path, "test content");
+			FilePathCache.Insert(book.Book.AudibleProductId, audio);
+
+			var files = UploadToAudiobookshelf.Create(config).GetFilesToUpload(book)
+				.Select(p => ((LongPath)p).PathWithoutPrefix).ToArray();
+
+			CollectionAssert.AreEqual(new[] { audio, cover }, files);
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	[TestMethod]
+	public void FindSavedCover_never_returns_the_cover_of_another_book_with_the_same_title()
+	{
+		const string productId = "B0COVER001";
+		var directory = CreateEmptyBooksDirectory();
+		try
+		{
+			// Two books named by title only: the second cover to be saved gets a number.
+			var otherCover = Path.Combine(directory, "Same Title.jpg");
+			var ownCover = Path.Combine(directory, "Same Title (1).jpg");
+			File.WriteAllText(otherCover, "test content");
+			File.WriteAllText(ownCover, "test content");
+
+			Assert.IsNull(UploadToAudiobookshelf.FindSavedCover(productId, otherCover));
+
+			FilePathCache.Insert(productId, ownCover);
+			Assert.AreEqual(ownCover, ((LongPath)UploadToAudiobookshelf.FindSavedCover(productId, otherCover)!).PathWithoutPrefix);
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
 	/// <summary>
 	/// Books liberated before the path cache existed - or whose cache was lost - have no
 	/// <see cref="FilePathCache"/> entry. Backfill must still find them by scanning the Books
