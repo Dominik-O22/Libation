@@ -9,7 +9,7 @@ public static class WindowsDirectory
 
 	public static void SetCoverAsFolderIcon(string? pictureId, string directory, CancellationToken cancellationToken)
 	{
-		//Currently only works for Windows and macOS
+		//Works on Windows, macOS and Linux. On Linux the Windows icon files are written for SMB shares.
 		if (!Configuration.Instance.UseCoverAsFolderIcon)
 			return;
 		if (string.IsNullOrEmpty(pictureId))

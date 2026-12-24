@@ -230,7 +230,6 @@
 			<CheckBox
 				Margin="5"
 				VerticalAlignment="Top"
-				IsVisible="{Binding !Config.IsLinux}"
 				IsChecked="{Binding UseCoverAsFolderIcon, Mode=TwoWay}">
 
 				<TextBlock
