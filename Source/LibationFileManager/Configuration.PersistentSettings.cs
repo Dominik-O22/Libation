@@ -195,6 +195,9 @@ public partial class Configuration
 	[Description("Strip \"(Unabridged)\" from audiobook metadata tags")]
 	public bool StripUnabridged { get => GetNonString(defaultValue: false); set => SetNonString(value); }
 
+	[Description("Use full book description as the Comment tag")]
+	public bool UseBookDescriptionAsComment { get => GetNonString(defaultValue: false); set => SetNonString(value); }
+
 	[Description("Strip audible branding from the start and end of audiobooks.\r\n(e.g. \"This is Audible\")")]
 	public bool StripAudibleBrandAudio { get => GetNonString(defaultValue: false); set => SetNonString(value); }
 

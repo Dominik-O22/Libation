@@ -44,6 +44,7 @@ public class AudioSettingsVM : ViewModelBase
 		MergeOpeningAndEndCredits = config.MergeOpeningAndEndCredits;
 		StripAudibleBrandAudio = config.StripAudibleBrandAudio;
 		StripUnabridged = config.StripUnabridged;
+		UseBookDescriptionAsComment = config.UseBookDescriptionAsComment;
 		_chapterTitleTemplate = config.ChapterTitleTemplate;
 		MoveMoovToBeginning = config.MoveMoovToBeginning;
 		LameTargetBitrate = config.LameTargetBitrate;
@@ -78,6 +79,7 @@ public class AudioSettingsVM : ViewModelBase
 		config.MergeOpeningAndEndCredits = MergeOpeningAndEndCredits;
 		config.StripAudibleBrandAudio = StripAudibleBrandAudio;
 		config.StripUnabridged = StripUnabridged;
+		config.UseBookDescriptionAsComment = UseBookDescriptionAsComment;
 		config.ChapterTitleTemplate = ChapterTitleTemplate;
 		config.DecryptToLossy = DecryptToLossy;
 		config.MoveMoovToBeginning = MoveMoovToBeginning;
@@ -127,6 +129,7 @@ public class AudioSettingsVM : ViewModelBase
 	public string MergeOpeningEndCreditsText { get; } = Configuration.GetDescription(nameof(Configuration.MergeOpeningAndEndCredits));
 	public string StripAudibleBrandingText { get; } = Configuration.GetDescription(nameof(Configuration.StripAudibleBrandAudio));
 	public string StripUnabridgedText { get; } = Configuration.GetDescription(nameof(Configuration.StripUnabridged));
+	public string UseBookDescriptionAsCommentText { get; } = Configuration.GetDescription(nameof(Configuration.UseBookDescriptionAsComment));
 	public string ChapterTitleTemplateText { get; } = Configuration.GetDescription(nameof(Configuration.ChapterTitleTemplate));
 	public string MoveMoovToBeginningText { get; } = Configuration.GetDescription(nameof(Configuration.MoveMoovToBeginning));
 	public string MoveMoovToBeginningTip => Configuration.GetHelpText(nameof(MoveMoovToBeginning));
@@ -151,6 +154,8 @@ public class AudioSettingsVM : ViewModelBase
 	public string StripAudibleBrandAudioTip => Configuration.GetHelpText(nameof(StripAudibleBrandAudio));
 	public bool StripUnabridged { get; set; }
 	public string StripUnabridgedTip => Configuration.GetHelpText(nameof(StripUnabridged));
+	public bool UseBookDescriptionAsComment { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
+	public string UseBookDescriptionAsCommentTip => Configuration.GetHelpText(nameof(UseBookDescriptionAsComment));
 	public bool DecryptToLossy { get => field; set => this.RaiseAndSetIfChanged(ref field, value); }
 	public string DecryptToLossyTip => Configuration.GetHelpText(nameof(DecryptToLossy));
 	public string MinimumFileDurationTip => Configuration.GetHelpText(nameof(MinimumFileDuration));
@@ -179,10 +184,12 @@ public class AudioSettingsVM : ViewModelBase
 				SplitFilesByChapter = false;
 				StripAudibleBrandAudio = false;
 				StripUnabridged = false;
+				UseBookDescriptionAsComment = false;
 				DecryptToLossy = false;
 				this.RaisePropertyChanged(nameof(SplitFilesByChapter));
 				this.RaisePropertyChanged(nameof(StripAudibleBrandAudio));
 				this.RaisePropertyChanged(nameof(StripUnabridged));
+				this.RaisePropertyChanged(nameof(UseBookDescriptionAsComment));
 				this.RaisePropertyChanged(nameof(DecryptToLossy));
 			}
 		}

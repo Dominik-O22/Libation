@@ -71,6 +71,16 @@ public partial class Configuration
 			Enabling this option will remove that text from the
 			Title and Album metadata tags.
 			""" },
+		{nameof(UseBookDescriptionAsComment), """
+			Audible embeds a Comment tag in some downloads which is
+			often a truncated version of the book's description.
+			Enabling this option replaces that tag with the full
+			description stored in Libation.
+
+			This requires "Allow Libation to fix up audiobook
+			metadata" to be enabled, and only affects files
+			downloaded after the setting is changed.
+			""" },
 		{nameof(StripAudibleBrandAudio), """
 			All audiobooks begin and end with a few seconds of
 			Audible branding audio. In English it's "This is

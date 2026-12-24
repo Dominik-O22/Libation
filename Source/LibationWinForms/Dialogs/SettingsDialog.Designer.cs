@@ -116,6 +116,7 @@ namespace LibationWinForms.Dialogs
 			minFileDurationLbl = new System.Windows.Forms.Label();
 			minFileDurationNud = new System.Windows.Forms.NumericUpDown();
 			stripUnabridgedCbox = new System.Windows.Forms.CheckBox();
+			useBookDescriptionAsCommentCbox = new System.Windows.Forms.CheckBox();
 			chapterTitleTemplateGb = new System.Windows.Forms.GroupBox();
 			chapterTitleTemplateBtn = new System.Windows.Forms.Button();
 			chapterTitleTemplateTb = new System.Windows.Forms.TextBox();
@@ -1152,9 +1153,10 @@ namespace LibationWinForms.Dialogs
 			audiobookFixupsGb.Controls.Add(splitFilesByChapterCbox);
 			audiobookFixupsGb.Controls.Add(stripUnabridgedCbox);
 			audiobookFixupsGb.Controls.Add(stripAudibleBrandingCbox);
+			audiobookFixupsGb.Controls.Add(useBookDescriptionAsCommentCbox);
 			audiobookFixupsGb.Location = new System.Drawing.Point(6, 229);
 			audiobookFixupsGb.Name = "audiobookFixupsGb";
-			audiobookFixupsGb.Size = new System.Drawing.Size(416, 153);
+			audiobookFixupsGb.Size = new System.Drawing.Size(416, 170);
 			audiobookFixupsGb.TabIndex = 14;
 			audiobookFixupsGb.TabStop = false;
 			audiobookFixupsGb.Text = "Audiobook Fix-ups";
@@ -1188,12 +1190,22 @@ namespace LibationWinForms.Dialogs
 			stripUnabridgedCbox.Text = "[StripUnabridged desc]";
 			stripUnabridgedCbox.UseVisualStyleBackColor = true;
 			// 
+			// useBookDescriptionAsCommentCbox
+			//
+			useBookDescriptionAsCommentCbox.AutoSize = true;
+			useBookDescriptionAsCommentCbox.Location = new System.Drawing.Point(13, 127);
+			useBookDescriptionAsCommentCbox.Name = "useBookDescriptionAsCommentCbox";
+			useBookDescriptionAsCommentCbox.Size = new System.Drawing.Size(235, 19);
+			useBookDescriptionAsCommentCbox.TabIndex = 30;
+			useBookDescriptionAsCommentCbox.Text = "[UseBookDescriptionAsComment desc]";
+			useBookDescriptionAsCommentCbox.UseVisualStyleBackColor = true;
+			//
 			// chapterTitleTemplateGb
 			// 
 			chapterTitleTemplateGb.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
 			chapterTitleTemplateGb.Controls.Add(chapterTitleTemplateBtn);
 			chapterTitleTemplateGb.Controls.Add(chapterTitleTemplateTb);
-			chapterTitleTemplateGb.Location = new System.Drawing.Point(3, 388);
+			chapterTitleTemplateGb.Location = new System.Drawing.Point(3, 401);
 			chapterTitleTemplateGb.Name = "chapterTitleTemplateGb";
 			chapterTitleTemplateGb.Size = new System.Drawing.Size(847, 54);
 			chapterTitleTemplateGb.TabIndex = 18;
@@ -1940,6 +1952,7 @@ namespace LibationWinForms.Dialogs
 		private System.Windows.Forms.TabPage tab4AudioFileOptions;
 		private System.Windows.Forms.CheckBox retainAaxFileCbox;
 		private System.Windows.Forms.CheckBox stripUnabridgedCbox;
+		private System.Windows.Forms.CheckBox useBookDescriptionAsCommentCbox;
 		private System.Windows.Forms.GroupBox lameOptionsGb;
 		private System.Windows.Forms.CheckBox lameDownsampleMonoCbox;
 		private System.Windows.Forms.GroupBox lameBitrateGb;

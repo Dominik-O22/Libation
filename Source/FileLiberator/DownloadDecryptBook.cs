@@ -310,7 +310,7 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 
 		#endregion
 
-		FillMissingTags(tags, options.LibraryBook.Book, options.LibraryBookDto, options.ContentMetadata.ContentReference, options.DrmType);
+		FillMissingTags(tags, options.LibraryBook.Book, options.LibraryBookDto, options.ContentMetadata.ContentReference, options.DrmType, options.Config.UseBookDescriptionAsComment);
 	}
 
 	/// <summary>Audible's own format for <c>rldt</c>, which Libation matches when it supplies the tag itself.</summary>
@@ -320,7 +320,7 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 	/// Audible's ADRM (.aaxc) downloads arrive with most of these tags already written; its Widevine
 	/// (DASH) downloads arrive with almost none of them, so the library's own data has to stand in.
 	/// </summary>
-	internal static void FillMissingTags(Mpeg4Lib.MetadataItems tags, Book book, LibraryBookDto dto, ContentReference contentReference, DrmType drmType)
+	internal static void FillMissingTags(Mpeg4Lib.MetadataItems tags, Book book, LibraryBookDto dto, ContentReference contentReference, DrmType drmType, bool useBookDescriptionAsComment = false)
 	{
 		tags.Title ??= dto.TitleWithSubtitle;
 		tags.Album ??= tags.Title;
@@ -328,7 +328,10 @@ public class DownloadDecryptBook : AudioDecodable, IProcessable<DownloadDecryptB
 		tags.AlbumArtists ??= tags.Artist;
 		tags.Genres = string.Join(", ", book.LowestCategoryNames());
 		tags.ProductID ??= contentReference.Sku;
-		tags.Comment ??= book.Description;
+		if (useBookDescriptionAsComment && !string.IsNullOrWhiteSpace(book.Description))
+			tags.Comment = book.Description;
+		else
+			tags.Comment ??= book.Description;
 		tags.LongDescription ??= tags.Comment;
 		//Only the .aaxc files carry a copyright line of their own. AaxcDownloadConvertBase's fixup
 		//normalizes "(P)" to "℗" after this runs, so the catalog's wording lands the same way.
