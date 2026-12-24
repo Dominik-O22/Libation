@@ -2,6 +2,8 @@
 using AudibleApi.Common;
 using DataLayer;
 using FileLiberator;
+using LibationFileManager;
+using LibationUiBase;
 using LibationWinForms;
 using System;
 using System.Collections.Generic;
@@ -192,14 +194,25 @@ public partial class BookRecordsDialog : Form
 
 		try
 		{
+			var config = Configuration.Instance;
+			var defaultFormat = config.ClipsBookmarksFileFormat;
+			var defaultDirectory = BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config);
+
 			var saveFileDialog =
-				Invoke(() => new SaveFileDialog
+				Invoke(() =>
 				{
-					Title = "Where to export records",
-					AddExtension = true,
-					FileName = $"{libraryBook.Book.TitleWithSubtitle} - Records",
-					DefaultExt = "xlsx",
-					Filter = "Excel Workbook (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv|JSON files (*.json)|*.json" // + "|All files (*.*)|*.*"
+					var dialog = new SaveFileDialog
+					{
+						Title = "Where to export records",
+						AddExtension = true,
+						FileName = $"{libraryBook.Book.TitleWithSubtitle} - Records",
+						DefaultExt = BookRecordsExportDefaults.GetExtension(defaultFormat),
+						Filter = "Excel Workbook (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv|JSON files (*.json)|*.json", // + "|All files (*.*)|*.*"
+						FilterIndex = BookRecordsExportDefaults.GetFilterIndex(defaultFormat)
+					};
+					if (defaultDirectory is not null)
+						dialog.InitialDirectory = defaultDirectory;
+					return dialog;
 				});
 
 			if (Invoke(saveFileDialog.ShowDialog) != DialogResult.OK)
