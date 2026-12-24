@@ -53,6 +53,10 @@ public class ScanOptions : OptionsBase
 			AuthenticationRequiredCliSummary.WriteSummary(result.AuthFailures, Console.Out, Console.Error);
 			Environment.ExitCode = (int)ExitCode.RunTimeError;
 		}
+
+		foreach (var error in result.FetchErrors)
+			Console.Error.WriteLine(error.Message);
+		result.ThrowIfAnyFetchFailed();
 	}
 
 	private Account[] getAccounts()

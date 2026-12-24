@@ -66,6 +66,7 @@ public static class LibraryCommands
 				logTime($"pre {nameof(scanAccountsAsync)} all");
 				var scan = await scanAccountsAsync(accounts, libraryOptions, allowInteractiveLogin: true);
 				logTime($"post {nameof(scanAccountsAsync)} all");
+				throwIfAny(scan.FetchErrors);
 
 				var libraryItems = scan.Items;
 				var totalCount = libraryItems.Count;
@@ -124,19 +125,34 @@ public static class LibraryCommands
 	}
 
 	#region FULL LIBRARY scan and import
+	/// <param name="FetchErrors">One per marketplace that could not be read. Books from the others were imported.</param>
 	public sealed record ImportAccountResult(
 		int TotalCount,
 		int NewCount,
 		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
 		IReadOnlyCollection<string> FailedAccounts,
-		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches);
+		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches,
+		IReadOnlyList<Exception> FetchErrors)
+	{
+		public void ThrowIfAnyFetchFailed() => throwIfAny(FetchErrors);
+	}
+
+	private static void throwIfAny(IReadOnlyList<Exception> errors)
+	{
+		if (errors.Count == 1)
+			throw errors[0];
+		if (errors.Count > 1)
+			throw new AggregateException(errors);
+	}
 
 	public static Task<(int totalCount, int newCount)> ImportAccountAsync(params Account[]? accounts)
 		=> ImportAccountAsync(accounts, allowInteractiveLogin: true);
 
+	/// <summary>Throws if a marketplace could not be read, but only after importing the books from the others.</summary>
 	public static async Task<(int totalCount, int newCount)> ImportAccountAsync(Account[]? accounts, bool allowInteractiveLogin)
 	{
 		var result = await importAccountInternalAsync(accounts, allowInteractiveLogin, continueOnAuthFailure: false);
+		result.ThrowIfAnyFetchFailed();
 		return (result.TotalCount, result.NewCount);
 	}
 
@@ -148,7 +164,7 @@ public static class LibraryCommands
 		logRestart();
 
 		if (accounts is null || accounts.Length == 0)
-			return new(0, 0, [], [], []);
+			return new(0, 0, [], [], [], []);
 
 		await ImportGate.WaitAsync();
 		int newCount = 0;
@@ -182,16 +198,16 @@ public static class LibraryCommands
 				var totalCount = importItems.Count;
 				Log.Logger.Information($"GetAllLibraryItems: Total count {totalCount}");
 
-				if (totalCount == 0)
-					return new(0, 0, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches);
+				if (totalCount > 0)
+				{
+					Log.Logger.Information("Begin long-running import");
+					logTime($"pre {nameof(ImportIntoDbAsync)}");
+					newCount = await Task.Run(() => ImportIntoDbAsync(importItems, scanResult.FailedAccountIds));
+					logTime($"post {nameof(ImportIntoDbAsync)}");
+					Log.Logger.Information($"Import complete. New count {newCount}");
+				}
 
-				Log.Logger.Information("Begin long-running import");
-				logTime($"pre {nameof(ImportIntoDbAsync)}");
-				newCount = await Task.Run(() => ImportIntoDbAsync(importItems));
-				logTime($"post {nameof(ImportIntoDbAsync)}");
-				Log.Logger.Information($"Import complete. New count {newCount}");
-
-				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches);
+				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches, scanResult.FetchErrors);
 			}
             catch (Exception lfEx) when (AuthenticationExceptionHelper.IsAuthenticationFailure(lfEx))
             {
@@ -300,21 +316,27 @@ public static class LibraryCommands
 	}
 
 	/// <summary>Outcome of scanning one or more accounts.</summary>
-	/// <param name="Items">Everything the accounts that did scan returned.</param>
+	/// <param name="Items">Everything the marketplaces that could be read returned.</param>
 	/// <param name="FailedAccounts">
-	/// Accounts that could not be scanned. Their books are absent from <paramref name="Items"/> for that reason
-	/// alone, so a caller deciding what to remove must not treat the result as the whole library.
+	/// Accounts that could not be scanned, or not completely. Books are absent from <paramref name="Items"/> for
+	/// that reason alone, so a caller deciding what to remove must not treat the result as the whole library.
 	/// </param>
+	/// <param name="FailedAccountIds">The account ids of <paramref name="FailedAccounts"/>, as books store them.</param>
+	/// <param name="FetchErrors">One per marketplace that was signed in to but could not be read.</param>
 	private sealed record ScanResult(
 		List<ImportItem> Items,
 		IReadOnlyCollection<string> FailedAccounts,
+		IReadOnlySet<string> FailedAccountIds,
+		IReadOnlyList<Exception> FetchErrors,
 		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
 		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches);
 
+	internal sealed record MarketplaceFetch(Account Account, Locale Locale, Task<List<ImportItem>> Items);
+
 	private static async Task<ScanResult> scanAccountsAsync(Account[] accounts, LibraryOptions libraryOptions, bool allowInteractiveLogin, bool continueOnAuthFailure = false)
 	{
-		var tasks = new List<Task<List<ImportItem>>>();
-		var failedAccounts = new List<string>();
+		var fetches = new List<MarketplaceFetch>();
+		var failedAccounts = new List<Account>();
 		var authFailures = new List<AuthenticationRequiredException>();
 		var accountMismatches = new List<AmazonAccountMismatchException>();
 
@@ -329,10 +351,8 @@ public static class LibraryCommands
 		{
 			try
 			{
-				// An account is scanned as a unit: all of its marketplaces or none of them. A partial scan would
-				// leave the marketplaces that did not run looking empty, and AbsentFromLastScan - which is keyed
-				// by account id, not by marketplace - would mark their titles absent.
-				var accountTasks = new List<Task<List<ImportItem>>>();
+				// All of an account's marketplaces share one login, so failing to sign in skips the whole account.
+				var accountFetches = new List<MarketplaceFetch>();
 
 				// ScanLocales leads with the account's own marketplace, so any login happens once, up front
 				foreach (var locale in account.ScanLocales)
@@ -341,10 +361,10 @@ public static class LibraryCommands
 					var apiExtended = await ApiExtended.CreateAsync(account, allowInteractiveLogin, storeLocale: locale);
 
 					// add scanAccountAsync as a TASK: do not await
-					accountTasks.Add(scanAccountAsync(apiExtended, account, locale, libraryOptions, archiver));
+					accountFetches.Add(new(account, locale, scanAccountAsync(apiExtended, account, locale, libraryOptions, archiver)));
 				}
 
-				tasks.AddRange(accountTasks);
+				fetches.AddRange(accountFetches);
 			}
 			catch (Exception ex) when (AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
 			{
@@ -352,7 +372,7 @@ public static class LibraryCommands
 					throw;
 
 				Log.Logger.Error(ex, "Amazon account mismatch while scanning account {Account}", account.MaskedLogEntry);
-				failedAccounts.Add(account.MaskedLogEntry ?? account.AccountId ?? "[unknown account]");
+				failedAccounts.Add(account);
 				accountMismatches.Add(mismatchEx);
 			}
 			// continueOnAuthFailure with interactive login is the CLI's --interactive-login: an account whose
@@ -363,7 +383,7 @@ public static class LibraryCommands
 					throw;
 
 				Log.Logger.Error(ex, "Authentication required while scanning account {Account}", account.MaskedLogEntry);
-				failedAccounts.Add(account.MaskedLogEntry ?? account.AccountId ?? "[unknown account]");
+				failedAccounts.Add(account);
 				authFailures.Add(
 					AuthenticationExceptionHelper.FindAuthenticationRequired(ex)
 					?? new AuthenticationRequiredException(account, ex.Message, ex));
@@ -372,14 +392,48 @@ public static class LibraryCommands
 			{
 				//Catch to allow other accounts to continue scanning.
 				Log.Logger.Error(ex, "Failed to scan account");
-				failedAccounts.Add(account.MaskedLogEntry ?? account.AccountId ?? "[unknown account]");
+				failedAccounts.Add(account);
 			}
 		}
 
-		// import library in parallel
-		var arrayOfLists = await Task.WhenAll(tasks);
-		var importItems = arrayOfLists.SelectMany(a => a).ToList();
-		return new ScanResult(importItems, failedAccounts, authFailures, accountMismatches);
+		var (importItems, fetchErrors) = await collectFetchesAsync(fetches, failedAccounts);
+
+		return new ScanResult(
+			importItems,
+			failedAccounts.Select(a => a.MaskedLogEntry ?? a.AccountId ?? "[unknown account]").Distinct().ToList(),
+			failedAccounts.Select(a => a.AccountId).ToHashSet(),
+			fetchErrors,
+			authFailures,
+			accountMismatches);
+	}
+
+	/// <summary>
+	/// Waits for every marketplace, keeping what the readable ones returned. The account of one that could not be
+	/// read is added to <paramref name="failedAccounts"/>.
+	/// </summary>
+	internal static async Task<(List<ImportItem> Items, List<Exception> Errors)> collectFetchesAsync(
+		IEnumerable<MarketplaceFetch> fetches,
+		ICollection<Account> failedAccounts)
+	{
+		var items = new List<ImportItem>();
+		var errors = new List<Exception>();
+
+		// the fetches are already running in parallel. only the waiting is in turn
+		foreach (var (account, locale, fetch) in fetches)
+		{
+			try
+			{
+				items.AddRange(await fetch);
+			}
+			catch (Exception ex)
+			{
+				Log.Logger.Error(ex, "Could not read the {Locale} marketplace for account {Account}", locale.Name, account.MaskedLogEntry);
+				failedAccounts.Add(account);
+				errors.Add(new Exception($"Could not read the {locale.Name} marketplace for account {account.MaskedLogEntry}. {ex.Message}", ex));
+			}
+		}
+
+		return (items, errors);
 	}
 
 	/// <param name="locale">
@@ -441,8 +495,8 @@ public static class LibraryCommands
 		}
 	}
 
-	private static async Task<int> ImportIntoDbAsync(List<ImportItem> importItems) => await Task.Run(() => importIntoDb(importItems));
-	private static int importIntoDb(List<ImportItem> importItems)
+	private static async Task<int> ImportIntoDbAsync(List<ImportItem> importItems, IReadOnlySet<string> incompleteAccountIds) => await Task.Run(() => importIntoDb(importItems, incompleteAccountIds));
+	private static int importIntoDb(List<ImportItem> importItems, IReadOnlySet<string> incompleteAccountIds)
 	{
 		logTime("importIntoDbAsync -- pre db");
 
@@ -450,7 +504,7 @@ public static class LibraryCommands
 
 		DoDbSizeChangeOperation(ctx =>
 	{
-		var libraryBookImporter = new LibraryBookImporter(ctx);
+		var libraryBookImporter = new LibraryBookImporter(ctx, incompleteAccountIds);
 		newCount = libraryBookImporter.Import(importItems);
 		logTime("importIntoDbAsync -- post Import()");
 	});
