@@ -13,6 +13,9 @@ namespace LibationCli;
 	+ "Books are never re-downloaded and local files are never deleted.")]
 public class AbsUploadOptions : ProcessableOptionsBase
 {
+	/// <summary>An upload is a courtesy step: its failures are listed in the summary, and the command exits 0 either way.</summary>
+	protected override bool FailedTitlesFailTheRun => false;
+
 	protected override async Task ProcessAsync()
 	{
 		if (AudibleFileStorage.BooksDirectory is null)

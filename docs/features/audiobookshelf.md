@@ -114,7 +114,7 @@ If the Audiobookshelf server is unreachable, the token is wrong, or upload fails
 - The queue or CLI does not treat the book as a failed/bad liberate.
 - Status text and the log still report the upload error.
 
-This applies to `libationcli abs upload` too: a failed upload never marks a book as a bad liberate. Because uploading is that command's only job, it also reports each failure on stderr and counts it in the end-of-run summary. It still exits 0, matching Libation's other commands - read the summary and stderr together to see whether a backfill actually succeeded.
+This applies to `libationcli abs upload` too: a failed upload never marks a book as a bad liberate. Because uploading is that command's only job, it also reports each failure on stderr and counts it in the end-of-run summary. It still exits 0, unlike a failed `liberate` or `convert` - read the summary and stderr together to see whether a backfill actually succeeded.
 
 ## Tips
 

@@ -51,6 +51,14 @@ The `help` verb is equivalent for many cases: `libationcli help scan`.
 
 Help-only invocations exit with status code **0** (success), so scripts can treat them as non-errors.
 
+## Exit codes
+
+`liberate` and `convert` keep going when a title fails, then exit with status code **3** at the end. A title you named that isn't in your library counts as a failure. A title with nothing to do, such as one that already has its MP3, does not.
+
+When Audible refuses a title, that run exits with **3**. Later runs that [wait before asking again](/docs/features/retrying-refused-downloads) skip the title and don't count it.
+
+`abs upload` exits with **0** even when an upload fails; check its summary instead.
+
 ## Libation files location
 
 All verbs use the same Libation data directory as the GUI (where `AccountsSettings.json` and `Settings.json` live). To point the CLI elsewhere:
