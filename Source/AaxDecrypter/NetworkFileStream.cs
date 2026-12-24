@@ -71,7 +71,7 @@ public class NetworkFileStream : Stream, IUpdatable
 	#region Constants
 
 	//Download memory buffer size
-	private const int DOWNLOAD_BUFF_SZ = 8 * 1024;
+	private const int DOWNLOAD_BUFF_SZ = 64 * 1024;
 
 	//NetworkFileStream will flush all data in _writeFile to disk after every
 	//DATA_FLUSH_SZ bytes are written to the file stream.
@@ -80,9 +80,13 @@ public class NetworkFileStream : Stream, IUpdatable
 	//Number of times per second the download rate is checked and throttled
 	private const int THROTTLE_FREQUENCY = 8;
 
+	//Kept independent of DOWNLOAD_BUFF_SZ so increasing the I/O buffer does not change
+	//the meaning of saved speed-limit settings.
+	private const int MIN_THROTTLE_BUFF_SZ = 8 * 1024;
+
 	//Minimum throttle rate. The minimum amount of data that can be throttled
-	//on each iteration of the download loop is DOWNLOAD_BUFF_SZ.
-	public const int MIN_BYTES_PER_SECOND = DOWNLOAD_BUFF_SZ * THROTTLE_FREQUENCY;
+	//on each iteration of the download loop is MIN_THROTTLE_BUFF_SZ.
+	public const int MIN_BYTES_PER_SECOND = MIN_THROTTLE_BUFF_SZ * THROTTLE_FREQUENCY;
 
 	#endregion
 
@@ -104,7 +108,7 @@ public class NetworkFileStream : Stream, IUpdatable
 
 		RequestHeaders = requestHeaders ?? new();
 
-		_writeFile = new FileStream(SaveFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite)
+		_writeFile = new FileStream(SaveFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite, DOWNLOAD_BUFF_SZ, FileOptions.Asynchronous)
 		{
 			Position = WritePosition
 		};

@@ -405,7 +405,8 @@ public partial class ProductsDisplay : UserControl
 
 			var inactive = await LibraryCommands.FindInactiveBooks(lib, accounts);
 
-			var removable = allBooks.Where(lbe => inactive.Books.Any(rb => rb.Book.AudibleProductId == lbe.AudibleProductId)).ToList();
+			var inactiveIds = inactive.Books.Select(rb => rb.Book.AudibleProductId).ToHashSet();
+			var removable = allBooks.Where(lbe => inactiveIds.Contains(lbe.AudibleProductId)).ToList();
 
 			foreach (var r in removable)
 				r.Remove = true;
