@@ -151,10 +151,10 @@ public class CopyDbOptions : OptionsBase
 						categoryCategoryLadders
 							.Skip(offset)
 							.Take(end - offset)
-							.Select(link => $"({link.CategoryId}, {link.CategoryLadderId})"));
-#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId)
+							.Select(link => $"({link.CategoryId}, {link.CategoryLadderId}, {link.Position})"));
+#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId, Position)
 					await destination.Database.ExecuteSqlRawAsync(
-						$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\") VALUES {values}");
+						$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\", \"Position\") VALUES {values}");
 #pragma warning restore EF1002
 				}
 				await tx.CommitAsync();
@@ -176,15 +176,16 @@ public class CopyDbOptions : OptionsBase
 	}
 
 	/// <summary>
-	/// The Category &lt;-&gt; CategoryLadder relationship is an implicit many-to-many join table, so it has no
-	/// DbSet and has to be read through SQL. Without these rows every copied ladder has no categories.
+	/// The Category &lt;-&gt; CategoryLadder link table has no DbSet and has to be read through SQL. Without these
+	/// rows every copied ladder has no categories. Copy each link's Position too: it is the category's order
+	/// within the ladder and decides which category is the lowest one.
 	/// </summary>
-	internal static async Task<List<(int CategoryId, int CategoryLadderId)>> ReadCategoryCategoryLaddersAsync(LibationContext source)
+	internal static async Task<List<(int CategoryId, int CategoryLadderId, int Position)>> ReadCategoryCategoryLaddersAsync(LibationContext source)
 		=> (await source.Database
 			.SqlQueryRaw<CategoryCategoryLadderLink>(
-				"SELECT \"_categoriesCategoryId\" AS \"CategoryId\", \"_categoryLaddersCategoryLadderId\" AS \"CategoryLadderId\" FROM \"CategoryCategoryLadder\"")
+				"SELECT \"_categoriesCategoryId\" AS \"CategoryId\", \"_categoryLaddersCategoryLadderId\" AS \"CategoryLadderId\", \"Position\" AS \"Position\" FROM \"CategoryCategoryLadder\"")
 			.ToListAsync())
-			.Select(link => (link.CategoryId, link.CategoryLadderId))
+			.Select(link => (link.CategoryId, link.CategoryLadderId, link.Position))
 			.ToList();
 
 	/// <summary>Key properties are internal to DataLayer, so read them through the model.</summary>
@@ -278,5 +279,6 @@ public class CopyDbOptions : OptionsBase
 	{
 		public int CategoryId { get; set; }
 		public int CategoryLadderId { get; set; }
+		public int Position { get; set; }
 	}
 }
