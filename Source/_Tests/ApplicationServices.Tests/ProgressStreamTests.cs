@@ -138,19 +138,13 @@ public class ProgressStreamTests
 		var listener = new TcpListener(IPAddress.Loopback, 0);
 		listener.Start();
 		var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-		var serverTask = Task.Run(async () =>
+		var uploadReceived = false;
+		var serverTask = RunServerAsync(listener, client =>
 		{
-			while (true)
-			{
-				TcpClient client;
-				try { client = await listener.AcceptTcpClientAsync(); }
-				catch { return; }
-
-				using (client)
-				{
-					client.LingerState = new LingerOption(true, 0);
-				}
-			}
+			uploadReceived = true;
+			// A zero timeout resets the connection. Disposing the client would close it normally.
+			client.Client.Close(0);
+			return Task.CompletedTask;
 		});
 
 		try
@@ -166,6 +160,8 @@ public class ProgressStreamTests
 					null,
 					[tempFile],
 					"B0TEST0001"));
+
+			uploadReceived.Should().BeTrue();
 		}
 		finally
 		{
@@ -185,38 +181,7 @@ public class ProgressStreamTests
 		var listener = new TcpListener(IPAddress.Loopback, 0);
 		listener.Start();
 		var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-		var connectionCount = 0;
-		var serverTask = Task.Run(async () =>
-		{
-			while (true)
-			{
-				TcpClient client;
-				try { client = await listener.AcceptTcpClientAsync(); }
-				catch { return; }
-
-				var index = System.Threading.Interlocked.Increment(ref connectionCount);
-				_ = Task.Run(async () =>
-				{
-					using (client)
-					{
-						if (index == 1)
-						{
-							// Fail the BookExistsAsync pre-check immediately.
-							client.LingerState = new LingerOption(true, 0);
-							return;
-						}
-
-						var buffer = new byte[1024];
-						using var stream = client.GetStream();
-						try
-						{
-							while (await stream.ReadAsync(buffer) > 0) { }
-						}
-						catch { /* client closed on exception */ }
-					}
-				});
-			}
-		});
+		var serverTask = RunServerAsync(listener, client => client.GetStream().CopyToAsync(Stream.Null));
 
 		try
 		{
@@ -246,6 +211,38 @@ public class ProgressStreamTests
 			listener.Stop();
 			await serverTask;
 			File.Delete(tempFile);
+		}
+	}
+
+	/// <summary>
+	/// Answers the BookExistsAsync pre-check with an error, then hands the upload's connection to <paramref name="onUpload"/>.
+	/// The request headers are always read first. If the server resets a connection the client is still setting up,
+	/// HttpClient can throw a bare SocketException instead of an HttpRequestException.
+	/// </summary>
+	private static async Task RunServerAsync(TcpListener listener, Func<TcpClient, Task> onUpload)
+	{
+		while (true)
+		{
+			TcpClient client;
+			try { client = await listener.AcceptTcpClientAsync(); }
+			catch { return; } // the listener was stopped
+
+			using (client)
+			{
+				try
+				{
+					var stream = client.GetStream();
+					var reader = new StreamReader(stream);
+					var requestLine = await reader.ReadLineAsync();
+					while (!string.IsNullOrEmpty(await reader.ReadLineAsync())) { }
+
+					if (requestLine?.StartsWith("POST ") is true)
+						await onUpload(client);
+					else
+						await stream.WriteAsync("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray());
+				}
+				catch (IOException) { /* the client closed the connection */ }
+			}
 		}
 	}
 }
