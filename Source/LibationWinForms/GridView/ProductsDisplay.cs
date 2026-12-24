@@ -107,7 +107,7 @@ public partial class ProductsDisplay : UserControl
 			bookDetailsForm.FormClosed += bookDetailsForm_FormClosed;
 		}
 
-		bookDetailsForm.LibraryBook = liveGridEntry.LibraryBook;
+		bookDetailsForm.Entry = liveGridEntry;
 		if (!bookDetailsForm.Visible)
 			bookDetailsForm.Show(this);
 

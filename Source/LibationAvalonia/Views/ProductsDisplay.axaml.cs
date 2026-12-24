@@ -29,7 +29,7 @@ public partial class ProductsDisplay : UserControl
 	public event LiberateClickedHandler? LiberateClicked;
 	public event EventHandler<SeriesEntry>? LiberateSeriesClicked;
 	public event EventHandler<LibraryBook[]>? ConvertToMp3Clicked;
-	public event EventHandler<LibraryBook>? TagsButtonClicked;
+	public event EventHandler<LibraryBookEntry>? TagsButtonClicked;
 
 
 	public static readonly StyledProperty<bool> DisableContextMenuProperty =
@@ -751,7 +751,7 @@ public partial class ProductsDisplay : UserControl
 
 		if (button?.DataContext is LibraryBookEntry lbEntry)
 		{
-			TagsButtonClicked?.Invoke(this, lbEntry.LibraryBook);
+			TagsButtonClicked?.Invoke(this, lbEntry);
 		}
 	}
 

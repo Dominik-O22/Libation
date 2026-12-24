@@ -24,6 +24,31 @@ public static class LibraryBookQueries
 			return context.LibraryBooks.AsTracking().Include(lb => lb.Book).Where(lb => ids.Contains(lb.BookId)).ToList();
 		}
 
+		/// <summary>
+		/// Bring the tags and ratings of detached copies up to date with the database. Their statuses are left alone,
+		/// because a forced re-download marks its copy as pending without saving that.
+		/// </summary>
+		public void RefreshTagsAndRatings(IReadOnlyCollection<LibraryBook> selection)
+		{
+			// In chunks because each id is a query parameter and SQLite limits how many a query can have.
+			var saved = selection.Select(lb => lb.BookId).Distinct().Chunk(1000)
+				.SelectMany(ids => context.Books
+					.AsNoTracking()
+					.Where(b => ids.Contains(b.BookId))
+					.Select(b => new { b.BookId, b.UserDefinedItem.Tags, b.UserDefinedItem.Rating }))
+				.ToDictionary(b => b.BookId);
+
+			foreach (var lb in selection)
+			{
+				if (!saved.TryGetValue(lb.BookId, out var current))
+					continue;
+
+				lb.Book.UserDefinedItem.Tags = current.Tags;
+				if (current.Rating is { } rating)
+					lb.Book.UserDefinedItem.UpdateRating(rating.OverallRating, rating.PerformanceRating, rating.StoryRating);
+			}
+		}
+
 		//// tracking is a bad idea for main grid. it prevents anything else from updating entities unless getting them from the grid
 		//public static List<LibraryBook> GetLibrary_Flat_WithTracking(this LibationContext context)
 		//	=> context
