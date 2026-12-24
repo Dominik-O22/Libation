@@ -66,7 +66,7 @@ public static class LibraryCommands
 				logTime($"pre {nameof(scanAccountsAsync)} all");
 				var scan = await scanAccountsAsync(accounts, libraryOptions, allowInteractiveLogin: true);
 				logTime($"post {nameof(scanAccountsAsync)} all");
-				throwIfAny(scan.FetchErrors);
+				throwIfAny(scan.Errors);
 
 				var libraryItems = scan.Items;
 				var totalCount = libraryItems.Count;
@@ -125,41 +125,51 @@ public static class LibraryCommands
 	}
 
 	#region FULL LIBRARY scan and import
-	/// <param name="FetchErrors">One per marketplace that could not be read. Books from the others were imported.</param>
+	/// <param name="Errors">
+	/// One per sign-in that failed or marketplace that could not be read, unless it is in
+	/// <paramref name="AuthFailures"/> or <paramref name="AccountMismatches"/>. A login the user cancelled is an
+	/// <see cref="OperationCanceledException"/>. Books from the others were imported.
+	/// </param>
 	public sealed record ImportAccountResult(
 		int TotalCount,
 		int NewCount,
 		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
 		IReadOnlyCollection<string> FailedAccounts,
 		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches,
-		IReadOnlyList<Exception> FetchErrors)
+		IReadOnlyList<Exception> Errors)
 	{
-		public void ThrowIfAnyFetchFailed() => throwIfAny(FetchErrors);
+		public void ThrowIfAnyFailed() => throwIfAny(Errors);
 	}
 
+	/// <summary>Throws the failures, or if there are none, the first login the user cancelled.</summary>
 	private static void throwIfAny(IReadOnlyList<Exception> errors)
 	{
-		if (errors.Count == 1)
-			throw errors[0];
-		if (errors.Count > 1)
-			throw new AggregateException(errors);
+		var failures = errors.Where(e => e is not OperationCanceledException).ToList();
+		if (failures.Count > 1)
+			throw new AggregateException(failures);
+		if ((failures.FirstOrDefault() ?? errors.FirstOrDefault()) is { } error)
+			throw error;
 	}
 
 	public static Task<(int totalCount, int newCount)> ImportAccountAsync(params Account[]? accounts)
 		=> ImportAccountAsync(accounts, allowInteractiveLogin: true);
 
-	/// <summary>Throws if a marketplace could not be read, but only after importing the books from the others.</summary>
+	/// <summary>
+	/// Throws if an account could not sign in or a marketplace could not be read, but only after importing the
+	/// books from the others.
+	/// </summary>
+	/// <exception cref="OperationCanceledException">The user cancelled a login, and nothing else failed.</exception>
 	public static async Task<(int totalCount, int newCount)> ImportAccountAsync(Account[]? accounts, bool allowInteractiveLogin)
 	{
-		var result = await importAccountInternalAsync(accounts, allowInteractiveLogin, continueOnAuthFailure: false);
-		result.ThrowIfAnyFetchFailed();
+		var result = await importAccountInternalAsync(accounts, allowInteractiveLogin, summarizeAuthFailures: false);
+		result.ThrowIfAnyFailed();
 		return (result.TotalCount, result.NewCount);
 	}
 
 	public static Task<ImportAccountResult> ImportAccountWithSummaryAsync(Account[]? accounts, bool allowInteractiveLogin)
-		=> importAccountInternalAsync(accounts, allowInteractiveLogin, continueOnAuthFailure: true);
+		=> importAccountInternalAsync(accounts, allowInteractiveLogin, summarizeAuthFailures: true);
 
-	private static async Task<ImportAccountResult> importAccountInternalAsync(Account[]? accounts, bool allowInteractiveLogin, bool continueOnAuthFailure)
+	private static async Task<ImportAccountResult> importAccountInternalAsync(Account[]? accounts, bool allowInteractiveLogin, bool summarizeAuthFailures)
 	{
 		logRestart();
 
@@ -191,7 +201,7 @@ public static class LibraryCommands
 					ImageSizes = LibraryOptions.ImageSizeOptions._500 | LibraryOptions.ImageSizeOptions._1215
 				};
 				//Importing only adds and updates, so a partially scanned library is still worth importing.
-				var scanResult = await scanAccountsAsync(accounts, libraryOptions, allowInteractiveLogin, continueOnAuthFailure);
+				var scanResult = await scanAccountsAsync(accounts, libraryOptions, allowInteractiveLogin, summarizeAuthFailures);
 				var importItems = scanResult.Items;
 				logTime($"post {nameof(scanAccountsAsync)} all");
 
@@ -207,7 +217,7 @@ public static class LibraryCommands
 					Log.Logger.Information($"Import complete. New count {newCount}");
 				}
 
-				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches, scanResult.FetchErrors);
+				return new(totalCount, newCount, scanResult.AuthFailures, scanResult.FailedAccounts, scanResult.AccountMismatches, scanResult.Errors);
 			}
             catch (Exception lfEx) when (AuthenticationExceptionHelper.IsAuthenticationFailure(lfEx))
             {
@@ -322,21 +332,28 @@ public static class LibraryCommands
 	/// that reason alone, so a caller deciding what to remove must not treat the result as the whole library.
 	/// </param>
 	/// <param name="FailedAccountIds">The account ids of <paramref name="FailedAccounts"/>, as books store them.</param>
-	/// <param name="FetchErrors">One per marketplace that was signed in to but could not be read.</param>
+	/// <param name="Errors">
+	/// One per sign-in that failed or marketplace that could not be read. A login the user cancelled is an
+	/// <see cref="OperationCanceledException"/>.
+	/// </param>
 	private sealed record ScanResult(
 		List<ImportItem> Items,
 		IReadOnlyCollection<string> FailedAccounts,
 		IReadOnlySet<string> FailedAccountIds,
-		IReadOnlyList<Exception> FetchErrors,
+		IReadOnlyList<Exception> Errors,
 		IReadOnlyList<AuthenticationRequiredException> AuthFailures,
 		IReadOnlyList<AmazonAccountMismatchException> AccountMismatches);
 
 	internal sealed record MarketplaceFetch(Account Account, Locale Locale, Task<List<ImportItem>> Items);
 
-	private static async Task<ScanResult> scanAccountsAsync(Account[] accounts, LibraryOptions libraryOptions, bool allowInteractiveLogin, bool continueOnAuthFailure = false)
+	/// <param name="summarizeAuthFailures">
+	/// Return accounts that need a sign-in separately, for a caller that lists them, instead of in Errors.
+	/// </param>
+	private static async Task<ScanResult> scanAccountsAsync(Account[] accounts, LibraryOptions libraryOptions, bool allowInteractiveLogin, bool summarizeAuthFailures = false)
 	{
 		var fetches = new List<MarketplaceFetch>();
 		var failedAccounts = new List<Account>();
+		var signInErrors = new List<Exception>();
 		var authFailures = new List<AuthenticationRequiredException>();
 		var accountMismatches = new List<AmazonAccountMismatchException>();
 
@@ -351,9 +368,6 @@ public static class LibraryCommands
 		{
 			try
 			{
-				// All of an account's marketplaces share one login, so failing to sign in skips the whole account.
-				var accountFetches = new List<MarketplaceFetch>();
-
 				// ScanLocales leads with the account's own marketplace, so any login happens once, up front
 				foreach (var locale in account.ScanLocales)
 				{
@@ -361,38 +375,37 @@ public static class LibraryCommands
 					var apiExtended = await ApiExtended.CreateAsync(account, allowInteractiveLogin, storeLocale: locale);
 
 					// add scanAccountAsync as a TASK: do not await
-					accountFetches.Add(new(account, locale, scanAccountAsync(apiExtended, account, locale, libraryOptions, archiver)));
+					fetches.Add(new(account, locale, scanAccountAsync(apiExtended, account, locale, libraryOptions, archiver)));
 				}
-
-				fetches.AddRange(accountFetches);
 			}
-			catch (Exception ex) when (AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
+			// None of these stop the scan: the other accounts are still worth importing.
+			catch (Exception ex) when (summarizeAuthFailures && AuthenticationExceptionHelper.FindAmazonAccountMismatch(ex) is { } mismatchEx)
 			{
-				if (!continueOnAuthFailure)
-					throw;
-
 				Log.Logger.Error(ex, "Amazon account mismatch while scanning account {Account}", account.MaskedLogEntry);
 				failedAccounts.Add(account);
 				accountMismatches.Add(mismatchEx);
 			}
-			// continueOnAuthFailure with interactive login is the CLI's --interactive-login: an account whose
-			// sign-in was skipped at the prompt is still summarized as needing sign-in.
-			catch (Exception ex) when ((!allowInteractiveLogin || continueOnAuthFailure) && AuthenticationExceptionHelper.IsAuthenticationFailure(ex))
+			// With the CLI's --interactive-login, an account whose sign-in was skipped at the prompt also lands here
+			catch (Exception ex) when (summarizeAuthFailures && AuthenticationExceptionHelper.IsAuthenticationFailure(ex))
 			{
-				if (!continueOnAuthFailure)
-					throw;
-
 				Log.Logger.Error(ex, "Authentication required while scanning account {Account}", account.MaskedLogEntry);
 				failedAccounts.Add(account);
 				authFailures.Add(
 					AuthenticationExceptionHelper.FindAuthenticationRequired(ex)
 					?? new AuthenticationRequiredException(account, ex.Message, ex));
 			}
+			// The user cancelled the login. A timeout is a TaskCanceledException, which is a failure.
+			catch (OperationCanceledException ex) when (ex is not TaskCanceledException)
+			{
+				Log.Logger.Information(ex, "Login cancelled by user for account {Account}", account.MaskedLogEntry);
+				failedAccounts.Add(account);
+				signInErrors.Add(ex);
+			}
 			catch (Exception ex)
 			{
-				//Catch to allow other accounts to continue scanning.
-				Log.Logger.Error(ex, "Failed to scan account");
+				Log.Logger.Error(ex, "Could not sign in to account {Account}", account.MaskedLogEntry);
 				failedAccounts.Add(account);
+				signInErrors.Add(new Exception($"Could not sign in to account {account.MaskedLogEntry}. {ex.Message}", ex));
 			}
 		}
 
@@ -402,7 +415,7 @@ public static class LibraryCommands
 			importItems,
 			failedAccounts.Select(a => a.MaskedLogEntry ?? a.AccountId ?? "[unknown account]").Distinct().ToList(),
 			failedAccounts.Select(a => a.AccountId).ToHashSet(),
-			fetchErrors,
+			[.. signInErrors, .. fetchErrors],
 			authFailures,
 			accountMismatches);
 	}

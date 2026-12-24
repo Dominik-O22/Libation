@@ -17,8 +17,8 @@ public class LibraryBookImporter : ItemsImporterBase
 	private IReadOnlySet<string> incompleteAccountIds { get; }
 
 	/// <param name="incompleteAccountIds">
-	/// Accounts with a marketplace that could not be read. A book may still be available there, so none of their
-	/// existing books are marked absent.
+	/// Accounts that could not be read completely. A book may still be available there, so none of their existing
+	/// books are marked absent.
 	/// </param>
 	public LibraryBookImporter(LibationContext context, IReadOnlySet<string> incompleteAccountIds) : base(context)
 	{
@@ -64,15 +64,17 @@ public class LibraryBookImporter : ItemsImporterBase
 				continue;
 			if (existingEntries.TryGetValue(item.DtoItem.ProductId, out LibraryBook? existing))
 			{
+				//An account that was not completely read may have an available copy, which tieBreak would have picked
+				if (isUnavailable(item) && (incompleteAccountIds.Contains(item.AccountId) || incompleteAccountIds.Contains(existing.Account)))
+					continue;
+
 				if (existing.Account != item.AccountId)
 				{
 					//Book is absent from the existing LibraryBook's account. Use the alternate account.
 					existing.SetAccount(item.AccountId);
 				}
 
-				//The marketplace that could not be read may have an available copy, which tieBreak would have picked
-				if (!isUnavailable(item) || !incompleteAccountIds.Contains(item.AccountId))
-					existing.AbsentFromLastScan = isUnavailable(item);
+				existing.AbsentFromLastScan = isUnavailable(item);
 			}
 			else
 			{

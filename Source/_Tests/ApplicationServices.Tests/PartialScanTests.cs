@@ -1,4 +1,5 @@
 using AudibleApi;
+using AudibleApi.Authorization;
 using AudibleApi.Common;
 using AudibleUtilities;
 using DataLayer;
@@ -13,7 +14,7 @@ using System.Threading.Tasks;
 namespace ApplicationServices.Tests;
 
 /// <summary>
-/// A scan where one marketplace can't be read. Reported in issue #2197: 298 uk books were found and then
+/// A scan where one marketplace or account can't be read. Reported in issue #2197: 298 uk books were found and then
 /// discarded because the account's us marketplace refused the request.
 /// </summary>
 [TestClass]
@@ -37,8 +38,8 @@ public class PartialScanTests
 
 	private LibationContext OpenDatabase() => LibationContextFactory.CreateSqlite($"Data Source={dbPath};Pooling=False");
 
-	private static ImportItem Scanned(string asin, string locale = "uk", DateTimeOffset? issueDate = null)
-		=> new(new Item { Asin = asin, Title = asin, ContentType = "Product", IssueDate = issueDate }, AccountId, locale);
+	private static ImportItem Scanned(string asin, string locale = "uk", DateTimeOffset? issueDate = null, string accountId = AccountId)
+		=> new(new Item { Asin = asin, Title = asin, ContentType = "Product", IssueDate = issueDate }, accountId, locale);
 
 	private void Import(IEnumerable<ImportItem> items, params string[] incompleteAccountIds)
 	{
@@ -73,6 +74,34 @@ public class PartialScanTests
 		Assert.IsTrue(AuthenticationExceptionHelper.IsAuthenticationFailure(errors.Single()));
 	}
 
+	[TestMethod]
+	public async Task An_account_that_cannot_sign_in_does_not_stop_the_accounts_after_it()
+	{
+		// What auto-scan does. Neither account can sign in, so reaching the second one is visible in the error.
+		var accounts = new[] { "first@example.com", "second@example.com" }
+			.Select(id => new Account(id) { IdentityTokens = new Identity(Localization.Get("us")), RequiresReRegistration = true })
+			.ToArray();
+
+		var ex = await Assert.ThrowsExactlyAsync<AggregateException>(
+			() => LibraryCommands.ImportAccountAsync(accounts, allowInteractiveLogin: false));
+
+		Assert.HasCount(2, ex.InnerExceptions);
+		Assert.IsNotNull(AuthenticationExceptionHelper.FindAuthenticationRequired(ex));
+	}
+
+	[TestMethod]
+	public void A_cancelled_login_does_not_hide_a_failure()
+	{
+		var cancelled = new OperationCanceledException();
+		var failure = new Exception("Could not read the us marketplace");
+		static LibraryCommands.ImportAccountResult ResultWith(params Exception[] errors) => new(0, 0, [], [], [], errors);
+
+		// Both UIs stay quiet about a cancelled login and show anything else
+		Assert.AreSame(cancelled, Assert.ThrowsExactly<OperationCanceledException>(ResultWith(cancelled).ThrowIfAnyFailed));
+		Assert.AreSame(failure, Assert.ThrowsExactly<Exception>(ResultWith(cancelled, failure).ThrowIfAnyFailed));
+		ResultWith().ThrowIfAnyFailed();
+	}
+
 	// The importer finds missing books differently above 100 items
 	[TestMethod]
 	[DataRow(1)]
@@ -90,10 +119,12 @@ public class PartialScanTests
 	}
 
 	[TestMethod]
-	public void An_unavailable_copy_does_not_hide_the_one_in_the_marketplace_that_failed()
+	[DataRow(AccountId)]
+	[DataRow("other@example.com")]
+	public void An_unavailable_copy_does_not_hide_the_one_that_could_not_be_read(string accountWithUnavailableCopy)
 	{
 		Import([Scanned("B0BOTHSTOR", "us")]);
-		var unavailable = Scanned("B0BOTHSTOR", "uk", issueDate: DateTimeOffset.UtcNow.AddYears(1));
+		var unavailable = Scanned("B0BOTHSTOR", "uk", DateTimeOffset.UtcNow.AddYears(1), accountWithUnavailableCopy);
 
 		Import([unavailable], AccountId);
 		Assert.IsFalse(IsAbsent("B0BOTHSTOR"), "after an incomplete scan");
