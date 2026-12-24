@@ -83,23 +83,13 @@ public class GridContextMenu
 	public Task SetDownloaded()
 	{
 		return LibraryBookEntries.Select(e => e.LibraryBook).ToArray()
-			.UpdateUserDefinedItemAsync(udi =>
-			{
-				udi.BookStatus = LiberatedStatus.Liberated;
-				if (udi.Book.HasPdf)
-					udi.SetPdfStatus(LiberatedStatus.Liberated);
-			});
+			.UpdateUserDefinedItemAsync(bookStatus: LiberatedStatus.Liberated, pdfStatus: LiberatedStatus.Liberated);
 	}
 
 	public Task SetNotDownloaded()
 	{
 		return LibraryBookEntries.Select(e => e.LibraryBook).ToArray()
-			.UpdateUserDefinedItemAsync(udi =>
-			{
-				udi.BookStatus = LiberatedStatus.NotLiberated;
-				if (udi.Book.HasPdf)
-					udi.SetPdfStatus(LiberatedStatus.NotLiberated);
-			});
+			.UpdateUserDefinedItemAsync(bookStatus: LiberatedStatus.NotLiberated, pdfStatus: LiberatedStatus.NotLiberated);
 	}
 
 	public Task SetPdfDownloaded() => setPdfStatus(LiberatedStatus.Liberated);
@@ -109,11 +99,7 @@ public class GridContextMenu
 	private Task setPdfStatus(LiberatedStatus pdfStatus)
 	{
 		return LibraryBookEntries.Select(e => e.LibraryBook).ToArray()
-			.UpdateUserDefinedItemAsync(udi =>
-			{
-				if (udi.Book.HasPdf)
-					udi.SetPdfStatus(pdfStatus);
-			});
+			.UpdatePdfStatusAsync(pdfStatus);
 	}
 
 	public async Task RemoveAsync()

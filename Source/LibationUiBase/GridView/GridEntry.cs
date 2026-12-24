@@ -74,7 +74,7 @@ public abstract class GridEntry : ReactiveObject
 		var api = await LibraryBook.GetApiAsync();
 
 		if (await api.ReviewAsync(Book.AudibleProductId, (int)rating.OverallRating, (int)rating.PerformanceRating, (int)rating.StoryRating))
-			await LibraryBook.UpdateUserDefinedItemAsync(Book.UserDefinedItem.Tags, Book.UserDefinedItem.BookStatus, Book.UserDefinedItem.PdfStatus, rating);
+			await LibraryBook.UpdateUserDefinedItemAsync(rating: rating);
 	}
 
 	#endregion

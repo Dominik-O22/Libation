@@ -233,15 +233,15 @@ public partial class MainWindow : ReactiveWindow<MainVM>
 	public void ProductsDisplay_ConvertToMp3Clicked(object _, LibraryBook[] libraryBook) => ViewModel?.ConvertToMp3Clicked(libraryBook);
 
 	BookDetailsDialog? bookDetailsForm;
-	public void ProductsDisplay_TagsButtonClicked(object _, LibraryBook libraryBook)
+	public void ProductsDisplay_TagsButtonClicked(object _, LibraryBookEntry entry)
 	{
 		if (bookDetailsForm is null || !bookDetailsForm.IsVisible)
 		{
-			bookDetailsForm = new BookDetailsDialog(libraryBook);
+			bookDetailsForm = new BookDetailsDialog(entry);
 			bookDetailsForm.Show(this);
 		}
 		else
-			bookDetailsForm.LibraryBook = libraryBook;
+			bookDetailsForm.Entry = entry;
 	}
 
 	public async void filterSearchTb_KeyPress(object _, KeyEventArgs e)

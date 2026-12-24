@@ -712,11 +712,18 @@ public static class LibraryCommands
 		LiberatedStatus? bookStatus = null,
 		LiberatedStatus? pdfStatus = null,
 		Rating? rating = null)
-		=> await UpdateUserDefinedItemAsync(
+	{
+		List<string> written = [];
+		// blank tags are expected. null tags are not
+		if (tags is not null) written.Add(nameof(UserDefinedItem.Tags));
+		if (bookStatus is not null) written.Add(nameof(UserDefinedItem.BookStatus));
+		if (pdfStatus is not null) written.Add(nameof(UserDefinedItem.PdfStatus));
+		if (rating is not null) written.Add(nameof(UserDefinedItem.Rating));
+
+		return await updateUserDefinedItemAsync(
 			lb,
 			udi =>
 			{
-				// blank tags are expected. null tags are not
 				if (tags is not null)
 					udi.Tags = tags;
 
@@ -728,62 +735,77 @@ public static class LibraryCommands
 
 				if (rating is not null)
 					udi.UpdateRating(rating.OverallRating, rating.PerformanceRating, rating.StoryRating);
-			});
+			},
+			[.. written]);
+	}
 
 	public static async Task<int> UpdateBookStatusAsync(this LibraryBook lb, LiberatedStatus bookStatus, NuGetVersion? libationVersion, AudioFormat? audioFormat, string audioVersion)
-		=> await lb.UpdateUserDefinedItemAsync(udi => { udi.BookStatus = bookStatus; udi.SetLastDownloaded(libationVersion, audioFormat, audioVersion); });
+		=> await updateUserDefinedItemAsync(
+			[lb],
+			udi => { udi.BookStatus = bookStatus; udi.SetLastDownloaded(libationVersion, audioFormat, audioVersion); },
+			nameof(UserDefinedItem.BookStatus),
+			nameof(UserDefinedItem.LastDownloaded),
+			nameof(UserDefinedItem.LastDownloadedVersion),
+			nameof(UserDefinedItem.LastDownloadedFormat),
+			nameof(UserDefinedItem.LastDownloadedFileVersion));
 
 	public static async Task<int> UpdateBookStatusAsync(this LibraryBook libraryBook, LiberatedStatus bookStatus)
-		=> await libraryBook.UpdateUserDefinedItemAsync(udi => udi.BookStatus = bookStatus);
+		=> await libraryBook.UpdateUserDefinedItemAsync(bookStatus: bookStatus);
 	public static async Task<int> UpdateBookStatusAsync(this IEnumerable<LibraryBook> libraryBooks, LiberatedStatus bookStatus)
-		=> await libraryBooks.UpdateUserDefinedItemAsync(udi => udi.BookStatus = bookStatus);
+		=> await libraryBooks.UpdateUserDefinedItemAsync(bookStatus: bookStatus);
 
 	public static async Task<int> UpdatePdfStatusAsync(this LibraryBook libraryBook, LiberatedStatus pdfStatus)
-		=> await libraryBook.UpdateUserDefinedItemAsync(udi => udi.SetPdfStatus(pdfStatus));
+		=> await libraryBook.UpdateUserDefinedItemAsync(pdfStatus: pdfStatus);
 	public static async Task<int> UpdatePdfStatusAsync(this IEnumerable<LibraryBook> libraryBooks, LiberatedStatus pdfStatus)
-		=> await libraryBooks.UpdateUserDefinedItemAsync(udi => udi.SetPdfStatus(pdfStatus));
+		=> await libraryBooks.UpdateUserDefinedItemAsync(pdfStatus: pdfStatus);
 
 	public static async Task<int> UpdateTagsAsync(this LibraryBook libraryBook, string tags)
-		=> await libraryBook.UpdateUserDefinedItemAsync(udi => udi.Tags = tags);
+		=> await libraryBook.UpdateUserDefinedItemAsync(tags: tags);
 	public static async Task<int> UpdateTagsAsync(this IEnumerable<LibraryBook> libraryBooks, string? tags)
-		=> await libraryBooks.UpdateUserDefinedItemAsync(udi => udi.Tags = tags ?? string.Empty);
+		=> await libraryBooks.UpdateUserDefinedItemAsync(tags: tags ?? string.Empty);
 
-	public static async Task<int> UpdateUserDefinedItemAsync(this LibraryBook libraryBook, Action<UserDefinedItem> action)
-			=> await UpdateUserDefinedItemAsync([libraryBook], action);
+	private static Task<int> updateUserDefinedItemAsync(IEnumerable<LibraryBook> libraryBooks, Action<UserDefinedItem> action, params string[] written)
+			=> Task.Run(() => updateUserDefinedItem(libraryBooks, action, written));
 
-	public static Task<int> UpdateUserDefinedItemAsync(this IEnumerable<LibraryBook?>? libraryBooks, Action<UserDefinedItem> action)
-			=> Task.Run(() => libraryBooks.updateUserDefinedItem(action));
-
-	private static int updateUserDefinedItem(this IEnumerable<LibraryBook?>? libraryBooks, Action<UserDefinedItem> action)
+	/// <param name="written">
+	/// The properties <paramref name="action"/> sets, and the only ones saved. The books are detached copies, and
+	/// the rest of a copy can be older than the database or, for a forced re-download, deliberately different.
+	/// </param>
+	private static int updateUserDefinedItem(IEnumerable<LibraryBook> libraryBooks, Action<UserDefinedItem> action, string[] written)
 	{
 		try
 		{
-			if (libraryBooks is null || !libraryBooks.Any())
-				return 0;
-
-			var nonNullBooks = libraryBooks.OfType<LibraryBook>();
-			if (!nonNullBooks.Any())
+			var books = libraryBooks.ToArray();
+			if (books.Length == 0 || written.Length == 0)
 				return 0;
 
 			int qtyChanges;
 			var statusChanged = new List<LibraryBook>();
 			using (var context = DbContexts.GetContext())
 			{
+				// The grid and the search index take their values from these copies once they are saved.
+				context.RefreshTagsAndRatings(books);
+
 				// Entry() instead of Attach() due to possible stack overflow with large tables
-				foreach (var book in nonNullBooks)
+				foreach (var book in books)
 				{
 					var statusBefore = book.Book.UserDefinedItem.BookStatus;
 
-					action?.Invoke(book.Book.UserDefinedItem);
+					action(book.Book.UserDefinedItem);
 
 					if (book.Book.UserDefinedItem.BookStatus != statusBefore)
 						statusChanged.Add(book);
 
 					var udiEntity = context.Entry(book.Book.UserDefinedItem);
 
-					udiEntity.State = Microsoft.EntityFrameworkCore.EntityState.Modified;
+					udiEntity.State = Microsoft.EntityFrameworkCore.EntityState.Unchanged;
+					foreach (var property in written.Where(p => p != nameof(UserDefinedItem.Rating)))
+						udiEntity.Property(property).IsModified = true;
+
 					if (udiEntity.Reference(udi => udi.Rating).TargetEntry is Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Rating> ratingEntry)
-						ratingEntry.State = Microsoft.EntityFrameworkCore.EntityState.Modified;
+						ratingEntry.State = written.Contains(nameof(UserDefinedItem.Rating))
+							? Microsoft.EntityFrameworkCore.EntityState.Modified
+							: Microsoft.EntityFrameworkCore.EntityState.Unchanged;
 				}
 
 				qtyChanges = context.SaveChanges();
@@ -797,7 +819,7 @@ public static class LibraryCommands
 				foreach (var book in statusChanged)
 					DownloadAttemptFailureStore.Clear(book);
 
-				BookUserDefinedItemCommitted?.Invoke(null, nonNullBooks);
+				BookUserDefinedItemCommitted?.Invoke(null, books);
 			}
 
 			return qtyChanges;
