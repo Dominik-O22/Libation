@@ -55,6 +55,8 @@ If you run Libation on a server or in Docker and do not want to copy `AccountsSe
   Optional `--device-registration CurrentAndroid|Mkb79IPhone` chooses which virtual device to register. Android is the default and supports Widevine; iPhone is experimental and does not. See [Device registration](/docs/advanced/device-registration).
 - `list-accounts` — List configured accounts and whether each has valid stored credentials (and scan-on/off). Example:
   `LibationCli list-accounts` or `LibationCli list-accounts --bare` for tab-separated output.
+- `list-failures` — List titles whose last download attempt failed, with the reason and when each will be tried again. Example:
+  `LibationCli list-failures` or `LibationCli list-failures --bare` for tab-separated output with the ASIN first.
 
 For full syntax, overrides, and the `--libationFiles` option (or the `LIBATION_FILES_DIR` environment variable) when your Libation data directory is not the default, see [Command Line Interface](/docs/advanced/command-line-interface).
 
