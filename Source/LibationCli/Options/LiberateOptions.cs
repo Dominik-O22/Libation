@@ -107,17 +107,22 @@ public class LiberateOptions : ProcessableOptionsBase
 			: ReadLicenseFromFile(licPath);
 
 		if (licenseInfo is null)
+		{
+			Environment.ExitCode = (int)ExitCode.RunTimeError;
 			return;
+		}
 
 		if (licenseInfo?.ContentMetadata?.ContentReference?.Asin is not string asin)
 		{
 			Console.Error.WriteLine("Error: License file is missing ASIN information.");
+			Environment.ExitCode = (int)ExitCode.RunTimeError;
 			return;
 		}
 
 		if (DbContexts.GetLibraryBook_Flat_NoTracking(asin) is not LibraryBook libraryBook)
 		{
 			Console.Error.WriteLine($"Book not found with asin={asin}");
+			Environment.ExitCode = (int)ExitCode.RunTimeError;
 			return;
 		}
 
