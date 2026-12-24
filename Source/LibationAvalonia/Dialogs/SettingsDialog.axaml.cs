@@ -35,7 +35,7 @@ public partial class SettingsDialog : DialogWindow
 	{
 		if (string.IsNullOrWhiteSpace(settingsDisp.ImportantSettings.BooksDirectory))
 		{
-			await MessageBox.Show(this.GetParentWindow(), "Cannot set Books Location to blank", "Location is blank", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			await MessageBox.Show(this.GetParentWindow(), Strings.SettingsDialog_CannotSetBooksLocationToBlank, Strings.SettingsDialog_LocationIsBlank, MessageBoxButtons.OK, MessageBoxIcon.Error);
 			return false;
 		}
 
@@ -45,15 +45,10 @@ public partial class SettingsDialog : DialogWindow
 		{
 			await MessageBox.Show(
 				this.GetParentWindow(),
-				$"""
-				Flatpak only lets Libation keep files in your Music folder, your Documents folder, ~/Libation or a folder you shared with it.
-				Any other folder inside the sandbox is temporary, and books saved there are deleted when Libation closes.
-
-				Choose a Books location inside one of those folders:
-
-				{string.Join(Environment.NewLine, new[] { Configuration.MyMusic, Configuration.MyDocs, Configuration.UserProfile }.Distinct())}
-				""",
-				"Books location is not kept by Flatpak",
+				string.Format(
+					Strings.SettingsDialog_FlatpakOnlyKeepsSomeFolders,
+					string.Join(Environment.NewLine, new[] { Configuration.MyMusic, Configuration.MyDocs, Configuration.UserProfile }.Distinct())),
+				Strings.SettingsDialog_BooksLocationIsNotKeptByFlatpak,
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Error);
 			return false;

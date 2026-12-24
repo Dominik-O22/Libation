@@ -622,11 +622,17 @@ Please attach that file when reporting this issue.</value>
   <data name="DirectoryOrCustomSelectControl_SelectKnownDirectory" xml:space="preserve">
     <value>Select Known Directory:</value>
   </data>
+  <data name="DiskFullUserMessage_ADriveRanOutOfSpace" xml:space="preserve">
+    <value>Libation stopped the backup queue because a drive it uses ran out of free space.</value>
+  </data>
   <data name="DiskFullUserMessage_Books" xml:space="preserve">
     <value>Books</value>
   </data>
   <data name="DiskFullUserMessage_BooksAndInProgressCanBe" xml:space="preserve">
     <value>Books and In progress can be on different drives. A warning below for your In progress drive does not necessarily mean your Books location is full.</value>
+  </data>
+  <data name="DiskFullUserMessage_BooksAndInProgressEachNeedSpace" xml:space="preserve">
+    <value>Books is where finished audiobooks are stored. In progress holds temporary files while a title downloads and decrypts. They can be on different drives, and each needs enough free space.</value>
   </data>
   <data name="DiskFullUserMessage_BooksInProgress" xml:space="preserve">
     <value>Books + In progress</value>
@@ -637,9 +643,21 @@ Please attach that file when reporting this issue.</value>
   <data name="DiskFullUserMessage_ContinueAnyway" xml:space="preserve">
     <value>Continue anyway?</value>
   </data>
+  <data name="DiskFullUserMessage_Free" xml:space="preserve">
+    <value>{0}  ({1})  Free: {2}</value>
+    <comment>{0} = drive.DriveRoot, {1} = role, {2} = free</comment>
+  </data>
   <data name="DiskFullUserMessage_FreeEstimatedNeeded" xml:space="preserve">
     <value>{0}  ({1})  Free: {2}  Estimated needed: {3}</value>
     <comment>{0} = drive.DriveRoot, {1} = role, {2} = free, {3} = needed</comment>
+  </data>
+  <data name="DiskFullUserMessage_FreeSpaceNow" xml:space="preserve">
+    <value>Free space now (Libation may have removed some temporary files since the backup stopped, and a drive with a quota can run out while it still shows free space):</value>
+    <comment>A list of drives follows</comment>
+  </data>
+  <data name="DiskFullUserMessage_FreeSpaceOnTheFullDrive" xml:space="preserve">
+    <value>Free space on the full drive, or move that folder to a larger drive in Settings, then retry your backups in smaller batches. You can also delete partial files under your In progress folder.</value>
+    <comment>"Free space" is an instruction here: make room</comment>
   </data>
   <data name="DiskFullUserMessage_FreeSpaceOrChangeTheBooks" xml:space="preserve">
     <value>Free space or change the Books and In progress locations in Settings, then try again.</value>
@@ -649,13 +667,6 @@ Please attach that file when reporting this issue.</value>
   </data>
   <data name="DiskFullUserMessage_LibationPaths" xml:space="preserve">
     <value>Libation paths</value>
-  </data>
-  <data name="DiskFullUserMessage_LibationStoppedTheBackupQueueBecause" xml:space="preserve">
-    <value>Libation stopped the backup queue because the disk ran out of free space.
-
-Download and decrypt use temporary files under your &quot;In progress&quot; folder, then write finished audiobooks to your Books location. Those folders can be on different drives, and each needs enough free space for its role.
-
-Free disk space (or move Books / In progress to a larger drive in Settings), delete partial files under your In progress folder if needed, then retry your backups in smaller batches.</value>
   </data>
   <data name="DiskFullUserMessage_NotEnoughDiskSpace" xml:space="preserve">
     <value>Not enough disk space</value>
@@ -1282,6 +1293,9 @@ Are you sure you want to remove the following {0}?
   </data>
   <data name="ImageDisplayDialog_SaveSoverImage" xml:space="preserve">
     <value>Save Sover Image</value>
+  </data>
+  <data name="ImportantSettingsVM_DisabledWhenRunningAsAFlatpak" xml:space="preserve">
+    <value>Disabled when running as a Flatpak (avoids login crash). Use external browser instead.</value>
   </data>
   <data name="ImportantSettingsVM_DisabledWhenRunningInLinuxSnap" xml:space="preserve">
     <value>Disabled when running in Linux Snap (avoids login crash). Use external browser instead.</value>
@@ -2221,8 +2235,18 @@ Check &quot;Remember in Settings&quot; to save your choice in Download/Decrypt s
     <value>({0} at a time)</value>
     <comment>{0} = EffectiveConcurrentDownloads</comment>
   </data>
+  <data name="ProcessQueueViewModel_BooksDirectoryNotPersistent" xml:space="preserve">
+    <value>Books Directory Not Persistent</value>
+  </data>
   <data name="ProcessQueueViewModel_BooksDirectoryNotSet" xml:space="preserve">
     <value>Books Directory Not Set</value>
+  </data>
+  <data name="ProcessQueueViewModel_BooksLocationIsNotKeptByFlatpak" xml:space="preserve">
+    <value>Libation is running as a Flatpak, and the "Books location" folder is not in a folder Flatpak keeps:
+{0}
+
+Files saved there are deleted when Libation closes. Change the Books location in the settings menu to a folder inside ~/Music, ~/Documents, ~/Libation or a folder you shared with the Flatpak.</value>
+    <comment>{0} = config.Books</comment>
   </data>
   <data name="ProcessQueueViewModel_DailyDownloadLimitCapacityIsAvailable" xml:space="preserve">
     <value>Daily download limit: capacity is available again. Resuming with {0}.</value>
@@ -2618,7 +2642,7 @@ Order</value>
     <comment>Configuration.DecryptToLossy [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_DeviceRegistrationKind" xml:space="preserve">
-    <value>Experimental: virtual device to register as when signing in.</value>
+    <value>Virtual device to register as when signing in (always Android; legacy enum values retained for config compatibility).</value>
     <comment>Configuration.DeviceRegistrationKind [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_DownloadClipsBookmarks" xml:space="preserve">
@@ -2768,7 +2792,7 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
     <comment>Configuration.RetainAaxFile [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_SaveMetadataToFile" xml:space="preserve">
-    <value>Save audiobook metadata to metadata.json</value>
+    <value>Save audiobook metadata to &lt;filename&gt;.metadata.json</value>
     <comment>Configuration.SaveMetadataToFile [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_SavePodcastsToParentFolder" xml:space="preserve">
@@ -2819,6 +2843,9 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
   <data name="SettingsDialog_AudioFileSettings" xml:space="preserve">
     <value>Audio File Settings</value>
   </data>
+  <data name="SettingsDialog_BooksLocationIsNotKeptByFlatpak" xml:space="preserve">
+    <value>Books location is not kept by Flatpak</value>
+  </data>
   <data name="SettingsDialog_CannotSetBooksLocationToBlank" xml:space="preserve">
     <value>Cannot set Books Location to blank</value>
   </data>
@@ -2836,6 +2863,15 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
   </data>
   <data name="SettingsDialog_ErrorCreatingDirectory" xml:space="preserve">
     <value>Error creating directory</value>
+  </data>
+  <data name="SettingsDialog_FlatpakOnlyKeepsSomeFolders" xml:space="preserve">
+    <value>Flatpak only lets Libation keep files in your Music folder, your Documents folder, ~/Libation or a folder you shared with it.
+Any other folder inside the sandbox is temporary, and books saved there are deleted when Libation closes.
+
+Choose a Books location inside one of those folders:
+
+{0}</value>
+    <comment>{0} = the folders, one per line</comment>
   </data>
   <data name="SettingsDialog_ImportLibrary" xml:space="preserve">
     <value>Import Library</value>
@@ -3187,6 +3223,16 @@ Download the release below and install it yourself. If Windows blocks that too, 
   <data name="Upgrader_FailedToDownloadTheUpgrade" xml:space="preserve">
     <value>Failed to download the upgrade: {0}</value>
     <comment>{0} = upgradeProperties.ZipUrl</comment>
+  </data>
+  <data name="Upgrader_FlatpakManagesUpdates" xml:space="preserve">
+    <value>A new version is available, but Libation cannot install it itself: Flatpak manages updates for this install.
+
+Run `flatpak update` (or use your software centre) to install the new version. The link below opens the GitHub release page for these release notes.</value>
+    <comment>Keep `flatpak update` as it is: it is a command</comment>
+  </data>
+  <data name="Upgrader_FlatpakRunUpdate" xml:space="preserve">
+    <value>Flatpak installs: run flatpak update to get this release.</value>
+    <comment>Keep "flatpak update" as it is: it is a command</comment>
   </data>
   <data name="Upgrader_LibationCannotInstallThisUpdateWhile" xml:space="preserve">
     <value>Libation cannot install this update while Smart App Control is On.</value>

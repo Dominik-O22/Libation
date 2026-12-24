@@ -165,9 +165,9 @@ public class ImportantSettingsVM : ViewModelBase
 	/// <summary>When true, the Use WebView setting is disabled (e.g. when running in Linux Snap or Flatpak to avoid portal/sandbox crashes).</summary>
 	public bool UseWebViewSettingDisabled => Configuration.IsRunningInLinuxSandbox;
 	public string UseWebViewSandboxMessage { get; } = Configuration.IsRunningUnderSnap
-		? "Disabled when running in Linux Snap (avoids login crash). Use external browser instead."
+		? Strings.ImportantSettingsVM_DisabledWhenRunningInLinuxSnap
 		: Configuration.IsRunningUnderFlatpak
-			? "Disabled when running as a Flatpak (avoids login crash). Use external browser instead."
+			? Strings.ImportantSettingsVM_DisabledWhenRunningAsAFlatpak
 			: "";
 	public string CheckForUpgradesAtStartupText { get; } = SettingsText.Label(nameof(Configuration.CheckForUpgradesAtStartup));
 	public string CheckForUpgradesAtStartupTip { get; } = Configuration.GetHelpText(nameof(Configuration.CheckForUpgradesAtStartup));

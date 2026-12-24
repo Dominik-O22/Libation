@@ -204,15 +204,9 @@ public abstract class UpgraderBase
 	internal static string ApplicationControlUpgradeSummary =>
 		Strings.Upgrader_LibationCannotInstallThisUpdateWhile;
 
-	internal const string FlatpakUpgradeMessage =
-		"""
-		A new version is available, but Libation cannot install it itself: Flatpak manages updates for this install.
+	internal static string FlatpakUpgradeMessage => Strings.Upgrader_FlatpakManagesUpdates;
 
-		Run `flatpak update` (or use your software centre) to install the new version. The link below opens the GitHub release page for these release notes.
-		""";
-
-	internal const string FlatpakUpgradeSummary =
-		"Flatpak installs: run flatpak update to get this release.";
+	internal static string FlatpakUpgradeSummary => Strings.Upgrader_FlatpakRunUpdate;
 
 	public event EventHandler? DownloadBegin;
 	public event EventHandler<DownloadProgress>? DownloadProgress;
