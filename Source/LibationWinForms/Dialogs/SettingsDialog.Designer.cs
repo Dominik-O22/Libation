@@ -86,6 +86,7 @@ namespace LibationWinForms.Dialogs
 			autoDownloadEpisodesCb = new System.Windows.Forms.CheckBox();
 			autoScanCb = new System.Windows.Forms.CheckBox();
 			showImportedStatsCb = new System.Windows.Forms.CheckBox();
+			showRemoveToTrashNoticeCb = new System.Windows.Forms.CheckBox();
 			useWebViewCb = new System.Windows.Forms.CheckBox();
 			tab3DownloadDecrypt = new System.Windows.Forms.TabPage();
 			saveMetadataToFileCbox = new System.Windows.Forms.CheckBox();
@@ -794,6 +795,7 @@ namespace LibationWinForms.Dialogs
 			tab2ImportLibrary.Controls.Add(autoDownloadEpisodesCb);
 			tab2ImportLibrary.Controls.Add(autoScanCb);
 			tab2ImportLibrary.Controls.Add(showImportedStatsCb);
+			tab2ImportLibrary.Controls.Add(showRemoveToTrashNoticeCb);
 			tab2ImportLibrary.Controls.Add(useWebViewCb);
 			tab2ImportLibrary.Controls.Add(importEpisodesCb);
 			tab2ImportLibrary.Controls.Add(downloadEpisodesCb);
@@ -843,6 +845,16 @@ namespace LibationWinForms.Dialogs
 			showImportedStatsCb.TabIndex = 2;
 			showImportedStatsCb.Text = "[show imported stats desc]";
 			showImportedStatsCb.UseVisualStyleBackColor = true;
+			//
+			// showRemoveToTrashNoticeCb
+			//
+			showRemoveToTrashNoticeCb.AutoSize = true;
+			showRemoveToTrashNoticeCb.Location = new System.Drawing.Point(6, 232);
+			showRemoveToTrashNoticeCb.Name = "showRemoveToTrashNoticeCb";
+			showRemoveToTrashNoticeCb.Size = new System.Drawing.Size(250, 19);
+			showRemoveToTrashNoticeCb.TabIndex = 10;
+			showRemoveToTrashNoticeCb.Text = "[show remove to trash notice desc]";
+			showRemoveToTrashNoticeCb.UseVisualStyleBackColor = true;
 			// 
 			// useWebViewCb
 			// 
@@ -1948,6 +1960,7 @@ namespace LibationWinForms.Dialogs
 		private System.Windows.Forms.TextBox folderTemplateTb;
 		private System.Windows.Forms.Label folderTemplateLbl;
 		private System.Windows.Forms.CheckBox showImportedStatsCb;
+		private System.Windows.Forms.CheckBox showRemoveToTrashNoticeCb;
 		private System.Windows.Forms.CheckBox stripAudibleBrandingCbox;
 		private System.Windows.Forms.TabPage tab4AudioFileOptions;
 		private System.Windows.Forms.CheckBox retainAaxFileCbox;

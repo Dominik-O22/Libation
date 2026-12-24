@@ -102,10 +102,8 @@ public class GridContextMenu
 			.UpdatePdfStatusAsync(pdfStatus);
 	}
 
-	public async Task RemoveAsync()
-	{
-		await LibraryBookEntries.Select(e => e.LibraryBook).RemoveBooksAsync();
-	}
+	public Task<int> RemoveAsync()
+		=> LibraryBookEntries.Select(e => e.LibraryBook).RemoveBooksAsync();
 
 	public async Task RemoveFromAudibleAsync()
 	{
