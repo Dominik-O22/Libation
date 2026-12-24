@@ -196,6 +196,12 @@
 						ToolTip.Tip="{Binding StripUnabridgedTip}">
 						<TextBlock Text="{Binding StripUnabridgedText}" />
 					</CheckBox>
+
+					<CheckBox
+						IsChecked="{Binding UseBookDescriptionAsComment, Mode=TwoWay}"
+						ToolTip.Tip="{Binding UseBookDescriptionAsCommentTip}">
+						<TextBlock Text="{Binding UseBookDescriptionAsCommentText}" />
+					</CheckBox>
 				</StackPanel>
 			</controls:GroupBox>
 

@@ -24,6 +24,7 @@ partial class SettingsDialog
 		this.mergeOpeningEndCreditsCbox.Text = desc(nameof(config.MergeOpeningAndEndCredits));
 		this.stripAudibleBrandingCbox.Text = desc(nameof(config.StripAudibleBrandAudio));
 		this.stripUnabridgedCbox.Text = desc(nameof(config.StripUnabridged));
+		this.useBookDescriptionAsCommentCbox.Text = desc(nameof(config.UseBookDescriptionAsComment));
 		this.moveMoovAtomCbox.Text = desc(nameof(config.MoveMoovToBeginning));
 		this.useWidevineCbox.Text = desc(nameof(config.UseWidevine));
 		this.request_xHE_AAC_Cbox.Text = desc(nameof(config.Request_xHE_AAC));
@@ -37,6 +38,7 @@ partial class SettingsDialog
 		toolTip.SetToolTip(mergeOpeningEndCreditsCbox, Configuration.GetHelpText(nameof(config.MergeOpeningAndEndCredits)));
 		toolTip.SetToolTip(retainAaxFileCbox, Configuration.GetHelpText(nameof(config.RetainAaxFile)));
 		toolTip.SetToolTip(stripAudibleBrandingCbox, Configuration.GetHelpText(nameof(config.StripAudibleBrandAudio)));
+		toolTip.SetToolTip(useBookDescriptionAsCommentCbox, Configuration.GetHelpText(nameof(config.UseBookDescriptionAsComment)));
 		toolTip.SetToolTip(useWidevineCbox, Configuration.GetHelpText(nameof(config.UseWidevine)));
 		toolTip.SetToolTip(request_xHE_AAC_Cbox, Configuration.GetHelpText(nameof(config.Request_xHE_AAC)));
 
@@ -86,6 +88,7 @@ partial class SettingsDialog
 		mergeOpeningEndCreditsCbox.Checked = config.MergeOpeningAndEndCredits;
 		stripUnabridgedCbox.Checked = config.StripUnabridged;
 		stripAudibleBrandingCbox.Checked = config.StripAudibleBrandAudio;
+		useBookDescriptionAsCommentCbox.Checked = config.UseBookDescriptionAsComment;
 		convertLosslessRb.Checked = !config.DecryptToLossy;
 		convertLossyRb.Checked = config.DecryptToLossy;
 		moveMoovAtomCbox.Checked = config.MoveMoovToBeginning;
@@ -131,6 +134,7 @@ partial class SettingsDialog
 		config.MergeOpeningAndEndCredits = mergeOpeningEndCreditsCbox.Checked;
 		config.StripUnabridged = stripUnabridgedCbox.Checked;
 		config.StripAudibleBrandAudio = stripAudibleBrandingCbox.Checked;
+		config.UseBookDescriptionAsComment = useBookDescriptionAsCommentCbox.Checked;
 		config.DecryptToLossy = convertLossyRb.Checked;
 		config.MoveMoovToBeginning = moveMoovAtomCbox.Checked;
 		config.LameTargetBitrate = lameTargetBitrateRb.Checked;
@@ -197,6 +201,7 @@ partial class SettingsDialog
 		splitFilesByChapterCbox.Enabled = allowLibationFixupCbox.Checked;
 		stripUnabridgedCbox.Enabled = allowLibationFixupCbox.Checked;
 		stripAudibleBrandingCbox.Enabled = allowLibationFixupCbox.Checked;
+		useBookDescriptionAsCommentCbox.Enabled = allowLibationFixupCbox.Checked;
 
 		if (!allowLibationFixupCbox.Checked)
 		{
@@ -204,6 +209,7 @@ partial class SettingsDialog
 			splitFilesByChapterCbox.Checked = false;
 			stripUnabridgedCbox.Checked = false;
 			stripAudibleBrandingCbox.Checked = false;
+			useBookDescriptionAsCommentCbox.Checked = false;
 		}
 	}
 
