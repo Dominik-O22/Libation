@@ -51,6 +51,7 @@ public abstract class GridEntry : ReactiveObject
 	public Rating? ProductRating { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public string? BookTags { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public bool IsSpatial { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
+	public bool IsFinished { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public string? IncludedUntil { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
 	public string? Account { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
 
@@ -111,6 +112,7 @@ public abstract class GridEntry : ReactiveObject
 		SeriesIndex = Book.SeriesLink.FirstOrDefault()?.Index ?? 0;
 		BookTags = GetBookTags();
 		IsSpatial = Book.IsSpatial;
+		IsFinished = Book.UserDefinedItem.IsFinished;
 		IncludedUntil = GetIncludedUntilString();
 		Account = libraryBook.Account;
 
@@ -177,6 +179,9 @@ public abstract class GridEntry : ReactiveObject
 				//the reference doesn't change. Must call RaisePropertyChanged instead of RaiseAndSetIfChanged
 				RaisePropertyChanged(nameof(MyRating));
 				break;
+			case nameof(udi.IsFinished):
+				IsFinished = udi.IsFinished;
+				break;
 		}
 	}
 
@@ -204,6 +209,7 @@ public abstract class GridEntry : ReactiveObject
 		nameof(Liberate) => Liberate,
 		nameof(DateAdded) => DateAdded,
 		nameof(IsSpatial) => IsSpatial,
+		nameof(IsFinished) => IsFinished,
 		nameof(IncludedUntil) => GetIncludedUntil() ?? default,
 		nameof(Account) => Account,
 		_ => null
