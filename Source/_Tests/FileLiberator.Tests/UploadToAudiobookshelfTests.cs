@@ -50,10 +50,10 @@ public class UploadToAudiobookshelfTests
 		return config;
 	}
 
-	private static LibraryBook LibraryBookWith(LiberatedStatus bookStatus)
+	private static LibraryBook LibraryBookWith(LiberatedStatus bookStatus, string asin = "B0TEST0001")
 	{
 		var book = new Book(
-			new AudibleProductId("B0TEST0001"),
+			new AudibleProductId(asin),
 			"Test Title",
 			"Test Subtitle",
 			"Test Description",
@@ -66,6 +66,71 @@ public class UploadToAudiobookshelfTests
 		book.UserDefinedItem.BookStatus = bookStatus;
 
 		return new LibraryBook(book, new DateTime(2020, 1, 1), "test-account");
+	}
+
+	[TestMethod]
+	public void GetConfigurationErrors_lists_every_missing_setting()
+	{
+		var config = Configuration.CreateMockInstance();
+
+		var errors = UploadToAudiobookshelf.GetConfigurationErrors(config);
+
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				"Audiobookshelf upload is turned off.",
+				"Server URL is not set.",
+				"API token is not set.",
+				"No library is selected.",
+				"No folder is selected.",
+			},
+			errors);
+	}
+
+	[TestMethod]
+	public void GetConfigurationErrors_reports_only_the_settings_that_are_still_missing()
+	{
+		var config = ConfiguredForAudiobookshelf();
+		config.AudiobookshelfLibraryId = " ";
+		config.AudiobookshelfFolderId = null;
+
+		var errors = UploadToAudiobookshelf.GetConfigurationErrors(config);
+
+		CollectionAssert.AreEqual(new[] { "No library is selected.", "No folder is selected." }, errors);
+	}
+
+	[TestMethod]
+	public void GetConfigurationErrors_is_empty_when_upload_is_fully_configured()
+	{
+		UploadToAudiobookshelf.GetConfigurationErrors(ConfiguredForAudiobookshelf()).Should().HaveCount(0);
+	}
+
+	[TestMethod]
+	public void GetUploadCandidates_keeps_only_liberated_books_in_order()
+	{
+		LibraryBook[] books =
+		[
+			LibraryBookWith(LiberatedStatus.NotLiberated, "B0NOTLIB01"),
+			LibraryBookWith(LiberatedStatus.Liberated, "B0LIB00002"),
+			LibraryBookWith(LiberatedStatus.Error, "B0ERROR001"),
+			LibraryBookWith(LiberatedStatus.Liberated, "B0LIB00001"),
+		];
+
+		var candidates = UploadToAudiobookshelf.GetUploadCandidates(books);
+
+		CollectionAssert.AreEqual(new[] { "B0LIB00002", "B0LIB00001" }, candidates.Select(lb => lb.Book.AudibleProductId).ToArray());
+	}
+
+	[TestMethod]
+	public void GetUploadCandidates_removes_duplicate_product_ids()
+	{
+		var liberated = LibraryBookWith(LiberatedStatus.Liberated, "B0DUP00001");
+		var duplicate = LibraryBookWith(LiberatedStatus.Liberated, "b0dup00001");
+
+		var candidates = UploadToAudiobookshelf.GetUploadCandidates([liberated, duplicate]);
+
+		candidates.Should().HaveCount(1);
+		Assert.AreSame(liberated, candidates[0]);
 	}
 
 	[TestMethod]

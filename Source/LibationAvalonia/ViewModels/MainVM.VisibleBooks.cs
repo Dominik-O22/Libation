@@ -89,6 +89,19 @@ partial class MainVM
 		}
 	}
 
+	public async void UploadVisibleToAudiobookshelfAsync()
+	{
+		try
+		{
+			if (await ProcessQueue.QueueUploadToAudiobookshelfAsync(ProductsDisplay.GetVisibleBookEntries()))
+				setQueueCollapseState(false);
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Error(ex, "An error occurred while uploading visible books to Audiobookshelf");
+		}
+	}
+
 	public async Task ReplaceTagsAsync()
 	{
 		var dialog = new TagsBatchDialog();

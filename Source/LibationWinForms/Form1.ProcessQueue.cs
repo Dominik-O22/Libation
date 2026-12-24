@@ -77,6 +77,19 @@ public partial class Form1
 		}
 	}
 
+	private async void ProductsDisplay_UploadToAudiobookshelfClicked(object sender, LibraryBook[] libraryBooks)
+	{
+		try
+		{
+			if (await processBookQueue1.ViewModel.QueueUploadToAudiobookshelfAsync(libraryBooks))
+				SetQueueCollapseState(false);
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Error(ex, "An error occurred while uploading {count} books to Audiobookshelf", libraryBooks.Length);
+		}
+	}
+
 	private void SetQueueCollapseState(bool collapsed)
 	{
 		if (collapsed && !splitContainer1.Panel2Collapsed)

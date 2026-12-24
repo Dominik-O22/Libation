@@ -222,7 +222,7 @@ Audiobookshelf auto-upload is not part of that second half. It runs when a title
 
 ## Upload Already-Liberated Books to Audiobookshelf
 
-Auto-upload only runs at the moment a book is liberated. Use `abs upload` to send books liberated earlier, using the files already on disk. Nothing is re-downloaded.
+Auto-upload only runs at the moment a book is liberated. Use `abs upload` to send books liberated earlier, using the files already on disk. Nothing is re-downloaded. The same backfill is available in the GUI: right-click downloaded books and choose **Upload to Audiobookshelf**, or use **Visible Books** -> **Upload Visible Books to Audiobookshelf...** (see [Audiobookshelf Auto-Upload](/docs/features/audiobookshelf#uploading-books-you-already-liberated)).
 
 ```console
 libationcli abs upload

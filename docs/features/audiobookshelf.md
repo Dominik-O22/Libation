@@ -72,9 +72,16 @@ Books already present on Audiobookshelf are still skipped, even if they are miss
 
 ## Uploading books you already liberated
 
-Books liberated before Audiobookshelf was set up - or while it was turned off - are never sent by auto-upload. The `abs upload` command backfills them from the copies already on disk. Nothing is re-downloaded from Audible, and local files are never deleted.
+Books liberated before Audiobookshelf was set up - or while it was turned off - are never sent by auto-upload. You can backfill them from the copies already on disk, from the GUI or with `libationcli abs upload`. Nothing is re-downloaded from Audible, and local files are never deleted.
 
-Upload every liberated book:
+### From the GUI
+
+- Select one or more downloaded books in the main grid, right-click, and choose **Upload to Audiobookshelf**.
+- To send every downloaded book currently shown in the grid, open the **Visible Books** menu and choose **Upload Visible Books to Audiobookshelf...**.
+
+Only books marked as **Downloaded** are queued; books that were never downloaded, or whose download errored, are skipped. The upload runs through the process queue, so the queue panel opens and shows each title's progress and result. Audiobookshelf must be enabled and fully configured (see [Setup](#setup)); if a setting is missing, Libation lists what is missing and points you to **Settings** -> **Audiobookshelf** without queueing anything.
+
+### From the CLI
 
 ```console
 libationcli abs upload

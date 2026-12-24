@@ -84,5 +84,18 @@ partial class MainVM
 		}
 	}
 
+	public async void UploadToAudiobookshelfClicked(LibraryBook[] libraryBooks)
+	{
+		try
+		{
+			if (await ProcessQueue.QueueUploadToAudiobookshelfAsync(libraryBooks))
+				setQueueCollapseState(false);
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Error(ex, "An error occurred while uploading {count} books to Audiobookshelf", libraryBooks.Length);
+		}
+	}
+
 	public void ToggleQueueHideBtn() => setQueueCollapseState(QueueOpen);
 }

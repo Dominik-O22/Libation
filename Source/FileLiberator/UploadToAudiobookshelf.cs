@@ -56,6 +56,47 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 		return libraryBook.Book.UserDefinedItem.BookStatus == LiberatedStatus.Liberated;
 	}
 
+	/// <summary>
+	/// Same status rule as <see cref="Validate"/>, on its own so the GUI can decide which selected books
+	/// are worth offering before it has a configured uploader to ask.
+	/// </summary>
+	public static bool IsUploadCandidate(LibraryBook libraryBook)
+		=> libraryBook.Book.UserDefinedItem.BookStatus == LiberatedStatus.Liberated;
+
+	/// <summary>
+	/// The titles from a selection that can be uploaded from the copies already on disk: liberated only
+	/// (an errored liberation may have left partial files), de-duplicated by product id, original order kept.
+	/// </summary>
+	public static LibraryBook[] GetUploadCandidates(IEnumerable<LibraryBook> libraryBooks)
+		=> libraryBooks
+			.Where(IsUploadCandidate)
+			.DistinctBy(lb => lb.Book.AudibleProductId, StringComparer.OrdinalIgnoreCase)
+			.ToArray();
+
+	/// <summary>
+	/// Describes everything missing from the Audiobookshelf settings, or an empty list when uploads can run.
+	/// Shared by the CLI upload command and the GUI queue so both report an incomplete setup the same way.
+	/// </summary>
+	public static List<string> GetConfigurationErrors(Configuration config)
+	{
+		ArgumentNullException.ThrowIfNull(config);
+
+		var errors = new List<string>();
+
+		if (!config.AudiobookshelfEnabled)
+			errors.Add("Audiobookshelf upload is turned off.");
+		if (string.IsNullOrWhiteSpace(config.AudiobookshelfServerUrl))
+			errors.Add("Server URL is not set.");
+		if (string.IsNullOrWhiteSpace(config.AudiobookshelfApiToken))
+			errors.Add("API token is not set.");
+		if (string.IsNullOrWhiteSpace(config.AudiobookshelfLibraryId))
+			errors.Add("No library is selected.");
+		if (string.IsNullOrWhiteSpace(config.AudiobookshelfFolderId))
+			errors.Add("No folder is selected.");
+
+		return errors;
+	}
+
 	public override async Task<StatusHandler> ProcessAsync(LibraryBook libraryBook)
 	{
 		OnBegin(libraryBook);

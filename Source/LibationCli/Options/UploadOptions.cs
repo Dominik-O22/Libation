@@ -25,7 +25,7 @@ public class AbsUploadOptions : ProcessableOptionsBase
 			return;
 		}
 
-		var configErrors = GetAudiobookshelfConfigurationErrors();
+		var configErrors = UploadToAudiobookshelf.GetConfigurationErrors(Configuration.Instance);
 		if (configErrors.Count > 0)
 		{
 			Console.Error.WriteLine("Audiobookshelf is not fully configured:");
@@ -59,29 +59,6 @@ public class AbsUploadOptions : ProcessableOptionsBase
 		await RunAsync(uploader, _ => candidates++, _ => notFound++);
 
 		PrintSummary(outcomes, candidates, notFound);
-	}
-
-	/// <summary>
-	/// Without this check every book fails <see cref="UploadToAudiobookshelf.Validate"/> and the
-	/// run looks like a silent no-op.
-	/// </summary>
-	private static List<string> GetAudiobookshelfConfigurationErrors()
-	{
-		var config = Configuration.Instance;
-		var errors = new List<string>();
-
-		if (!config.AudiobookshelfEnabled)
-			errors.Add("Audiobookshelf upload is turned off.");
-		if (string.IsNullOrWhiteSpace(config.AudiobookshelfServerUrl))
-			errors.Add("Server URL is not set.");
-		if (string.IsNullOrWhiteSpace(config.AudiobookshelfApiToken))
-			errors.Add("API token is not set.");
-		if (string.IsNullOrWhiteSpace(config.AudiobookshelfLibraryId))
-			errors.Add("No library is selected.");
-		if (string.IsNullOrWhiteSpace(config.AudiobookshelfFolderId))
-			errors.Add("No folder is selected.");
-
-		return errors;
 	}
 
 	private static void PrintSummary(Dictionary<UploadToAudiobookshelf.UploadOutcome, int> outcomes, int candidates, int notFound)

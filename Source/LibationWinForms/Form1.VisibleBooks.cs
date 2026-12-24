@@ -92,6 +92,19 @@ public partial class Form1
 		}
 	}
 
+	private async void uploadVisibleAudiobookshelfToolStripMenuItem_Click(object sender, EventArgs e)
+	{
+		try
+		{
+			if (await processBookQueue1.ViewModel.QueueUploadToAudiobookshelfAsync(productsDisplay.GetVisible()))
+				SetQueueCollapseState(false);
+		}
+		catch (Exception ex)
+		{
+			Serilog.Log.Logger.Error(ex, "An error occurred while uploading visible books to Audiobookshelf");
+		}
+	}
+
 	private async void replaceTagsToolStripMenuItem_Click(object sender, EventArgs e)
 	{
 		var dialog = new TagsBatchDialog();
