@@ -261,9 +261,13 @@ internal class AaxcFileStorage : AudibleFileStorage
 public class AudioFileStorage : AudibleFileStorage
 {
 	internal AudioFileStorage() : base(FileType.Audio)
-		=> BookDirectoryFiles ??= newBookDirectoryFiles();
+		=> BookDirectoryFiles ??= Task.Run(newBookDirectoryFiles);
 
-	private static BackgroundFileSystem? BookDirectoryFiles { get; set; }
+	/// <summary>
+	/// Listing a large Books directory can take seconds, for example on a network drive. Startup creates this but
+	/// never reads it, so only a caller that needs the files waits for them.
+	/// </summary>
+	private static Task<BackgroundFileSystem?>? BookDirectoryFiles { get; set; }
 	private static Lock bookDirectoryFilesLocker { get; } = new();
 	private static EnumerationOptions enumerationOptions { get; } = new()
 	{
@@ -283,12 +287,9 @@ public class AudioFileStorage : AudibleFileStorage
 				? new BackgroundFileSystem(books, "*.*", SearchOption.AllDirectories)
 				: null;
 		}
-		// The first call here comes from the static initializer of AudibleFileStorage, by way of the Audio
-		// field. The runtime caches a failed initializer and rethrows it at every later reader of the type, so
-		// one unreadable Books directory would cost the process every path that touches BooksDirectory - down
-		// to the startup logging, which is where a failing USB drive turned into a crash on launch that
-		// outlasted the drive itself. See issue #1984. Files are still found without this cache, through
-		// FilePathCache and direct existence checks.
+		// The task keeps a failure and rethrows it at everyone who needs the files, so one unreadable Books
+		// directory, such as a failing USB drive, would break them until Libation restarts. See issue #1984.
+		// Files are still found without this cache, through FilePathCache and direct existence checks.
 		catch (Exception ex)
 		{
 			try { Serilog.Log.Error(ex, "Could not build the Books directory file cache. Book files will be located without it."); }
@@ -319,27 +320,28 @@ public class AudioFileStorage : AudibleFileStorage
 	/// </summary>
 	internal List<LongPath> FindBookDirectoryFiles(Regex regex)
 	{
-		ValidateBookDirectoryFiles();
-		return BookDirectoryFiles?.FindFiles(regex) ?? [];
+		return ValidateBookDirectoryFiles()?.FindFiles(regex) ?? [];
 	}
 
 	public void Refresh()
 	{
-		ValidateBookDirectoryFiles();
-		BookDirectoryFiles?.RefreshFiles();
+		ValidateBookDirectoryFiles()?.RefreshFiles();
 	}
 
-	private void ValidateBookDirectoryFiles()
+	private static BackgroundFileSystem? ValidateBookDirectoryFiles()
 	{
 		lock (bookDirectoryFilesLocker)
 		{
-			if (BooksDirectory != BookDirectoryFiles?.RootDirectory)
+			var files = BookDirectoryFiles?.Result;
+			if (BooksDirectory != files?.RootDirectory)
 			{
 				//Will happen if the user changed the Books directory
 				//or if BackgroundFileSystem errored out.
-				BookDirectoryFiles?.Dispose();
-				BookDirectoryFiles = newBookDirectoryFiles();
+				files?.Dispose();
+				files = newBookDirectoryFiles();
+				BookDirectoryFiles = Task.FromResult(files);
 			}
+			return files;
 		}
 	}
 
