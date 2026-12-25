@@ -19,10 +19,19 @@ internal class ListFailuresOptions : OptionsBase
 
 	protected override Task ProcessAsync()
 	{
-		IReadOnlyList<DeferredDownload> failures;
+		FailureRow[] rows;
 		try
 		{
-			failures = DownloadAttemptFailureStore.GetAll();
+			var failures = DownloadAttemptFailureStore.GetAll();
+			var titles = failures.Count == 0 ? [] : GetLibraryTitles();
+			// Leave out titles that are deleted or in the Trash Bin. They are not downloaded, and liberate can't find them.
+			rows = failures
+				.Where(f => titles.ContainsKey((f.Account, f.AudibleProductId)))
+				.OrderBy(f => f.RetryAfter)
+				.ThenBy(f => f.AudibleProductId, StringComparer.OrdinalIgnoreCase)
+				.ThenBy(f => f.Account, StringComparer.OrdinalIgnoreCase)
+				.Select(f => new FailureRow(f, titles[(f.Account, f.AudibleProductId)]))
+				.ToArray();
 		}
 		catch (Exception ex)
 		{
@@ -32,21 +41,13 @@ internal class ListFailuresOptions : OptionsBase
 			return Task.CompletedTask;
 		}
 
-		if (failures.Count == 0)
+		if (rows.Length == 0)
 		{
 			// A script reading --bare should see no rows rather than a sentence it has to filter out.
 			if (!Bare)
 				Console.WriteLine("No failed downloads.");
 			return Task.CompletedTask;
 		}
-
-		var titles = GetLibraryTitles();
-		var rows = failures
-			.OrderBy(f => f.RetryAfter)
-			.ThenBy(f => f.AudibleProductId, StringComparer.OrdinalIgnoreCase)
-			.ThenBy(f => f.Account, StringComparer.OrdinalIgnoreCase)
-			.Select(f => new FailureRow(f, titles.GetValueOrDefault((f.Account, f.AudibleProductId)) ?? ""))
-			.ToArray();
 
 		if (Bare)
 		{

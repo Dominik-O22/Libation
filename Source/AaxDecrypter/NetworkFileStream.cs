@@ -80,8 +80,8 @@ public class NetworkFileStream : Stream, IUpdatable
 	//Number of times per second the download rate is checked and throttled
 	private const int THROTTLE_FREQUENCY = 8;
 
-	//Kept independent of DOWNLOAD_BUFF_SZ so increasing the I/O buffer does not change
-	//the meaning of saved speed-limit settings.
+	//Largest read while a speed limit is set. The limit is checked after each read, so it can be
+	//overshot by up to one read. Reads of DOWNLOAD_BUFF_SZ would run far above low limits.
 	private const int MIN_THROTTLE_BUFF_SZ = 8 * 1024;
 
 	//Minimum throttle rate. The minimum amount of data that can be throttled
@@ -413,7 +413,7 @@ public class NetworkFileStream : Stream, IUpdatable
 			int bytesRead;
 			do
 			{
-				bytesRead = await networkStream.ReadAsync(buff, _cancellationSource.Token);
+				bytesRead = await networkStream.ReadAsync(buff.AsMemory(0, SpeedLimit > 0 ? MIN_THROTTLE_BUFF_SZ : buff.Length), _cancellationSource.Token);
 				await _writeFile.WriteAsync(buff, 0, bytesRead, _cancellationSource.Token);
 
 				downloadPosition += bytesRead;
