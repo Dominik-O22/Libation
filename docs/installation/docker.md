@@ -204,6 +204,10 @@ yourself in `Settings.json`; Libation only fills in the ones you leave out. Lowe
 `MinimumLevel` is not an option (`Information` is the lowest that still records what a bug report
 needs), but a smaller `retainedFileCountLimit` bounds total disk use.
 
+## Folder icons
+
+The official `rmcrackan/libation` image publishes only `LibationCli` and does not include the Linux OS integration assembly (`LinuxConfigApp.dll`), so **Set cover art as the folder's icon** cannot write `desktop.ini`/`Icon.ico` inside the container. If a `Settings.json` copied from a desktop install has the setting enabled, the CLI leaves book folders unchanged and logs a `PlatformNotSupportedException`-based folder icon error for each book. Turn the setting off, or use a desktop install (or the [GUI Docker example](/docs/advanced/docker-gui)). For the Linux/SMB behavior and its server-side requirements, see [Install on Linux - Folder icons in Windows Explorer](/docs/installation/linux#folder-icons-in-windows-explorer-smb-shares).
+
 ## Sharing paths with a desktop install
 
 The default container layout uses `/config` and `/data` because most headless Docker installs run on servers or NAS boxes. If you share the same `Settings.json` and library database with a desktop install, you can bind-mount matching host paths instead and point the container at them with `LIBATION_CONFIG_DIR`, `LIBATION_BOOKS_DIR`, and (if separate) `LIBATION_DB_DIR`:

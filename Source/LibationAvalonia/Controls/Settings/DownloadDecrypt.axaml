@@ -230,6 +230,7 @@
 			<CheckBox
 				Margin="5"
 				VerticalAlignment="Top"
+				ToolTip.Tip="{Binding UseCoverAsFolderIconTip}"
 				IsChecked="{Binding UseCoverAsFolderIcon, Mode=TwoWay}">
 
 				<TextBlock
