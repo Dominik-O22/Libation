@@ -52,6 +52,7 @@ public class ConversionSettingsTransferTests
 		config.RetainAaxFile = true;
 		config.SplitFilesByChapter = true;
 		config.MinimumFileDuration = 17;
+		config.MaximumFileDuration = 95;
 		config.MergeOpeningAndEndCredits = true;
 		config.StripUnabridged = true;
 		config.UseBookDescriptionAsComment = true;
@@ -112,6 +113,7 @@ public class ConversionSettingsTransferTests
 		Assert.AreEqual(expected.RetainAaxFile, actual.RetainAaxFile);
 		Assert.AreEqual(expected.SplitFilesByChapter, actual.SplitFilesByChapter);
 		Assert.AreEqual(expected.MinimumFileDuration, actual.MinimumFileDuration);
+		Assert.AreEqual(expected.MaximumFileDuration, actual.MaximumFileDuration);
 		Assert.AreEqual(expected.MergeOpeningAndEndCredits, actual.MergeOpeningAndEndCredits);
 		Assert.AreEqual(expected.StripUnabridged, actual.StripUnabridged);
 		Assert.AreEqual(expected.UseBookDescriptionAsComment, actual.UseBookDescriptionAsComment);
@@ -295,6 +297,7 @@ public class ConversionSettingsTransferTests
 
 		Assert.IsNotNull(settings[nameof(Configuration.UseWidevine)]);
 		Assert.IsNotNull(settings[nameof(Configuration.Request_xHE_AAC)]);
+		Assert.IsNotNull(settings[nameof(Configuration.MaximumFileDuration)]);
 	}
 
 	[TestMethod]
@@ -458,6 +461,8 @@ public class ConversionSettingsTransferTests
 	[DataRow("LameVBRQuality", 10)]
 	[DataRow("MinimumFileDuration", -1)]
 	[DataRow("MinimumFileDuration", 121)]
+	[DataRow("MaximumFileDuration", -1)]
+	[DataRow("MaximumFileDuration", 7201)]
 	public void Import_RejectsOutOfRangeNumbers(string settingName, int value)
 		=> AssertImportRejected($"Setting '{settingName}' must be between", root => ((JObject)root["settings"]!)[settingName] = value);
 
@@ -721,5 +726,31 @@ public class ConversionSettingsTransferTests
 		var root = ExportJObject(config);
 
 		Assert.AreEqual(120, (int?)((JObject)root["settings"]!)["MinimumFileDuration"]);
+	}
+
+	[TestMethod]
+	public void Export_ClampsMaximumFileDurationToUiRange()
+	{
+		var config = Configuration.CreateMockInstance();
+		config.MaximumFileDuration = 100_000;
+
+		var root = ExportJObject(config);
+
+		Assert.AreEqual(7200, (int?)((JObject)root["settings"]!)["MaximumFileDuration"]);
+	}
+
+	[TestMethod]
+	public void Import_MaximumFileDurationKeptWhenAbsent()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		((JObject)root["settings"]!).Remove(nameof(Configuration.MaximumFileDuration));
+
+		var target = Configuration.CreateMockInstance();
+		target.MaximumFileDuration = 45;
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.AreEqual(45, target.MaximumFileDuration);
+		Assert.IsTrue(result.Notes.Any(n => n.Contains(nameof(Configuration.MaximumFileDuration), StringComparison.Ordinal)));
 	}
 }

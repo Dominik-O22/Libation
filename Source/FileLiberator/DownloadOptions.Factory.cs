@@ -331,7 +331,11 @@ public partial class DownloadOptions
 			stripBranding(chapters, chapterInfo.BrandIntroDurationMs, chapterInfo.BrandOutroDurationMs);
 
 		if (config.SplitFilesByChapter)
-			combineShortChapters(chapters, config.MinimumFileDuration * 1000);
+		{
+			combineShortChapters(chapters, config.MinimumFileDuration * 1000L);
+			if (config.MaximumFileDuration > 0)
+				splitLongChapters(chapters, config.MaximumFileDuration * 1000L);
+		}
 
 		var dlOptions = new DownloadOptions(config, libraryBook, licInfo)
 		{
@@ -524,6 +528,42 @@ public partial class DownloadOptions
 				chapters[i].LengthMs += chapters[i + 1].LengthMs;
 				chapters.RemoveAt(i + 1);
 			}
+		}
+	}
+
+	public static void splitLongChapters(List<Chapter> chapters, long maxChapterLengthMs)
+	{
+		if (maxChapterLengthMs <= 0)
+			return;
+
+		for (int i = 0; i < chapters.Count; i++)
+		{
+			if (chapters[i].LengthMs <= maxChapterLengthMs)
+				continue;
+
+			var original = chapters[i];
+			int totalParts = (int)((original.LengthMs - 1) / maxChapterLengthMs + 1);
+			var parts = new List<Chapter>(totalParts);
+			long offset = original.StartOffsetMs;
+			long remaining = original.LengthMs;
+
+			for (int part = 1; part <= totalParts; part++)
+			{
+				long partLength = Math.Min(remaining, maxChapterLengthMs);
+				parts.Add(new Chapter
+				{
+					Title = $"{original.Title} (Part {part} of {totalParts})",
+					StartOffsetMs = offset,
+					StartOffsetSec = offset / 1000,
+					LengthMs = partLength,
+				});
+				offset += partLength;
+				remaining -= partLength;
+			}
+
+			chapters.RemoveAt(i);
+			chapters.InsertRange(i, parts);
+			i += parts.Count - 1;
 		}
 	}
 
