@@ -1,7 +1,10 @@
 ﻿using AppScaffolding;
 using LibationFileManager;
+using LibationUiBase;
 using NuGet.Versioning;
+using SkiaSharp;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -24,9 +27,20 @@ internal class LinuxInterop : IInteropFunctions
 	public LinuxInterop() { }
 	public LinuxInterop(params object[] values) { }
 
-	public void SetFolderIcon(string image, string directory) => throw new PlatformNotSupportedException();
-	public void SetFolderIcon(byte[] imageJpegBytes, string directory) => throw new PlatformNotSupportedException();
-	public void DeleteFolderIcon(string directory) => throw new PlatformNotSupportedException();
+	public void SetFolderIcon(string image, string directory)
+	{
+		using var bmp = SKBitmap.Decode(image);
+		new DirectoryInfo(directory).SetIcon(bmp.ToIcon(), "Music");
+	}
+
+	public void SetFolderIcon(byte[] imageJpegBytes, string directory)
+	{
+		using var bmp = SKBitmap.Decode(imageJpegBytes);
+		new DirectoryInfo(directory).SetIcon(bmp.ToIcon(), "Music");
+	}
+
+	public void DeleteFolderIcon(string directory)
+		=> new DirectoryInfo(directory).DeleteIcon();
 
 	public string ReleaseIdString => LibationScaffolding.ReleaseIdentifier.ToString() + LinuxPackageFormatSuffix();
 

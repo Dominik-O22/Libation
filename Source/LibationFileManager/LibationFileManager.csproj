@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AppScaffolding" Key="$(LibationOrgStrongNamePublicKey)" />
+    <InternalsVisibleTo Include="LibationUiBase" Key="$(LibationOrgStrongNamePublicKey)" />
     <InternalsVisibleTo Include="LibationUiBase.Tests" Key="$(LibationOrgStrongNamePublicKey)" />
     <InternalsVisibleTo Include="LibationFileManager.Tests" Key="$(LibationOrgStrongNamePublicKey)" />
   </ItemGroup>

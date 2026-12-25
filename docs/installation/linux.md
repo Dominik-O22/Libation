@@ -42,6 +42,19 @@ If you install Libation from [Snapcraft](https://snapcraft.io/) (or another Snap
 
 For removable drives and Snap interfaces, your distro's Snap docs apply. Libation also documents common Linux problems in [Troubleshooting](/docs/advanced/troubleshoot).
 
+## Folder icons in Windows Explorer (SMB shares)
+
+On Linux, **Settings -> Download / Decrypt -> Set cover art as the folder's icon (Windows/SMB)** writes the same `Icon.ico` and `desktop.ini` files that Windows uses, so a library shared to Windows shows cover icons in Explorer. This is a Windows Explorer feature: GNOME Files, Dolphin and other Linux file managers do not read `desktop.ini`.
+
+Libation also stores the hidden/system attributes Samba reports to Windows clients in Samba's `user.DOSATTRIB` extended attribute. That part only applies when:
+
+- **Libation runs on the machine that hosts the Samba share**, and the library is on a local filesystem that supports user extended attributes (ext4, xfs and btrfs usually do; some network or FUSE mounts do not). If Libation writes the library through a mounted SMB share (a Samba client, not the server), the server rejects `setxattr` with access denied. `Icon.ico` and `desktop.ini` are still written, but they remain visible and the book folder does not get the system attribute, so Windows Explorer may not use them. These failures are logged at Debug level only.
+- Samba serves the share with DOS attribute storage enabled (the default, `store dos attributes = yes`).
+
+Existing `user.DOSATTRIB` values are merged, not replaced: attributes already stored on the folder (for example Hidden) and Samba's creation time are preserved. `Icon.ico` and `desktop.ini` are marked hidden + archive, not read-only, so SMB clients can still delete the book folder. On Linux Libation leaves the user's own `.hidden` file (used by GNOME Files) alone.
+
+The official Docker image (`rmcrackan/libation`) is headless and publishes only `LibationCli`; it does not include `LinuxConfigApp.dll` with the Linux OS integration. The folder icon setting cannot work there: any `Settings.json` copied from a desktop install with it enabled is ignored for folder icons (Libation internally gets a `PlatformNotSupportedException` and leaves the folders unchanged). Leave it off for Docker, or use a desktop install (`.deb`, `.rpm`, Flatpak or the [GUI Docker example](/docs/advanced/docker-gui)).
+
 ## Runtime dependencies (Audible sign-in)
 
 The Chardonnay desktop build can log into Audible inside the app when the setting to use Libation's built-in web browser for sign-in is enabled (Import / library settings). On Linux that embedded flow uses WebKit2GTK; the native library is usually exposed as `libwebkit2gtk` (exact package names vary by distro). It is required for in-app OAuth when adding an account or signing in again through that path.
