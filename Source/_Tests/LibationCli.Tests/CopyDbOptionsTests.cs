@@ -85,4 +85,17 @@ public class CopyDbOptionsTests
 		CollectionAssert.AreEquivalent(new[] { (7, 11, 0), (8, 11, 1) }, links);
 	}
 
+	[TestMethod]
+	public async Task copydb_writes_the_category_category_ladder_links_with_their_position()
+	{
+		using var destination = LibationContextFactory.CreateSqlite("Data Source=:memory:;Foreign Keys=False");
+		await destination.Database.OpenConnectionAsync();
+		await destination.Database.EnsureCreatedAsync();
+
+		await CopyDbOptions.InsertCategoryCategoryLaddersAsync(destination, [(7, 11, 1), (8, 11, 0), (8, 12, 3)]);
+
+		var links = await CopyDbOptions.ReadCategoryCategoryLaddersAsync(destination);
+		CollectionAssert.AreEquivalent(new[] { (7, 11, 1), (8, 11, 0), (8, 12, 3) }, links);
+	}
+
 }

@@ -139,26 +139,7 @@ public class CopyDbOptions : OptionsBase
 			// Save all changes before inserting rows that reference the categories they point at
 			await destination.SaveChangesAsync();
 
-			// Batch CategoryCategoryLadder inserts inside a transaction: 240k+ individual
-			// autocommitted INSERTs take over an hour due to per-statement round trips and fsyncs.
-			const int batchSize = 1000;
-			await using (var tx = await destination.Database.BeginTransactionAsync())
-			{
-				for (var offset = 0; offset < categoryCategoryLadders.Count; offset += batchSize)
-				{
-					var end = Math.Min(offset + batchSize, categoryCategoryLadders.Count);
-					var values = string.Join(", ",
-						categoryCategoryLadders
-							.Skip(offset)
-							.Take(end - offset)
-							.Select(link => $"({link.CategoryId}, {link.CategoryLadderId}, {link.Position})"));
-#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId, Position)
-					await destination.Database.ExecuteSqlRawAsync(
-						$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\", \"Position\") VALUES {values}");
-#pragma warning restore EF1002
-				}
-				await tx.CommitAsync();
-			}
+			await InsertCategoryCategoryLaddersAsync(destination, categoryCategoryLadders);
 
 			await ResetIdentitySequencesAsync(destination);
 
@@ -187,6 +168,30 @@ public class CopyDbOptions : OptionsBase
 			.ToListAsync())
 			.Select(link => (link.CategoryId, link.CategoryLadderId, link.Position))
 			.ToList();
+
+	/// <summary>
+	/// Inserts the Category &lt;-&gt; CategoryLadder links, Position included, in batches inside one transaction:
+	/// 240k+ individual autocommitted INSERTs take over an hour due to per-statement round trips and fsyncs.
+	/// </summary>
+	internal static async Task InsertCategoryCategoryLaddersAsync(LibationContext destination, IReadOnlyList<(int CategoryId, int CategoryLadderId, int Position)> links)
+	{
+		const int batchSize = 1000;
+		await using var transaction = await destination.Database.BeginTransactionAsync();
+		for (var offset = 0; offset < links.Count; offset += batchSize)
+		{
+			var end = Math.Min(offset + batchSize, links.Count);
+			var values = string.Join(", ",
+				links
+					.Skip(offset)
+					.Take(end - offset)
+					.Select(link => $"({link.CategoryId}, {link.CategoryLadderId}, {link.Position})"));
+#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId, Position)
+			await destination.Database.ExecuteSqlRawAsync(
+				$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\", \"Position\") VALUES {values}");
+#pragma warning restore EF1002
+		}
+		await transaction.CommitAsync();
+	}
 
 	/// <summary>Key properties are internal to DataLayer, so read them through the model.</summary>
 	private static HashSet<int> KeyValues<T>(LibationContext source, IEnumerable<T> rows, string key) where T : class
