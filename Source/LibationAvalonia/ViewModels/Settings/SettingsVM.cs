@@ -31,6 +31,18 @@ public class SettingsVM
 	public AudioSettingsVM AudioSettings { get; private set; }
 	public AudiobookshelfSettingsVM AudiobookshelfSettings { get; private set; }
 
+	/// <summary>
+	/// Refresh the page view models after conversion settings were imported directly into
+	/// <paramref name="config"/>, so saving this dialog does not overwrite the imported values
+	/// with stale page state and unrelated unsaved edits are kept.
+	/// </summary>
+	public void ReloadConversionSettings(Configuration config)
+	{
+		ImportantSettings.ReloadConversionSettings(config);
+		DownloadDecryptSettings.ReloadConversionSettings(config);
+		AudioSettings.ReloadConversionSettings(config);
+	}
+
 	public void SaveSettings(Configuration config)
 	{
 		ImportantSettings.SaveSettings(config);

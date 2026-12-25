@@ -22,6 +22,14 @@ public partial class SettingsDialog : DialogWindow
 		DataContext = settingsDisp = new(config);
 	}
 
+	/// <summary>
+	/// Conversion settings were imported directly into <see cref="Configuration"/> from the
+	/// Important settings tab. Refresh the conversion-related page view models so saving this
+	/// dialog does not overwrite the imported values with stale page state.
+	/// </summary>
+	public void ReloadConversionSettings()
+		=> settingsDisp.ReloadConversionSettings(config);
+
 	private async Task<bool> ValidateBooksLocationAsync()
 	{
 		if (string.IsNullOrWhiteSpace(settingsDisp.ImportantSettings.BooksDirectory))
