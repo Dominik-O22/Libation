@@ -30,7 +30,11 @@ public class QueueUploadToAudiobookshelfTests
 		SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 
 		tempDir = Path.Combine(Path.GetTempPath(), "LibationQueueUploadTests", Path.GetRandomFileName());
+		Directory.CreateDirectory(tempDir);
 
+		// The uploader reads account settings from Libation's files directory. Point that at our temp
+		// directory: the default location may not exist on a fresh CI profile (Windows).
+		Environment.SetEnvironmentVariable(LibationFiles.LIBATION_FILES_DIR, tempDir);
 		var config = Configuration.CreateMockInstance();
 		config.Books = Path.Combine(tempDir, "Books");
 		config.InProgress = Path.Combine(tempDir, "InProgress");
@@ -49,6 +53,7 @@ public class QueueUploadToAudiobookshelfTests
 	{
 		MessageBoxBase.ShowAsyncImpl = null!;
 		Configuration.RestoreSingletonInstance();
+		Environment.SetEnvironmentVariable(LibationFiles.LIBATION_FILES_DIR, null);
 
 		// QueueUploadToAudiobookshelfAsync checks DecryptInProgressDirectory, which holds its .owner.lock open.
 		AudibleFileStorage.ReleaseDecryptScratchDirectories();
