@@ -85,7 +85,7 @@ public static class LibraryBookQueries
 
 			var contributors = context.Contributors.AsNoTracking().ToDictionary(c => c.ContributorId);
 			var series = context.Series.AsNoTracking().ToDictionary(s => s.SeriesId);
-			var ladders = context.CategoryLadders.AsNoTrackingWithIdentityResolution().Include(cl => cl._categories).ToDictionary(cl => cl.CategoryLadderId);
+			var ladders = context.GetCategoryLadders().AsNoTrackingWithIdentityResolution().ToDictionary(cl => cl.CategoryLadderId);
 
 			var books = new Dictionary<int, Book>(libraryBooks.Count);
 			foreach (var book in libraryBooks.Select(lb => lb.Book).Where(b => b is not null))
