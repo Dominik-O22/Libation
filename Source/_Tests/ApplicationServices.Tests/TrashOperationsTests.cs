@@ -140,4 +140,24 @@ public class TrashOperationsTests
 		Assert.AreEqual(0, await selection.RestoreBooksAsync());
 		AssertUnselectedUnchanged();
 	}
+
+	/// <summary>Only the moved books are written to the index, so the others have to keep their entries.</summary>
+	[TestMethod]
+	public async Task Search_finds_a_book_again_after_it_is_restored()
+	{
+		SearchEngineCommands.FullReIndex();
+		LibraryBook[] selection = [Read()];
+
+		await selection.RemoveBooksAsync();
+		CollectionAssert.AreEqual(new[] { "B0UNSELECTED" }, Find("-tags:hidden"));
+
+		await selection.RestoreBooksAsync();
+		CollectionAssert.AreEqual(new[] { "B0TRASHTEST", "B0UNSELECTED" }, Find("-tags:hidden"));
+		CollectionAssert.AreEqual(new[] { "B0TRASHTEST" }, Find("trash"));
+
+		await selection.PermanentlyDeleteBooksAsync();
+		CollectionAssert.AreEqual(new[] { "B0UNSELECTED" }, Find("-tags:hidden"));
+
+		static string[] Find(string query) => [.. SearchEngineCommands.Search(query).Docs.Select(d => d.ProductId).Order()];
+	}
 }

@@ -315,7 +315,8 @@ public class SearchEngine
 	/// more than indexing a book does.
 	/// </summary>
 	/// <param name="books">As they are in the database. Any other copy can hold changes which were not saved.</param>
-	public void UpdateBooks(IEnumerable<LibraryBook> books)
+	/// <param name="removedProductIds">Books whose entries are deleted.</param>
+	public void UpdateBooks(IEnumerable<LibraryBook> books, IEnumerable<string>? removedProductIds = null)
 	{
 		using var index = getIndex();
 
@@ -325,6 +326,9 @@ public class SearchEngine
 
 		using var analyzer = new StandardAnalyzer(Version);
 		using var ixWriter = waitOutLockConflicts(() => new IndexWriter(index, analyzer, create: false, IndexWriter.MaxFieldLength.UNLIMITED));
+
+		foreach (var productId in removedProductIds ?? [])
+			ixWriter.DeleteDocuments(new Term(_ID_, productId));
 
 		foreach (var book in books)
 		{

@@ -235,6 +235,9 @@ public class ProductsDisplayViewModel : ViewModelBase
 		#endregion
 
 		await Filter(FilterString);
+
+		// The collection stops the whole app for a few frames, so show the changes first.
+		await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
 		GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
 
 		//Resubscribe after all changes to the list have been made

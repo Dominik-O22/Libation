@@ -117,9 +117,13 @@ public static class SearchEngineCommands
 	#region Update
 	private static bool isUpdating;
 
-	/// <summary>Updates the index after books were added to or removed from the library.</summary>
+	/// <summary>Rebuilds the index after a scan, which can change any book.</summary>
 	public static void OnLibrarySizeChanged(List<LibraryBook> libraryBooks)
 		=> tryUpdate(() => FullReIndex(libraryBooks));
+
+	/// <summary>Updates the index after these books, and no others, were added to or removed from the library.</summary>
+	public static void OnBooksMoved(IEnumerable<LibraryBook> books)
+		=> tryUpdate(() => UpdateBooks(books));
 
 	/// <summary>Updates the index after book details, tags or statuses were committed.</summary>
 	public static void OnBookUserDefinedItemCommitted(IEnumerable<LibraryBook> books)
@@ -145,8 +149,13 @@ public static class SearchEngineCommands
 		}
 	}
 
+	/// <summary>Makes the entries of these books match the database. A book that is no longer in the library loses its entry.</summary>
 	public static void UpdateBooks(IEnumerable<LibraryBook> books)
-		=> performSafeCommand(e => e.UpdateBooks(DbContexts.GetSavedBooks(books).WithoutParents()));
+		=> performSafeCommand(e =>
+		{
+			var saved = DbContexts.GetSavedBooks(books).WithoutParents().ToList();
+			e.UpdateBooks(saved, books.Select(lb => lb.Book.AudibleProductId).Except(saved.Select(lb => lb.Book.AudibleProductId)));
+		});
 
 	public static void FullReIndex() => performSafeCommand(e => fullReIndex(e));
 	public static void FullReIndex(List<LibraryBook> libraryBooks)
