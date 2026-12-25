@@ -387,10 +387,6 @@ public class AudioFileStorage : AudibleFileStorage
 			{
 				Serilog.Log.Error(ex, "Error checking for asin in {file}", path);
 			}
-			finally
-			{
-				GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
-			}
 
 			if (audioFile is not null)
 				yield return audioFile;
