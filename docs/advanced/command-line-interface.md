@@ -172,11 +172,19 @@ The table shows the ASIN, title, failure kind, the reason Audible gave, when the
 
 `--bare` (`-b`) prints tab-separated values with no table or header, one failed title per line, in this order: ASIN, title, failure (`LicenseDenied`, `AssetUnavailable`, or `ServiceInterruption`), reason, last failed, retry after, account. Dates are ISO 8601 local time with offset (for example `2026-12-25T09:30:00+08:00`). Tabs and line breaks inside a title or reason are printed as spaces so each record stays on one line.
 
-For example, to retry every failed title on another Libation install (one whose library already contains those books):
+For example, to retry every failed title on another Libation install (one whose library already contains those books), save the ASINs to a file:
 
 ```bash
-libationcli list-failures --bare | cut -f1 | xargs libationcli liberate
+libationcli list-failures --bare | cut -f1 > asins.txt
 ```
+
+Then copy the file to the other install and run:
+
+```bash
+xargs -r libationcli liberate < asins.txt
+```
+
+Keep the `-r`. Without it, an empty list still runs `libationcli liberate` once with no ASIN, which downloads every title that is not downloaded yet.
 
 Inside Docker, run it against the running container's configuration:
 
