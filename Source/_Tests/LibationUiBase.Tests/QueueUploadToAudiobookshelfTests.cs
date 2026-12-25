@@ -331,7 +331,8 @@ public class QueueUploadToAudiobookshelfTests
 		Assert.IsTrue(await queue.QueueUploadToAudiobookshelfAsync([first, second]));
 		await WaitForQueueAsync(queue);
 		Assert.AreEqual(2, queue.Queue.Completed.Count);
-		Assert.IsTrue(queue.Queue.Completed.All(row => row.Result is ProcessBookResult.Success));
+		Assert.IsTrue(queue.Queue.Completed.All(row => row.Result is ProcessBookResult.Success),
+			$"Rows: {string.Join("; ", queue.Queue.Completed.Select(row => $"{row.LibraryBook.Book.AudibleProductId}={row.Result} ({row.StatusText})"))}. Server errors: {string.Join("; ", server.Errors)}");
 
 		var converted = new List<string>();
 		queue.ProcessBookHandler = row =>
@@ -372,6 +373,7 @@ public class QueueUploadToAudiobookshelfTests
 
 		public string Url { get; }
 		public TaskCompletionSource UploadStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public List<string> Errors { get; } = [];
 
 		private FakeAudiobookshelfServer(HttpListener listener, string url, UploadServerBehavior behavior)
 		{
@@ -444,7 +446,11 @@ public class QueueUploadToAudiobookshelfTests
 				else
 					await WriteAsync(context.Response, 200, "{\"success\":true}");
 			}
-			catch (Exception) { /* the client cancelled or the test finished */ }
+			catch (Exception ex)
+			{
+				lock (Errors)
+					Errors.Add(ex.Message);
+			}
 		}
 
 		private static async Task WriteAsync(HttpListenerResponse response, int status, string body)
