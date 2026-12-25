@@ -167,7 +167,7 @@ public class ListFailuresOptionsTests
 	[TestMethod]
 	public async Task A_failure_whose_title_is_gone_from_the_library_is_still_listed_by_asin()
 	{
-		// The record outlives a title removed from the library, and its ASIN is what a retry needs anyway.
+		// Records of titles deleted by older versions are still there, and the ASIN is what a retry needs anyway.
 		var missing = MockLibraryBook.CreateBook(title: "Gone From Library", account: Account, bookStatus: LiberatedStatus.NotLiberated);
 		DownloadAttemptFailureStore.Record(missing, DownloadFailureKind.ServiceInterruption, "Audible returned an error", DateTimeOffset.Now.AddDays(-3));
 
@@ -179,6 +179,30 @@ public class ListFailuresOptionsTests
 		Assert.AreEqual(string.Empty, fields[1]);
 		Assert.AreEqual("ServiceInterruption", fields[2]);
 		Assert.AreEqual("Audible returned an error", fields[3]);
+	}
+
+	[TestMethod]
+	public async Task A_trashed_title_is_left_out_until_it_is_restored_and_forgotten_when_deleted_for_good()
+	{
+		Fail("B0STAYS001", "Stays", DownloadFailureKind.LicenseDenied, "refused");
+		LibraryBook[] trashed = [Fail("B0TRASHED1", "Trashed", DownloadFailureKind.LicenseDenied, "refused")];
+
+		async Task<string[]> ListedAsinsAsync()
+		{
+			capturedOut.GetStringBuilder().Clear();
+			await new TestableListFailuresOptions { Bare = true }.RunAsync();
+			return Output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('\t')[0]).Order().ToArray();
+		}
+
+		await trashed.RemoveBooksAsync();
+		CollectionAssert.AreEqual(new[] { "B0STAYS001" }, await ListedAsinsAsync());
+
+		await trashed.RestoreBooksAsync();
+		CollectionAssert.AreEqual(new[] { "B0STAYS001", "B0TRASHED1" }, await ListedAsinsAsync());
+
+		await trashed.RemoveBooksAsync();
+		await trashed.PermanentlyDeleteBooksAsync();
+		Assert.AreEqual("B0STAYS001", DownloadAttemptFailureStore.GetAll().Single().AudibleProductId);
 	}
 
 	[TestMethod]

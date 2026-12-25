@@ -22,7 +22,14 @@ internal class ListFailuresOptions : OptionsBase
 		IReadOnlyList<DeferredDownload> failures;
 		try
 		{
-			failures = DownloadAttemptFailureStore.GetAll();
+			// Titles in the Trash Bin are not downloaded, and liberate can't find them.
+			var trashed = DbContexts.GetDeletedLibraryBooks()
+				.Where(lb => lb.IsDeleted)
+				.Select(lb => (lb.Account, lb.Book.AudibleProductId))
+				.ToHashSet();
+			failures = DownloadAttemptFailureStore.GetAll()
+				.Where(f => !trashed.Contains((f.Account, f.AudibleProductId)))
+				.ToList();
 		}
 		catch (Exception ex)
 		{

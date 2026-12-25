@@ -192,7 +192,7 @@ Inside Docker, run it against the running container's configuration:
 docker exec libation LibationCli list-failures --bare
 ```
 
-Only failures where Audible refused the download (a license denial, no audio for the title yet, or a service interruption) are recorded. A failure unrelated to Audible - a dropped connection, a decrypt error, a full disk - is not recorded and is retried on the next run. A recorded failure is kept until a download succeeds or you reset the title's status (mark it **Download Pending** or run `libationcli liberate <ASIN>`), so a title whose wait has already ended is still listed; compare **Retry after** with the current time to see which ones are due now. When nothing is recorded, the table prints `No failed downloads.` and `--bare` prints nothing. See [Retrying titles Audible refuses](/docs/features/retrying-refused-downloads) for how the waits work.
+Only failures where Audible refused the download (a license denial, no audio for the title yet, or a service interruption) are recorded. A failure unrelated to Audible - a dropped connection, a decrypt error, a full disk - is not recorded and is retried on the next run. A recorded failure is kept until a download succeeds or you reset the title's status (mark it **Download Pending** or run `libationcli liberate <ASIN>`) or permanently delete the title, so a title whose wait has already ended is still listed; compare **Retry after** with the current time to see which ones are due now. Titles in the Trash Bin are left out. When nothing is recorded, the table prints `No failed downloads.` and `--bare` prints nothing. See [Retrying titles Audible refuses](/docs/features/retrying-refused-downloads) for how the waits work.
 
 ## Scan All Libraries
 

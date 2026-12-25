@@ -702,6 +702,14 @@ public static class LibraryCommands
 					var trackedBooks = ctx.GetTrackedLibraryBooks(libraryBooks.OfType<LibraryBook>());
 					ctx.LibraryBooks.RemoveRange(trackedBooks);
 					ctx.Books.RemoveRange(trackedBooks.Select(lb => lb.Book));
+
+					// Nothing can clear a recorded download failure once its book is gone.
+					var deleted = trackedBooks.Select(lb => (lb.Account, lb.Book.AudibleProductId)).ToHashSet();
+					var productIds = deleted.Select(d => d.AudibleProductId).ToArray();
+					ctx.DownloadAttemptFailures.RemoveRange(ctx.DownloadAttemptFailures
+						.Where(f => productIds.Contains(f.AudibleProductId))
+						.AsEnumerable()
+						.Where(f => deleted.Contains((f.Account, f.AudibleProductId))));
 				});
 
 			logTrashChange("Permanently deleted", qtyChanges);
