@@ -55,6 +55,8 @@ mkdir -p "$TAR_DIR"
 TARBALL="Libation.${FILE_VERSION}-linux-chardonnay-${ARCH}.tar.gz"
 
 echo "Creating $TARBALL"
+# Without this, a failed tar goes unnoticed because only the exit code of gzip counts.
+set -o pipefail
 # Deterministic archive: same contents produce the same file, so the Flatpak manifest's
 # sha256 stays valid when the release is rebuilt from the same commit.
 tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
