@@ -231,6 +231,7 @@ public partial class MainWindow : ReactiveWindow<MainVM>
 	public void ProductsDisplay_LiberateClicked(object _, IList<LibraryBook> libraryBook, Configuration config) => ViewModel?.LiberateClicked(libraryBook, config);
 	public void ProductsDisplay_LiberateSeriesClicked(object _, SeriesEntry series) => ViewModel?.LiberateSeriesClicked(series);
 	public void ProductsDisplay_ConvertToMp3Clicked(object _, LibraryBook[] libraryBook) => ViewModel?.ConvertToMp3Clicked(libraryBook);
+	public void ProductsDisplay_UploadToAudiobookshelfClicked(object _, LibraryBook[] libraryBooks) => ViewModel?.UploadToAudiobookshelfClicked(libraryBooks);
 
 	BookDetailsDialog? bookDetailsForm;
 	public void ProductsDisplay_TagsButtonClicked(object _, LibraryBookEntry entry)

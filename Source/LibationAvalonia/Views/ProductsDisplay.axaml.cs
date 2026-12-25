@@ -29,6 +29,7 @@ public partial class ProductsDisplay : UserControl
 	public event LiberateClickedHandler? LiberateClicked;
 	public event EventHandler<SeriesEntry>? LiberateSeriesClicked;
 	public event EventHandler<LibraryBook[]>? ConvertToMp3Clicked;
+	public event EventHandler<LibraryBook[]>? UploadToAudiobookshelfClicked;
 	public event EventHandler<LibraryBookEntry>? TagsButtonClicked;
 
 
@@ -432,6 +433,19 @@ public partial class ProductsDisplay : UserControl
 				Header = ctx.ConvertToMp3Text,
 				IsEnabled = ctx.ConvertToMp3Enabled,
 				Command = ReactiveCommand.Create(() => ConvertToMp3Clicked?.Invoke(this, ctx.LibraryBookEntries.Select(e => e.LibraryBook).ToArray()))
+			});
+		}
+
+		#endregion
+		#region Upload to Audiobookshelf
+
+		if (ctx.LibraryBookEntries.Length > 0)
+		{
+			args.ContextMenuItems.Add(new MenuItem
+			{
+				Header = ctx.UploadToAudiobookshelfText,
+				IsEnabled = ctx.UploadToAudiobookshelfEnabled,
+				Command = ReactiveCommand.Create(() => UploadToAudiobookshelfClicked?.Invoke(this, ctx.LibraryBookEntries.Select(e => e.LibraryBook).ToArray()))
 			});
 		}
 

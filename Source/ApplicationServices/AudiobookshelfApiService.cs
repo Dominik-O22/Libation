@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ApplicationServices;
@@ -308,7 +309,7 @@ public static class AudiobookshelfApiService
 	/// Audiobookshelf fills an item's ASIN from the audio file's tags or from an <c>[ASIN]</c> in the folder
 	/// name. An ASIN that appears only in a file name is not in the item's metadata and is not matched as one.
 	/// </summary>
-	public static async Task<bool> BookExistsAsync(string serverUrl, string apiToken, string libraryId, string title, string? author = null, string? asin = null)
+	public static async Task<bool> BookExistsAsync(string serverUrl, string apiToken, string libraryId, string title, string? author = null, string? asin = null, CancellationToken cancellationToken = default)
 	{
 		apiToken = AudiobookshelfTokenStorage.DecryptToken(apiToken) ?? "";
 		using var client = CreateClient(serverUrl);
@@ -325,7 +326,7 @@ public static class AudiobookshelfApiService
 		// Runs one search and reports whether any item it has not looked at before is this book.
 		async Task<bool> SearchFindsBookAsync(string query, int limit)
 		{
-			foreach (var candidate in await SearchLibraryAsync(client, libraryId, query, limit))
+			foreach (var candidate in await SearchLibraryAsync(client, libraryId, query, limit, cancellationToken))
 			{
 				if (!seen.Add(candidate.Id))
 					continue;
@@ -371,17 +372,17 @@ public static class AudiobookshelfApiService
 
 	private record SearchCandidate(string Id, string Title, string FullTitle, List<string> Authors, string? Asin);
 
-	private static async Task<List<SearchCandidate>> SearchLibraryAsync(HttpClient client, string libraryId, string query, int limit)
+	private static async Task<List<SearchCandidate>> SearchLibraryAsync(HttpClient client, string libraryId, string query, int limit, CancellationToken cancellationToken = default)
 	{
 		var url = $"api/libraries/{Uri.EscapeDataString(libraryId)}/search?q={Uri.EscapeDataString(query)}&limit={limit}";
-		var response = await client.GetAsync(url);
+		var response = await client.GetAsync(url, cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			var errorBody = await response.Content.ReadAsStringAsync();
+			var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
 			throw new HttpRequestException($"Audiobookshelf search returned {(int)response.StatusCode} for query '{query}'. Body: {errorBody}");
 		}
 
-		var json = await response.Content.ReadAsStringAsync();
+		var json = await response.Content.ReadAsStringAsync(cancellationToken);
 		var obj = JObject.Parse(json);
 		var books = obj["book"] as JArray ?? new JArray();
 
@@ -601,24 +602,31 @@ public static class AudiobookshelfApiService
 		string? series,
 		IEnumerable<string> filePaths,
 		string? asin = null,
-		IProgress<(long bytesSent, long totalBytes)>? progress = null)
+		IProgress<(long bytesSent, long totalBytes)>? progress = null,
+		CancellationToken cancellationToken = default)
 	{
 		apiToken = AudiobookshelfTokenStorage.DecryptToken(apiToken) ?? "";
 
 		// Pre-check for existing item
 		try
 		{
-			if (await BookExistsAsync(serverUrl, apiToken, libraryId, title, author, asin))
+			if (await BookExistsAsync(serverUrl, apiToken, libraryId, title, author, asin, cancellationToken))
 			{
 				Serilog.Log.Logger.Information("Skipping Audiobookshelf upload: book '{Title}' already exists in library {LibraryId}", title, libraryId);
 				return UploadResult.AlreadyExists;
 			}
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
 		}
 		catch (Exception ex)
 		{
 			Serilog.Log.Logger.Warning(ex, "Pre-check for existing book on Audiobookshelf failed; will still attempt upload");
 			// Continue to upload attempt below
 		}
+
+		cancellationToken.ThrowIfCancellationRequested();
 
 		using var client = CreateClient(serverUrl);
 		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiToken);
@@ -663,7 +671,7 @@ public static class AudiobookshelfApiService
 			return UploadResult.Failed;
 		}
 
-		var response = await client.PostAsync("api/upload", form);
+		var response = await client.PostAsync("api/upload", form, cancellationToken);
 
 		if (response.IsSuccessStatusCode)
 		{
@@ -671,7 +679,7 @@ public static class AudiobookshelfApiService
 			return UploadResult.Success;
 		}
 
-		var responseBody = await response.Content.ReadAsStringAsync();
+		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		Serilog.Log.Logger.Error("Audiobookshelf upload failed for '{Title}' with status {(int)response.StatusCode} ({StatusCode}). Response body: {ResponseBody}",
 			title, (int)response.StatusCode, response.StatusCode, responseBody);
 

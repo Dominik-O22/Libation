@@ -24,6 +24,7 @@ public partial class ProductsDisplay : UserControl
 	public event LiberateClickedHandler? LiberateClicked;
 	public event EventHandler<SeriesEntry>? LiberateSeriesClicked;
 	public event EventHandler<LibraryBook[]>? ConvertToMp3Clicked;
+	public event EventHandler<LibraryBook[]>? UploadToAudiobookshelfClicked;
 	public event EventHandler? InitialLoaded;
 
 	private bool hasBeenDisplayed;
@@ -267,6 +268,20 @@ public partial class ProductsDisplay : UserControl
 			};
 			convertToMp3MenuItem.Click += (_, e) => ConvertToMp3Clicked?.Invoke(this, ctx.LibraryBookEntries.Select(e => e.LibraryBook).ToArray());
 			ctxMenu.Items.Add(convertToMp3MenuItem);
+		}
+
+		#endregion
+		#region Upload to Audiobookshelf
+
+		if (ctx.LibraryBookEntries.Length > 0)
+		{
+			var uploadToAudiobookshelfMenuItem = new ToolStripMenuItem
+			{
+				Text = ctx.UploadToAudiobookshelfText,
+				Enabled = ctx.UploadToAudiobookshelfEnabled
+			};
+			uploadToAudiobookshelfMenuItem.Click += (_, e) => UploadToAudiobookshelfClicked?.Invoke(this, ctx.LibraryBookEntries.Select(e => e.LibraryBook).ToArray());
+			ctxMenu.Items.Add(uploadToAudiobookshelfMenuItem);
 		}
 
 		#endregion
