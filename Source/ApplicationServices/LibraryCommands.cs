@@ -896,8 +896,11 @@ public static class LibraryCommands
 
 	// must be here instead of in db layer due to AaxcExists
 	public static LiberatedStatus Liberated_Status(Book book)
-		=> book.AudioExists ? book.UserDefinedItem.BookStatus
-		: AudibleFileStorage.AaxcExists(book.AudibleProductId) ? LiberatedStatus.PartialDownload
+		=> Liberated_Status(book.AudibleProductId, book.UserDefinedItem.BookStatus);
+
+	private static LiberatedStatus Liberated_Status(string productId, LiberatedStatus savedStatus)
+		=> savedStatus is LiberatedStatus.Liberated or LiberatedStatus.Error ? savedStatus
+		: AudibleFileStorage.AaxcExists(productId) ? LiberatedStatus.PartialDownload
 		: LiberatedStatus.NotLiberated;
 
 	// exists here for feature predictability. It makes sense for this to be where Liberated_Status is
@@ -905,8 +908,14 @@ public static class LibraryCommands
 
 	// below are queries, not commands. maybe I should make a LibraryQueries. except there's already one of those...
 
-	public record LibraryStats(int booksFullyBackedUp, int booksDownloadedOnly, int booksNoProgress, int booksError, int booksUnavailable, int pdfsDownloaded, int pdfsNotDownloaded, int pdfsUnavailable, IEnumerable<LibraryBook> LibraryBooks)
+	public record LibraryStats(int booksFullyBackedUp, int booksDownloadedOnly, int booksNoProgress, int booksError, int booksUnavailable, int pdfsDownloaded, int pdfsNotDownloaded, int pdfsUnavailable, IEnumerable<LibraryBook>? CountedBooks)
 	{
+		/// <summary>
+		/// The books that were counted. Loads the library when the whole library was counted, which can fail and
+		/// should be kept off the UI thread.
+		/// </summary>
+		public IEnumerable<LibraryBook> GetLibraryBooks() => CountedBooks ?? DbContexts.GetLibrary_Flat_NoTracking();
+
 		public int PendingBooks => booksNoProgress + booksDownloadedOnly;
 		public bool HasPendingBooks => PendingBooks > 0;
 
@@ -944,6 +953,7 @@ public static class LibraryCommands
 		}
 	}
 
+	/// <param name="libraryBooks">The books to count, or null for the whole library as it is in the database.</param>
 	/// <param name="requestedBy">
 	/// Names the caller in the log. Both UIs count the whole library and the visible subset as the
 	/// library loads, and the two produce identical lines whenever no filter is applied, so without
@@ -951,12 +961,16 @@ public static class LibraryCommands
 	/// </param>
 	public static LibraryStats GetCounts(IEnumerable<LibraryBook>? libraryBooks = null, [CallerMemberName] string requestedBy = "")
 	{
-		libraryBooks ??= DbContexts.GetLibrary_Flat_NoTracking();
+		var states = libraryBooks is null
+			? DbContexts.GetBackupStates()
+			: libraryBooks
+				.WithoutParents()
+				.Select(lb => new LibraryBookQueries.BackupState(lb.Book.AudibleProductId, lb.AbsentFromLastScan, lb.Book.UserDefinedItem.BookStatus, Pdf_Status(lb.Book), lb.Book.HasPdf))
+				.ToList();
 
-		var results = libraryBooks
+		var results = states
 			.AsParallel()
-		.WithoutParents()
-		.Select(lb => new { absent = lb.AbsentFromLastScan, status = Liberated_Status(lb.Book) })
+			.Select(s => new { absent = s.AbsentFromLastScan, status = Liberated_Status(s.AudibleProductId, s.BookStatus) })
 			.ToList();
 
 		var booksFullyBackedUp = results.Count(r => r.status == LiberatedStatus.Liberated);
@@ -967,10 +981,9 @@ public static class LibraryCommands
 
 		Log.Logger.Information("Book counts for {RequestedBy}. {@DebugInfo}", requestedBy, new { total = results.Count, booksFullyBackedUp, booksDownloadedOnly, booksNoProgress, booksError, booksUnavailable });
 
-		var pdfResults = libraryBooks
-			.AsParallel()
-			.Where(lb => lb.Book.HasPdf)
-			.Select(lb => new { absent = lb.AbsentFromLastScan, status = Pdf_Status(lb.Book) })
+		var pdfResults = states
+			.Where(s => s.HasPdf)
+			.Select(s => new { absent = s.AbsentFromLastScan, status = s.PdfStatus })
 			.ToList();
 
 		var pdfsDownloaded = pdfResults.Count(r => r.status == LiberatedStatus.Liberated);

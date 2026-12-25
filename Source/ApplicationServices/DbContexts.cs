@@ -120,6 +120,13 @@ public static class DbContexts
 		return context.GetLibrary_Flat_NoTracking(includeParents);
 	}
 
+	/// <summary>What it takes to count the library's backups, without loading the library.</summary>
+	public static List<LibraryBookQueries.BackupState> GetBackupStates()
+	{
+		using var context = GetContext();
+		return context.GetBackupStates();
+	}
+
 	public static List<LibraryBook> GetUnliberated_Flat_NoTracking()
 	{
 		using var context = GetContext();
