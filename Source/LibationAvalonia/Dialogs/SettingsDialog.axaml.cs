@@ -37,7 +37,7 @@ public partial class SettingsDialog : DialogWindow
 			await MessageBox.Show(
 				this.GetParentWindow(),
 				$"""
-				Flatpak only lets Libation keep files in your Music folder, your Documents folder or ~/Libation.
+				Flatpak only lets Libation keep files in your Music folder, your Documents folder, ~/Libation or a folder you shared with it.
 				Any other folder inside the sandbox is temporary, and books saved there are deleted when Libation closes.
 
 				Choose a Books location inside one of those folders:
