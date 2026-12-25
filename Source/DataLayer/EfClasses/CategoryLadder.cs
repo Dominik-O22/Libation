@@ -22,7 +22,7 @@ public class CategoryLadder : IEquatable<CategoryLadder>
 		}
 	}
 
-	private readonly HashSet<BookCategory>? _booksLink;
+	internal HashSet<BookCategory>? _booksLink;
 	public IEnumerable<BookCategory>? BooksLink => _booksLink?.ToList();
 	private CategoryLadder() { _categories = new(); }
 	public CategoryLadder(List<Category> categories)
