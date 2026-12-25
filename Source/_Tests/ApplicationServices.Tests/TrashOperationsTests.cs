@@ -141,6 +141,30 @@ public class TrashOperationsTests
 		AssertUnselectedUnchanged();
 	}
 
+	[TestMethod]
+	public async Task Search_finds_the_other_copy_of_a_book_that_is_moved()
+	{
+		using (var context = DbContexts.GetContext())
+		{
+			var duplicate = new Book(new AudibleProductId("B0TRASHTEST"), "Trash test", "", "", 600,
+				ContentType.Product, [new Contributor("Another author")], [new Contributor("Another narrator")], "us");
+			context.LibraryBooks.Add(new LibraryBook(duplicate, DateTime.UtcNow, "other-account"));
+			context.SaveChanges();
+		}
+		SearchEngineCommands.FullReIndex();
+		SearchEngineCommands.Search("trash"); // the first search repairs an index that misses books
+
+		LibraryBook[] selection = [Read()];
+		await selection.RemoveBooksAsync();
+
+		Assert.AreEqual(1, Find("trash"));
+
+		await selection.RestoreBooksAsync();
+		Assert.AreEqual(2, Find("trash"));
+
+		static int Find(string query) => SearchEngineCommands.Search(query).Docs.Count(d => d.ProductId == "B0TRASHTEST");
+	}
+
 	/// <summary>Only the moved books are written to the index, so the others have to keep their entries.</summary>
 	[TestMethod]
 	public async Task Search_finds_a_book_again_after_it_is_restored()

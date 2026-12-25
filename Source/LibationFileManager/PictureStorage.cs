@@ -73,8 +73,8 @@ public static class PictureStorage
 		return (true, GetDefaultImage(def.Size));
 	}
 
-	/// <summary>Reads the picture from disk, or gives the default one. Never downloads.</summary>
-	public static byte[] ReadPicture(PictureDefinition def) => readFromDisk(def) ?? GetDefaultImage(def.Size);
+	/// <summary>Reads the picture from disk, or gives null if that is not possible. Never downloads.</summary>
+	public static byte[]? ReadPicture(PictureDefinition def) => readFromDisk(def);
 
 	private static byte[]? readFromDisk(PictureDefinition def)
 	{

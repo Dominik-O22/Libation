@@ -171,7 +171,15 @@ public static class SearchEngineCommands
 		=> performSafeCommand(e =>
 		{
 			var saved = DbContexts.GetSavedBooks(books).WithoutParents().ToList();
-			e.UpdateBooks(saved, books.Select(lb => lb.Book.AudibleProductId).Except(saved.Select(lb => lb.Book.AudibleProductId)));
+			var savedIds = saved.Select(lb => lb.Book.AudibleProductId).ToHashSet();
+			var ids = books.Select(lb => lb.Book.AudibleProductId).ToHashSet();
+
+			// An update replaces every entry with the same product id, so it loses the other copy of a book that is
+			// in the library twice.
+			if (DbContexts.GetBackupStates().Count(b => ids.Contains(b.AudibleProductId)) != savedIds.Count)
+				fullReIndex(e);
+			else
+				e.UpdateBooks(saved, ids.Except(savedIds));
 		});
 
 	public static void FullReIndex() => performSafeCommand(e => fullReIndex(e));

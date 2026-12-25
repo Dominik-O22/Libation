@@ -56,10 +56,6 @@ public class LocatedAudiobooksViewModel : ReactiveObject
 
 	private async Task FindAndAddBooksInternal(string searchdir, CancellationToken cancellation)
 	{
-		var notLiberated = DbContexts.GetLibrary_Flat_NoTracking(includeParents: true)
-			.Where(lb => lb.Book.UserDefinedItem.BookStatus is not LiberatedStatus.Liberated)
-			.ToLookup(lb => lb.Book.AudibleProductId);
-
 		List<FilePathCache.CacheEntry> unsaved = [];
 		var sinceSave = Stopwatch.StartNew();
 
@@ -68,7 +64,7 @@ public class LocatedAudiobooksViewModel : ReactiveObject
 			await foreach (var book in AudioFileStorage.FindAudiobooksAsync(searchdir, cancellation))
 			{
 				unsaved.Add(book);
-				AddFoundFile(book);
+				show(book);
 
 				if (sinceSave.Elapsed >= saveInterval)
 				{
@@ -82,6 +78,20 @@ public class LocatedAudiobooksViewModel : ReactiveObject
 			await save();
 		}
 
+		// A file that cannot be shown, because the window is closing for example, is still saved.
+		void show(FilePathCache.CacheEntry book)
+		{
+			try
+			{
+				if (!cancellation.IsCancellationRequested)
+					AddFoundFile(book);
+			}
+			catch (Exception ex)
+			{
+				Serilog.Log.Error(ex, "Error showing found audiobook file. {@audioFile}", book);
+			}
+		}
+
 		async Task save()
 		{
 			if (unsaved.Count == 0)
@@ -91,7 +101,13 @@ public class LocatedAudiobooksViewModel : ReactiveObject
 			{
 				FilePathCache.Insert(unsaved);
 
-				var books = unsaved.Select(f => f.Id).Distinct().Select(id => notLiberated[id].FirstOrDefault()).OfType<LibraryBook>().ToList();
+				// Read again each time, because scans and downloads go on during the search.
+				var ids = unsaved.Select(f => f.Id).ToHashSet();
+				var books = DbContexts.GetLibrary_Flat_NoTracking(includeParents: true)
+					.Where(lb => ids.Contains(lb.Book.AudibleProductId))
+					.DistinctBy(lb => lb.Book.AudibleProductId)
+					.Where(lb => lb.Book.UserDefinedItem.BookStatus is not LiberatedStatus.Liberated)
+					.ToList();
 				if (books.Count > 0)
 					await books.UpdateBookStatusAsync(LiberatedStatus.Liberated);
 			}

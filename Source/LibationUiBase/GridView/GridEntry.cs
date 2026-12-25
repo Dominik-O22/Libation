@@ -32,7 +32,7 @@ public abstract class GridEntry : ReactiveObject
 	#region Model properties exposed to the view
 
 	protected bool? remove = false;
-	private Func<object?>? _loadCover;
+	private Func<byte[]?>? _readCover;
 	private WeakReference<object>? _cover;
 	private Rating? _myRating;
 	// Sorting reads these many times for each row.
@@ -53,8 +53,11 @@ public abstract class GridEntry : ReactiveObject
 			if (_cover?.TryGetTarget(out var cover) is true)
 				return cover;
 
-			cover = _loadCover?.Invoke();
-			_cover = cover is null ? null : new(cover);
+			var bytes = _readCover?.Invoke();
+			cover = BaseUtil.LoadImage(bytes, PictureSize._80x80);
+
+			// Without a picture this is the default one, which never goes away. Look for the picture again next time.
+			_cover = bytes is null || cover is null ? null : new(cover);
 			return cover;
 		}
 	}
@@ -282,14 +285,12 @@ public abstract class GridEntry : ReactiveObject
 	protected void LoadCover()
 	{
 		var picId = Book.PictureId ?? Book.PictureLarge;
-		if (picId is null)
-		{
-			// no picture id at all, use built-in default
-			_loadCover = () => BaseUtil.LoadImage(null, PictureSize._80x80);
-		}
-		else
+
+		// Without a picture id at all, the cover is the built-in default.
+		if (picId is not null)
 		{
 			var definition = new PictureDefinition(picId, PictureSize._80x80);
+			_readCover = () => PictureStorage.ReadPicture(definition);
 
 			// Download missing covers now, not when their row is first shown.
 			if (!PictureStorage.IsDownloaded(definition))
@@ -297,8 +298,6 @@ public abstract class GridEntry : ReactiveObject
 				PictureStorage.PictureCached += PictureStorage_PictureCached;
 				PictureStorage.GetPicture(definition);
 			}
-
-			_loadCover = () => BaseUtil.LoadImage(PictureStorage.ReadPicture(definition), PictureSize._80x80);
 		}
 	}
 
@@ -315,7 +314,7 @@ public abstract class GridEntry : ReactiveObject
 		if (e.Definition.PictureId == Book.PictureId)
 		{
 			if (!PictureStorage.IsDownloaded(e.Definition))
-				_loadCover = () => BaseUtil.LoadImage(e.Picture, PictureSize._80x80);
+				_readCover = () => e.Picture;
 			_cover = null;
 			RaisePropertyChanged(nameof(Cover));
 			PictureStorage.PictureCached -= PictureStorage_PictureCached;

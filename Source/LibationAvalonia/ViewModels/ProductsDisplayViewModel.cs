@@ -240,7 +240,8 @@ public class ProductsDisplayViewModel : ViewModelBase
 		await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
 		GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
 
-		//Resubscribe after all changes to the list have been made
+		//Resubscribe after all changes to the list have been made. Once, also when two updates overlapped.
+		GridEntries.CollectionChanged -= GridEntries_CollectionChanged;
 		GridEntries.CollectionChanged += GridEntries_CollectionChanged;
 		GridEntries_CollectionChanged();
 	}
@@ -376,14 +377,21 @@ public class ProductsDisplayViewModel : ViewModelBase
 
 	private async void SearchEngineCommands_SearchEngineUpdated(object? sender, EventArgs? e)
 	{
-
-		var searchResultSet = SearchEngine?.GetSearchResultSet(FilterString);
-		var filterResults = SOURCE.FilterEntries(searchResultSet);
-
-		if (FilteredInGridEntries.SearchSetsDiffer(filterResults))
+		try
 		{
-			FilteredInGridEntries = filterResults;
-			await refreshGrid();
+			var searchResultSet = SearchEngine?.GetSearchResultSet(FilterString);
+			var filterResults = SOURCE.FilterEntries(searchResultSet);
+
+			if (FilteredInGridEntries.SearchSetsDiffer(filterResults))
+			{
+				FilteredInGridEntries = filterResults;
+				await refreshGrid();
+			}
+		}
+		catch (Exception ex)
+		{
+			// The filter is still the bad one while the user is being told about it. Nothing catches what escapes from here.
+			Serilog.Log.Logger.Error(ex, "Could not filter again after the search index was updated.");
 		}
 	}
 
