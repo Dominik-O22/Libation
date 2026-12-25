@@ -40,9 +40,10 @@ public static class BookRecordsExportDefaults
 	/// <summary>
 	/// File name to suggest, with its extension. On Linux an extension is otherwise added after the dialog has asked
 	/// about replacing an existing file, and not at all when the title contains a dot, as in "Vol. 2".
+	/// Characters a file name can't have, like the colon before a subtitle on Windows, are replaced as in the book's files.
 	/// </summary>
-	public static string GetSuggestedFileName(LibraryBook libraryBook, Configuration.ClipBookmarkFormat format)
-		=> $"{libraryBook.Book.TitleWithSubtitle} - Records.{GetExtension(format)}";
+	public static string GetSuggestedFileName(LibraryBook libraryBook, Configuration.ClipBookmarkFormat format, Configuration config)
+		=> $"{config.ReplacementCharacters.ReplaceFilenameChars(libraryBook.Book.TitleWithSubtitle)} - Records.{GetExtension(format)}";
 
 	/// <summary>
 	/// The file to write and its format, for save dialogs that don't change the extension when another format is picked.

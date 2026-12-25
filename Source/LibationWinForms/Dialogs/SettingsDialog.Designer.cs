@@ -683,7 +683,7 @@ namespace LibationWinForms.Dialogs
 			conversionSettingsGb.Controls.Add(importConversionSettingsBtn);
 			conversionSettingsGb.Location = new System.Drawing.Point(6, 595);
 			conversionSettingsGb.Name = "conversionSettingsGb";
-			conversionSettingsGb.Size = new System.Drawing.Size(810, 78);
+			conversionSettingsGb.Size = new System.Drawing.Size(810, 90);
 			conversionSettingsGb.TabIndex = 15;
 			conversionSettingsGb.TabStop = false;
 			conversionSettingsGb.Text = "[Conversion settings]";
@@ -692,7 +692,7 @@ namespace LibationWinForms.Dialogs
 			//
 			conversionSettingsDescLbl.AutoSize = true;
 			conversionSettingsDescLbl.Location = new System.Drawing.Point(8, 20);
-			conversionSettingsDescLbl.MaximumSize = new System.Drawing.Size(560, 0);
+			conversionSettingsDescLbl.MaximumSize = new System.Drawing.Size(780, 0);
 			conversionSettingsDescLbl.Name = "conversionSettingsDescLbl";
 			conversionSettingsDescLbl.Size = new System.Drawing.Size(100, 15);
 			conversionSettingsDescLbl.TabIndex = 2;
@@ -701,7 +701,7 @@ namespace LibationWinForms.Dialogs
 			// exportConversionSettingsBtn
 			//
 			exportConversionSettingsBtn.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
-			exportConversionSettingsBtn.Location = new System.Drawing.Point(438, 42);
+			exportConversionSettingsBtn.Location = new System.Drawing.Point(438, 54);
 			exportConversionSettingsBtn.Name = "exportConversionSettingsBtn";
 			exportConversionSettingsBtn.Size = new System.Drawing.Size(170, 27);
 			exportConversionSettingsBtn.TabIndex = 0;
@@ -712,7 +712,7 @@ namespace LibationWinForms.Dialogs
 			// importConversionSettingsBtn
 			//
 			importConversionSettingsBtn.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
-			importConversionSettingsBtn.Location = new System.Drawing.Point(618, 42);
+			importConversionSettingsBtn.Location = new System.Drawing.Point(618, 54);
 			importConversionSettingsBtn.Name = "importConversionSettingsBtn";
 			importConversionSettingsBtn.Size = new System.Drawing.Size(180, 27);
 			importConversionSettingsBtn.TabIndex = 1;

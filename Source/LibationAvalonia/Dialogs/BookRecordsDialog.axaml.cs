@@ -178,7 +178,7 @@ public partial class BookRecordsDialog : DialogWindow
 				_ => xlsxFileType
 			};
 
-			var suggestedFileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat);
+			var suggestedFileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat, config);
 			var saveFileDialog =
 			await Dispatcher.UIThread.InvokeAsync(() => new FilePickerSaveOptions
 			{

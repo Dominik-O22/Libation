@@ -205,7 +205,7 @@ public partial class BookRecordsDialog : Form
 					{
 						Title = "Where to export records",
 						AddExtension = true,
-						FileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat),
+						FileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat, config),
 						DefaultExt = BookRecordsExportDefaults.GetExtension(defaultFormat),
 						Filter = "Excel Workbook (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv|JSON files (*.json)|*.json", // + "|All files (*.*)|*.*"
 						FilterIndex = BookRecordsExportDefaults.GetFilterIndex(defaultFormat)
