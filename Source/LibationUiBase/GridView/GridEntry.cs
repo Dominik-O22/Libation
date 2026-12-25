@@ -88,8 +88,7 @@ public abstract class GridEntry : ReactiveObject
 
 	public void UpdateLibraryBook(LibraryBook libraryBook)
 	{
-		UserDefinedItem.ItemChanged -= UserDefinedItem_ItemChanged;
-
+		var isNewRow = Liberate is null;
 		LibraryBook = libraryBook;
 
 		var expanded = Liberate?.Expanded ?? false;
@@ -116,7 +115,9 @@ public abstract class GridEntry : ReactiveObject
 		IncludedUntil = GetIncludedUntilString();
 		Account = libraryBook.Account;
 
-		UserDefinedItem.ItemChanged += UserDefinedItem_ItemChanged;
+		// Not on every update: removing a handler to add it again searches all of them, one for each row in the grid.
+		if (isNewRow)
+			UserDefinedItem.ItemChanged += UserDefinedItem_ItemChanged;
 	}
 
 	protected abstract string? GetBookTags();
