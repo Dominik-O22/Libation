@@ -1,5 +1,6 @@
 using DataLayer;
 using FileLiberator;
+using FileManager;
 using LibationFileManager;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
@@ -104,7 +105,16 @@ public class BookRecordsExportDefaultsTests
 	[DataRow("Saga Vol. 2", "Saga Vol. 2 - Records.xlsx")]
 	public void suggested_name_has_the_extension(string title, string expected)
 		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetSuggestedFileName(
-			MockLibraryBook.CreateBook(title: title, subtitle: ""), Configuration.ClipBookmarkFormat.Xlsx));
+			MockLibraryBook.CreateBook(title: title, subtitle: ""), Configuration.ClipBookmarkFormat.Xlsx, Configuration.Instance));
+
+	[TestMethod]
+	public void suggested_name_has_no_characters_windows_refuses()
+	{
+		Configuration.Instance.ReplacementCharacters = ReplacementCharacters.Default(ntfs: true);
+
+		Assert.AreEqual("What？ 1∕2_ A Mystery - Records.xlsx", BookRecordsExportDefaults.GetSuggestedFileName(
+			MockLibraryBook.CreateBook(title: "What? 1/2", subtitle: "A Mystery"), Configuration.ClipBookmarkFormat.Xlsx, Configuration.Instance));
+	}
 
 	[TestMethod]
 	public void default_directory_is_the_books_automatic_records_folder_when_it_exists()

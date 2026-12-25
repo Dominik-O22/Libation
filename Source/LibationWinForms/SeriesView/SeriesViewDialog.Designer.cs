@@ -45,7 +45,7 @@ namespace LibationWinForms.SeriesView
 			// SeriesViewDialog
 			// 
 			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
-			AutoScaleMode = AutoScaleMode.Font;
+			AutoScaleMode = AutoScaleMode.Dpi;
 			ClientSize = new System.Drawing.Size(800, 450);
 			Controls.Add(tabControl1);
 			FormBorderStyle = FormBorderStyle.SizableToolWindow;
