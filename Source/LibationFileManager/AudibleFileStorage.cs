@@ -225,11 +225,6 @@ internal class AaxcFileStorage : AudibleFileStorage
 
 	protected override List<LongPath> GetFilePathsCustom(string productId)
 	{
-		if (DownloadsInProgressDirectory is not LongPath dlFolder)
-			return [];
-
-		var regex = GetBookSearchRegex(productId);
-
 		LongPath[] files;
 		lock (dlInProgressLocker)
 		{
@@ -238,6 +233,10 @@ internal class AaxcFileStorage : AudibleFileStorage
 
 			if (dlInProgressFilesCache is null)
 			{
+				// Creates the folder and sets its permissions, so only ask when it is about to be listed
+				if (DownloadsInProgressDirectory is not LongPath dlFolder)
+					return [];
+
 				dlInProgressFilesCache
 					= FileUtility
 					.SaferEnumerateFiles(dlFolder, "*.*", SearchOption.AllDirectories)
@@ -249,6 +248,10 @@ internal class AaxcFileStorage : AudibleFileStorage
 			files = dlInProgressFilesCache;
 		}
 
+		if (files.Length == 0)
+			return [];
+
+		var regex = GetBookSearchRegex(productId);
 		return files.Where(s => regex.IsMatch(s)).ToList();
 	}
 
@@ -383,10 +386,6 @@ public class AudioFileStorage : AudibleFileStorage
 			catch (Exception ex)
 			{
 				Serilog.Log.Error(ex, "Error checking for asin in {file}", path);
-			}
-			finally
-			{
-				GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
 			}
 
 			if (audioFile is not null)

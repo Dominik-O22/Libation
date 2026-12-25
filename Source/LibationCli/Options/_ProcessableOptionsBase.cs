@@ -24,6 +24,22 @@ public abstract class ProcessableOptionsBase : OptionsBase
 	protected IEnumerable<string> GetProductIds()
 		=> (Asins ?? []).Concat(Ids ?? []).Select(NormalizeProductId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>Whether books can be saved. If not, prints the reason and sets the exit code.</summary>
+	protected static bool IsBooksDirectoryUsable()
+	{
+		// Check this first: reading BooksDirectory creates the folder.
+		var books = Configuration.Instance.Books?.Path;
+		if (!string.IsNullOrWhiteSpace(books) && !Configuration.IsPathPersistentUnderFlatpak(books))
+			Console.Error.WriteLine($"Error: Flatpak does not keep files in the Books directory, so books saved there are deleted when Libation closes: {books}");
+		else if (AudibleFileStorage.BooksDirectory is null)
+			Console.Error.WriteLine("Error: Books directory is not set. Please configure the 'Books' setting in Settings.json.");
+		else
+			return true;
+
+		Environment.ExitCode = (int)ExitCode.RunTimeError;
+		return false;
+	}
+
 	private static string NormalizeProductId(string id) => id.Trim().TrimStart('[').TrimEnd(']');
 
 	protected static TProcessable CreateProcessable<TProcessable>(EventHandler<LibraryBook>? completedAction = null)

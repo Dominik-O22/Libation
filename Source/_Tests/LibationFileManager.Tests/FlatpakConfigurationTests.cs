@@ -165,8 +165,33 @@ public class FlatpakConfigurationTests
 		string? GetEnv(string name) => name == Configuration.XDG_RUNTIME_DIR_ENV ? runtimeDir : null;
 
 		Assert.IsTrue(Configuration.IsPathPersistentInFlatpak(Path.Combine(runtimeDir, "doc", "abc123", "Audiobooks"), true, FlatpakFolder, FlatpakHome, GetEnv));
+		Assert.IsTrue(Configuration.IsPathPersistentInFlatpak("/run/flatpak/doc/abc123/Audiobooks", true, FlatpakFolder, FlatpakHome, GetEnv));
 		Assert.IsFalse(Configuration.IsPathPersistentInFlatpak(Path.Combine(runtimeDir, "docOther", "Audiobooks"), true, FlatpakFolder, FlatpakHome, GetEnv));
 		Assert.IsFalse(Configuration.IsPathPersistentInFlatpak(Path.Combine(runtimeDir, "documents", "Audiobooks"), true, FlatpakFolder, FlatpakHome, GetEnv));
+	}
+
+	[TestMethod]
+	[DataRow("/mnt/audiobooks/Author", true)]
+	[DataRow("/mnt/my books/Author", true)]
+	[DataRow("/home/user/Downloads/Books", true)]
+	[DataRow("/mnt/other", false)]
+	[DataRow("/mnt/audiobooks2", false)]
+	[DataRow("/home/user/Audiobooks", false)]
+	[DataRow("/mnt/audiobooks/ram/Author", false)]
+	[DataRow("relative/Audiobooks", false)]
+	public void folders_shared_with_the_sandbox_are_recognised_by_their_mount(string path, bool expected)
+	{
+		string[] mountInfo =
+		[
+			"600 500 0:60 /newroot / rw,nosuid,nodev,relatime - tmpfs tmpfs rw,uid=1000",
+			"601 600 0:61 / /home/user rw,nosuid,nodev,relatime - tmpfs tmpfs rw,uid=1000",
+			"602 601 259:2 /home/user/Downloads /home/user/Downloads rw,relatime master:1 - ext4 /dev/nvme0n1p2 rw",
+			"603 600 0:70 / /mnt/audiobooks rw,relatime master:2 - nfs4 nas:/audiobooks rw",
+			@"604 600 8:1 / /mnt/my\040books rw,relatime - btrfs /dev/sda1 rw",
+			"605 603 0:71 / /mnt/audiobooks/ram rw - tmpfs tmpfs rw",
+		];
+
+		Assert.AreEqual(expected, Configuration.IsOnPersistentMount(path, mountInfo));
 	}
 
 	[TestMethod]

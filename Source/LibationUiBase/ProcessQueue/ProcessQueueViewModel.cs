@@ -478,7 +478,7 @@ public class ProcessQueueViewModel : ReactiveObject
 		{
 			Serilog.Log.Logger.Error("Books directory is outside the folders the Flatpak sandbox keeps: {booksDir}", config.Books?.Path);
 			await MessageBoxBase.Show(
-				$"Libation is running as a Flatpak, and the \"Books location\" folder is not in a folder Flatpak keeps:\n{config.Books}\n\nFiles saved there are deleted when Libation closes. Change the Books location in the settings menu to a folder inside ~/Music, ~/Documents or ~/Libation.",
+				$"Libation is running as a Flatpak, and the \"Books location\" folder is not in a folder Flatpak keeps:\n{config.Books}\n\nFiles saved there are deleted when Libation closes. Change the Books location in the settings menu to a folder inside ~/Music, ~/Documents, ~/Libation or a folder you shared with the Flatpak.",
 				"Books Directory Not Persistent",
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Error);

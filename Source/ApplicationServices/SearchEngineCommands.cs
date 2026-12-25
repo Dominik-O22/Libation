@@ -42,7 +42,10 @@ public static class SearchEngineCommands
 		}
 	}
 
-	/// <summary>Set once the index has been measured against the library, so the check costs one query per run.</summary>
+	/// <summary>
+	/// Set once the index has been measured against the library, so the check costs one query per run. Cleared when
+	/// an update fails.
+	/// </summary>
 	private static bool indexCounted;
 
 	/// <summary>
@@ -54,9 +57,8 @@ public static class SearchEngineCommands
 	/// like the negated filter working correctly. Reported as issue #1989.
 	/// </para>
 	/// <para>
-	/// Nothing else notices: the index is only ever written as a whole, and <see cref="tryUpdate"/>
-	/// deliberately swallows a rebuild that fails so a bad index cannot fail a good scan. A short index
-	/// therefore stays short until something happens to change the library again.
+	/// Nothing else notices: an edit only writes the edited books, and <see cref="tryUpdate"/> deliberately
+	/// swallows a rebuild that fails so a bad index cannot fail a good scan. It has the next search check again.
 	/// </para>
 	/// </summary>
 	private static void repairShortIndex(SearchEngine engine)
@@ -137,35 +139,18 @@ public static class SearchEngineCommands
 		}
 		catch (Exception ex)
 		{
+			indexCounted = false;
 			Log.Error(ex, "Failed to update the search index. Library changes are saved; search and filter results may be stale until the next update succeeds.");
 			UpdateFailed?.Invoke(null, ex);
 		}
 	}
 
 	public static void UpdateBooks(IEnumerable<LibraryBook> books)
-	{
-		// Semi-arbitrary. At some point it's more worth it to do a full re-index than to do one offs.
-		// I did not benchmark before choosing the number here
-		if (books.Count() > 15)
-			FullReIndex();
-		else
-		{
-			foreach (var book in books)
-				UpdateUserDefinedItems(book);
-		}
-	}
+		=> performSafeCommand(e => e.UpdateBooks(DbContexts.GetSavedBooks(books).WithoutParents()));
 
 	public static void FullReIndex() => performSafeCommand(e => fullReIndex(e));
 	public static void FullReIndex(List<LibraryBook> libraryBooks)
 		=> performSafeCommand(se => fullReIndex(se, libraryBooks.WithoutParents()));
-
-	internal static void UpdateUserDefinedItems(LibraryBook book) => performSafeCommand(e =>
-		{
-			e.UpdateLiberatedStatus(book);
-			e.UpdateTags(book.Book.AudibleProductId, book.Book.UserDefinedItem.Tags);
-			e.UpdateUserRatings(book);
-		}
-	);
 
 	private static void performSafeCommand(Action<SearchEngine> action)
 	{

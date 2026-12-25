@@ -1,13 +1,14 @@
 using DataLayer;
 using FileLiberator;
+using FileManager;
 using LibationFileManager;
 
 namespace LibationUiBase;
 
 /// <summary>
 /// Defaults for the manual Clips and Bookmarks export dialog in both frontends. They mirror the
-/// automatic clips/bookmarks download: start in the book's own folder and use the configured format
-/// (issue #1396).
+/// automatic clips/bookmarks download: start in the book's own folder and, when that download is on, use
+/// its format (issue #1396).
 /// </summary>
 public static class BookRecordsExportDefaults
 {
@@ -18,6 +19,49 @@ public static class BookRecordsExportDefaults
 		Configuration.ClipBookmarkFormat.CSV,
 		Configuration.ClipBookmarkFormat.Json,
 	];
+
+	/// <summary>
+	/// The format the automatic download uses, or Excel when that download is off. The stored format is not in use
+	/// then, and it is CSV for everyone who never picked one.
+	/// </summary>
+	public static Configuration.ClipBookmarkFormat GetDefaultFormat(Configuration config)
+		=> config.DownloadClipsBookmarks ? config.ClipsBookmarksFileFormat : Configuration.ClipBookmarkFormat.Xlsx;
+
+	/// <summary>The format that matches the extension of the chosen file, or null for any other extension.</summary>
+	public static Configuration.ClipBookmarkFormat? GetFormat(string filePath)
+		=> System.IO.Path.GetExtension(filePath).ToLowerInvariant() switch
+		{
+			".xlsx" => Configuration.ClipBookmarkFormat.Xlsx,
+			".csv" => Configuration.ClipBookmarkFormat.CSV,
+			".json" => Configuration.ClipBookmarkFormat.Json,
+			_ => null
+		};
+
+	/// <summary>
+	/// File name to suggest, with its extension. On Linux an extension is otherwise added after the dialog has asked
+	/// about replacing an existing file, and not at all when the title contains a dot, as in "Vol. 2".
+	/// </summary>
+	public static string GetSuggestedFileName(LibraryBook libraryBook, Configuration.ClipBookmarkFormat format)
+		=> $"{libraryBook.Book.TitleWithSubtitle} - Records.{GetExtension(format)}";
+
+	/// <summary>
+	/// The file to write and its format, for save dialogs that don't change the extension when another format is picked.
+	/// A typed .xlsx, .csv or .json wins. Otherwise the file gets the extension of the format picked in the dialog.
+	/// </summary>
+	/// <param name="canRename">False when only the exact file the user chose may be written.</param>
+	public static (string FilePath, Configuration.ClipBookmarkFormat Format) ResolveTarget(string selectedPath, string suggestedFileName, Configuration.ClipBookmarkFormat pickedFormat, bool canRename)
+	{
+		var formatOfName = GetFormat(selectedPath);
+		// The extension of an unchanged suggestion is ours, so it doesn't say what the user wants.
+		var isUnchangedSuggestion = System.IO.Path.GetFileName(selectedPath) == suggestedFileName;
+		if (formatOfName is { } format && (format == pickedFormat || !isUnchangedSuggestion || !canRename))
+			return (selectedPath, format);
+		if (!canRename)
+			return (selectedPath, pickedFormat);
+
+		var extension = "." + GetExtension(pickedFormat);
+		return (formatOfName is null ? selectedPath + extension : System.IO.Path.ChangeExtension(selectedPath, extension), pickedFormat);
+	}
 
 	/// <summary>File extension for a clips/bookmarks format, without the leading dot.</summary>
 	public static string GetExtension(Configuration.ClipBookmarkFormat format) => format switch
@@ -38,9 +82,9 @@ public static class BookRecordsExportDefaults
 	}
 
 	/// <summary>
-	/// Folder the export dialog should open in: the book's own folder, where the automatic
-	/// clips/bookmarks download writes, when it exists. A book that has not been downloaded yet falls
-	/// back to the Books directory, or null to leave the dialog's own default when Books is not set.
+	/// Folder the export dialog should open in: the folder that holds the book's audio file, or else the
+	/// folder the current naming template gives it. A book that has not been downloaded yet falls back
+	/// to the Books directory, or null to leave the dialog's own default when Books is not set.
 	/// </summary>
 	public static string? GetDefaultDirectory(LibraryBook libraryBook, Configuration? config = null)
 	{
@@ -49,27 +93,16 @@ public static class BookRecordsExportDefaults
 		string? bookDirectory = null;
 		try
 		{
-			bookDirectory = AudibleFileStorage.Audio.GetDestinationDirectory(libraryBook, config);
+			// The audio file may be somewhere else than the current template says, if the template changed or the book was moved.
+			bookDirectory
+				= FolderPickerInitialPath.GetExistingDirectoryOrNull(System.IO.Path.GetDirectoryName(AudibleFileStorage.Audio.GetPath(libraryBook.Book.AudibleProductId)))
+				?? FolderPickerInitialPath.GetExistingDirectoryOrNull(AudibleFileStorage.Audio.GetDestinationDirectory(libraryBook, config));
 		}
 		catch (Exception ex)
 		{
 			Serilog.Log.Logger.Warning(ex, "Could not determine the clips and bookmarks directory for {Book}", libraryBook.Book.TitleWithSubtitle);
 		}
 
-		if (bookDirectory is not null)
-		{
-			var directory = ToUnprefixedPath(bookDirectory);
-			if (System.IO.Directory.Exists(directory))
-				return directory;
-		}
-
-		var booksDirectory = config.Books?.PathWithoutPrefix;
-		return !string.IsNullOrWhiteSpace(booksDirectory) && System.IO.Directory.Exists(booksDirectory)
-			? booksDirectory
-			: null;
+		return bookDirectory ?? FolderPickerInitialPath.GetExistingDirectoryOrNull(config.Books?.Path);
 	}
-
-	// Folder templates build Windows paths with the long-path prefix; file pickers expect the plain path.
-	private static string ToUnprefixedPath(string path)
-		=> path.StartsWith(@"\\?\") ? path[4..] : path;
 }

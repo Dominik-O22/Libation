@@ -82,4 +82,15 @@ public class IncompleteCategoryImportTests
 
 		CollectionAssert.AreEqual(new[] { "Classics", "Fiction > Horror" }, ImportAndGetLadders(item));
 	}
+
+	[TestMethod]
+	public void A_later_scan_keeps_equal_categories_and_replaces_changed_ones()
+	{
+		Ladder fiction = new() { Id = "1", Name = "Fiction" }, horror = new() { Id = "2", Name = "Horror" }, classics = new() { Id = "3", Name = "Classics" };
+
+		CollectionAssert.AreEqual(new[] { "Classics", "Fiction > Horror" }, ImportAndGetLadders(ItemWith([fiction, horror], [classics])));
+		CollectionAssert.AreEqual(new[] { "Classics", "Fiction > Horror" }, ImportAndGetLadders(ItemWith([classics], [fiction, horror])));
+		CollectionAssert.AreEqual(new[] { "Fiction", "Fiction > Horror" }, ImportAndGetLadders(ItemWith([fiction, horror], [fiction])));
+		CollectionAssert.AreEqual(new[] { "Fiction" }, ImportAndGetLadders(ItemWith([fiction])));
+	}
 }
