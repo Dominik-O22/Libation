@@ -244,10 +244,11 @@ public class QueueUploadToAudiobookshelfTests
 	{
 		var booksDirectory = config.Books?.Path ?? throw new InvalidOperationException("Books is not configured.");
 		Directory.CreateDirectory(booksDirectory);
-		File.WriteAllBytes(Path.Combine(booksDirectory, asin + ".m4b"), new byte[4096]);
+		var audioPath = Path.Combine(booksDirectory, asin + ".m4b");
+		File.WriteAllBytes(audioPath, new byte[4096]);
 
-		// The uploader scans the Books directory through AudioFileStorage's cache. Refresh after
-		// writing so the file is in the listing even before a file-watcher event arrives.
+		// Record the file the way a downloaded book is recorded, and refresh the directory scan too.
+		FilePathCache.Insert(asin, audioPath);
 		AudibleFileStorage.Audio.Refresh();
 	}
 
