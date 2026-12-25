@@ -21,6 +21,7 @@ public class SearchEngine
 
 	public const string _ID_ = "_ID_";
 	public const string TAGS = "tags";
+	public const string TITLE = "title";
 	// special field for each book which includes all major parts of the book's metadata. enables non-targetting searching
 	public const string ALL = "all";
 
@@ -431,6 +432,21 @@ public class SearchEngine
 		return results;
 	}
 
+	/// <summary>
+	/// Reads only the fields a <see cref="ScoreDocExplicit"/> exposes, and stops once it has them. The index stores
+	/// every field of every book, and a filter such as <c>-absent</c> hits the whole library.
+	/// Counts the fields it has seen, so each document needs its own.
+	/// </summary>
+	private sealed class HitFieldSelector : FieldSelector
+	{
+		private int remaining = 2;
+
+		public FieldSelectorResult Accept(string fieldName)
+			=> fieldName is not (_ID_ or TITLE) ? FieldSelectorResult.NO_LOAD
+			: --remaining == 0 ? FieldSelectorResult.LOAD_AND_BREAK
+			: FieldSelectorResult.LOAD;
+	}
+
 	private SearchResultSet generalSearch(string searchString, StandardAnalyzer analyzer)
 	{
 		var defaultField = ALL;
@@ -444,7 +460,7 @@ public class SearchEngine
 		var docs = searcher
 			.Search(query, searcher.MaxDoc + 1)
 			.ScoreDocs
-			.Select(ds => new ScoreDocExplicit(searcher.Doc(ds.Doc), ds.Score))
+			.Select(ds => new ScoreDocExplicit(searcher.Doc(ds.Doc, new HitFieldSelector()), ds.Score))
 			.ToList();
 		var queryString = query.ToString();
 		Serilog.Log.Logger.Debug("query: {@DebugInfo}", new { queryString });
