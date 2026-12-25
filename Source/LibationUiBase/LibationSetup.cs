@@ -242,7 +242,7 @@ public class LibationSetup
 
 	/// <summary>
 	/// Without DoNotVerify, .NET checks that the music folder can be read. On macOS that check can block forever, and a
-	/// Books folder in there could then freeze Libation later, because it is created on the UI thread. See issue #2322.
+	/// Books folder in there would be unusable. See issue #2322.
 	/// </summary>
 	internal Action CheckMusicFolder { get; init; } = () => Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
 	internal TimeSpan MusicFolderTimeout { get; init; } = TimeSpan.FromSeconds(5);

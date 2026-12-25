@@ -149,8 +149,11 @@ public abstract class AudibleFileStorage
 
 	public static SupplementFileStorage Supplement { get; } = new SupplementFileStorage();
 
+	private static string? loggedNotResponding;
+
 	/// <summary>
-	/// The fully-qualified Books durectory path if the directory exists, otherwise null.
+	/// The fully-qualified Books directory path if the directory exists or can be created, otherwise null.
+	/// Can block for <see cref="DirectoryCreator.DefaultTimeout"/>, so don't read it on the UI thread.
 	/// </summary>
 	public static LongPath? BooksDirectory
 	{
@@ -160,7 +163,17 @@ public abstract class AudibleFileStorage
 				return null;
 			try
 			{
-				return Directory.CreateDirectory(Configuration.Instance.Books)?.FullName;
+				var directory = DirectoryCreator.Create(Configuration.Instance.Books);
+				loggedNotResponding = null;
+				return directory;
+			}
+			catch (TimeoutException ex)
+			{
+				// Asked for every book, so log it once
+				string books = Configuration.Instance.Books;
+				if (Interlocked.Exchange(ref loggedNotResponding, books) != books)
+					Serilog.Log.Error(ex, "The Books directory is not responding: {BooksDirectory}", books);
+				return null;
 			}
 			catch (Exception ex)
 			{
@@ -183,10 +196,13 @@ public abstract class AudibleFileStorage
 		regexTemplate = $@"{{0}}.*?\.({extAggr})$";
 	}
 
+	/// <summary>How long a folder that doesn't answer may hold up a lookup</summary>
+	protected virtual TimeSpan LookupTimeout => DirectoryCreator.DefaultTimeout;
+
 	protected LongPath? GetFilePath(string productId)
 	{
 		// primary lookup
-		var cachedFile = Types.Select(t => FilePathCache.GetFirstPath(productId, t)).FirstOrDefault(p => p is not null);
+		var cachedFile = Types.Select(t => FilePathCache.GetFirstPath(productId, t, LookupTimeout)).FirstOrDefault(p => p is not null);
 		if (cachedFile is not null && File.Exists(cachedFile))
 			return cachedFile;
 
@@ -212,6 +228,9 @@ public abstract class AudibleFileStorage
 internal class AaxcFileStorage : AudibleFileStorage
 {
 	internal AaxcFileStorage() : base(FileType.AAXC) { }
+
+	// The grid looks up its rows on the UI thread
+	protected override TimeSpan LookupTimeout => TimeSpan.FromSeconds(1);
 
 	protected override LongPath? GetFilePathCustom(string productId)
 		=> GetFilePathsCustom(productId).FirstOrDefault();
@@ -261,13 +280,15 @@ internal class AaxcFileStorage : AudibleFileStorage
 public class AudioFileStorage : AudibleFileStorage
 {
 	internal AudioFileStorage() : base(FileType.Audio)
-		=> BookDirectoryFiles ??= Task.Run(newBookDirectoryFiles);
+		=> ListBookDirectoryFiles();
 
 	/// <summary>
 	/// Listing a large Books directory can take seconds, for example on a network drive. Startup creates this but
 	/// never reads it, so only a caller that needs the files waits for them.
 	/// </summary>
 	private static Task<BackgroundFileSystem?>? BookDirectoryFiles { get; set; }
+	/// <summary>The Books setting that <see cref="BookDirectoryFiles"/> was started for</summary>
+	private static string? listedBooks;
 	private static Lock bookDirectoryFilesLocker { get; } = new();
 	private static EnumerationOptions enumerationOptions { get; } = new()
 	{
@@ -332,17 +353,47 @@ public class AudioFileStorage : AudibleFileStorage
 	{
 		lock (bookDirectoryFilesLocker)
 		{
+			// Don't wait for the previous directory. It may never answer.
+			if (listedBooks != Configuration.Instance.Books?.Path)
+				ListBookDirectoryFiles();
+
+			if (!WaitForBookDirectoryFiles())
+				return null;
+
 			var files = BookDirectoryFiles?.Result;
 			if (BooksDirectory != files?.RootDirectory)
 			{
 				//Will happen if the user changed the Books directory
 				//or if BackgroundFileSystem errored out.
-				files?.Dispose();
-				files = newBookDirectoryFiles();
-				BookDirectoryFiles = Task.FromResult(files);
+				ListBookDirectoryFiles();
+				files = WaitForBookDirectoryFiles() ? BookDirectoryFiles?.Result : null;
 			}
 			return files;
 		}
+	}
+
+	private static void ListBookDirectoryFiles()
+	{
+		BookDirectoryFiles?.ContinueWith(previous => previous.Result?.Dispose());
+		listedBooks = Configuration.Instance.Books?.Path;
+		BookDirectoryFiles = Task.Run(newBookDirectoryFiles);
+	}
+
+	/// <summary>
+	/// Listing a large directory can take minutes, so there is no time limit. False when the directory isn't responding.
+	/// </summary>
+	private static bool WaitForBookDirectoryFiles()
+	{
+		static bool isNotResponding() => Configuration.Instance.Books is LongPath books && DirectoryCreator.IsNotResponding(books);
+
+		if (isNotResponding())
+			return false;
+		while (BookDirectoryFiles?.Wait(TimeSpan.FromSeconds(1)) is false)
+		{
+			if (isNotResponding())
+				return false;
+		}
+		return true;
 	}
 
 

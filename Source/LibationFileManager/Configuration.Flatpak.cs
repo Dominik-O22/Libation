@@ -172,6 +172,10 @@ public partial class Configuration
 		if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path))
 			return false;
 
+		// Whoever uses the folder next reports that. Following its links could block forever.
+		if (FileManager.DirectoryCreator.IsNotResponding(path))
+			return true;
+
 		try
 		{
 			return IsOnPersistentMount(ResolveLinks(path), File.ReadAllLines("/proc/self/mountinfo"));

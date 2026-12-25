@@ -32,7 +32,11 @@ public partial class Form1
 			else if (libraryBooks.Count == 1 && libraryBooks[0].Book.AudioExists)
 			{
 				// liberated: open explorer to file
-				var filePath = AudibleFileStorage.Audio.GetPath(libraryBooks[0].Book.AudibleProductId);
+				// The queue has already told the user when the Books folder is unavailable
+				if (await Task.Run(() => AudibleFileStorage.BooksDirectory) is null)
+					return;
+
+				var filePath = await Task.Run(() => AudibleFileStorage.Audio.GetPath(libraryBooks[0].Book.AudibleProductId));
 				if (!Go.To.File(filePath?.ShortPathName))
 				{
 					var suffix = string.IsNullOrWhiteSpace(filePath) ? "" : $":\r\n{filePath}";

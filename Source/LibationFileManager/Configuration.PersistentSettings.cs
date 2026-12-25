@@ -145,15 +145,24 @@ public partial class Configuration
 	private bool? m_BooksCanWriteWindowsInvalidChars;
 	/// <summary>
 	/// True if the Books directory can be written to with 255 unicode character filenames
+	/// <para/> False while the directory hasn't answered yet, and tested again on the next read.
 	/// <para/> Does not persist. Check and set this value at runtime and whenever Books is changed.
 	/// </summary>
-	public bool BooksCanWrite255UnicodeChars => m_BooksCanWrite255UnicodeChars ??= FileSystemTest.CanWrite255UnicodeChars(AudibleFileStorage.BooksDirectory);
+	public bool BooksCanWrite255UnicodeChars => (m_BooksCanWrite255UnicodeChars ??= TestBooksDirectory(FileSystemTest.CanWrite255UnicodeChars)) ?? false;
 	/// <summary>
 	/// True if the Books directory can be written to with filenames containing characters invalid on Windows (:, *, ?, &lt;, &gt;, |)
 	/// <para/> Always false on Windows platforms.
+	/// <para/> False while the directory hasn't answered yet, and tested again on the next read.
 	/// <para/> Does not persist. Check and set this value at runtime and whenever Books is changed.
 	/// </summary>
-	public bool BooksCanWriteWindowsInvalidChars => !IsWindows && (m_BooksCanWriteWindowsInvalidChars ??= FileSystemTest.CanWriteWindowsInvalidChars(AudibleFileStorage.BooksDirectory));
+	public bool BooksCanWriteWindowsInvalidChars => !IsWindows && ((m_BooksCanWriteWindowsInvalidChars ??= TestBooksDirectory(FileSystemTest.CanWriteWindowsInvalidChars)) ?? false);
+
+	/// <summary>Null while the folder hasn't answered yet, so that the result isn't kept.</summary>
+	private bool? TestBooksDirectory(Func<LongPath?, bool> test)
+	{
+		var directory = AudibleFileStorage.BooksDirectory;
+		return directory is null && Books is LongPath books && DirectoryCreator.IsNotResponding(books) ? null : test(directory);
+	}
 
 	[Description("Overwrite existing files if they already exist?")]
 	public bool OverwriteExisting { get => GetNonString(defaultValue: false); set => SetNonString(value); }

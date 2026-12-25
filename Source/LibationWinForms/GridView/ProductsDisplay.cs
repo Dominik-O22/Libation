@@ -68,8 +68,10 @@ public partial class ProductsDisplay : UserControl
 			imageDisplay.FormClosed += (_, _) => imageDisplay.SaveSizeAndLocation(Configuration.Instance);
 		}
 
-		imageDisplay.BookSaveDirectory = AudibleFileStorage.Audio.GetDestinationDirectory(liveGridEntry.LibraryBook);
-		imageDisplay.PictureFileName = System.IO.Path.GetFileName(AudibleFileStorage.Audio.GetBooksDirectoryFilename(liveGridEntry.LibraryBook, ".jpg"));
+		// Only used to suggest where to save the cover, so it still opens when the Books folder is unavailable
+		var booksAvailable = AudibleFileStorage.BooksDirectory is not null;
+		imageDisplay.BookSaveDirectory = !booksAvailable ? null : AudibleFileStorage.Audio.GetDestinationDirectory(liveGridEntry.LibraryBook);
+		imageDisplay.PictureFileName = !booksAvailable ? null : System.IO.Path.GetFileName(AudibleFileStorage.Audio.GetBooksDirectoryFilename(liveGridEntry.LibraryBook, ".jpg"));
 		imageDisplay.Text = windowTitle;
 		imageDisplay.SetCoverArt(initialImageBts);
 		if (!isDefault)

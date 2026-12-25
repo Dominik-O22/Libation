@@ -93,18 +93,25 @@ public partial class SettingsDialog : DialogWindow
 			return;
 
 		LongPath lonNewBooks = settingsDisp.ImportantSettings.GetBooksDirectory();
-		if (!System.IO.Directory.Exists(lonNewBooks))
+		IsEnabled = false;
+		try
 		{
-			try
-			{
-				System.IO.Directory.CreateDirectory(lonNewBooks);
-			}
-			catch (Exception ex)
-			{
-				await MessageBox.Show(this, $"Error creating Books Location:\n\n{ex.Message}", "Error creating directory", MessageBoxButtons.OK, MessageBoxIcon.Error);
-				return;
-			}
+			await Task.Run(() => DirectoryCreator.Create(lonNewBooks));
 		}
+		catch (Exception ex)
+		{
+			await MessageBox.Show(this, $"Error creating Books Location:\n\n{ex.Message}", "Error creating directory", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			return;
+		}
+		finally
+		{
+			IsEnabled = true;
+		}
+
+		// Closed while waiting for the folder
+		if (!IsVisible)
+			return;
+
 		await SaveAndCloseAsync();
 	}
 }
