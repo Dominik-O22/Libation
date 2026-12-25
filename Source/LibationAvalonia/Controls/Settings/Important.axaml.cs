@@ -125,11 +125,12 @@ public partial class Important : UserControl
 		//is changed while the combo box is open
 		ThemeComboBox.SelectionChanged -= ThemeComboBox_SelectionChanged;
 		var parent = ThemeComboBox.Parent as Panel;
+		var index = parent?.Children.IndexOf(ThemeComboBox) ?? -1;
 		if (parent?.Children.Remove(ThemeComboBox) ?? false)
 		{
 
 			Configuration.Instance.ThemeVariant = ViewModel?.ThemeVariant.Value ?? Configuration.Theme.System;
-			parent.Children.Add(ThemeComboBox);
+			parent.Children.Insert(index, ThemeComboBox);
 		}
 		ThemeComboBox.SelectionChanged += ThemeComboBox_SelectionChanged;
 	}

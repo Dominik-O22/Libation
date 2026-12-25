@@ -224,9 +224,8 @@
 			</StackPanel>
 		</controls:GroupBox>
 
-		<StackPanel
-			Grid.Row="4"
-			Orientation="Horizontal">
+		<WrapPanel
+			Grid.Row="4">
 
 			<CheckBox
 				Margin="5"
@@ -250,6 +249,6 @@
 					Text="{Binding SaveMetadataToFileText}" />
 
 			</CheckBox>
-		</StackPanel>
+		</WrapPanel>
 	</Grid>
 </UserControl>
