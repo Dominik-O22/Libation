@@ -165,20 +165,15 @@ public class ListFailuresOptionsTests
 	}
 
 	[TestMethod]
-	public async Task A_failure_whose_title_is_gone_from_the_library_is_still_listed_by_asin()
+	public async Task A_failure_whose_title_was_deleted_by_an_older_version_is_left_out()
 	{
-		// Records of titles deleted by older versions are still there, and the ASIN is what a retry needs anyway.
+		// Deleting a title used to leave its record behind.
 		var missing = MockLibraryBook.CreateBook(title: "Gone From Library", account: Account, bookStatus: LiberatedStatus.NotLiberated);
 		DownloadAttemptFailureStore.Record(missing, DownloadFailureKind.ServiceInterruption, "Audible returned an error", DateTimeOffset.Now.AddDays(-3));
 
-		await new TestableListFailuresOptions { Bare = true }.RunAsync();
+		await new TestableListFailuresOptions().RunAsync();
 
-		var fields = Output.TrimEnd('\r', '\n').Split('\t');
-		Assert.AreEqual(7, fields.Length);
-		Assert.AreEqual(missing.Book.AudibleProductId, fields[0]);
-		Assert.AreEqual(string.Empty, fields[1]);
-		Assert.AreEqual("ServiceInterruption", fields[2]);
-		Assert.AreEqual("Audible returned an error", fields[3]);
+		Assert.AreEqual("No failed downloads.", Output.Trim());
 	}
 
 	[TestMethod]
