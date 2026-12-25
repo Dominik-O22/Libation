@@ -40,7 +40,11 @@ namespace DataLayer.Postgres.Migrations
             // Older versions added the same ladder again on every scan: the stored row order did not match the
             // Audible order, so the ladder was not recognised. Merge ladders that hold the same categories in
             // the same stored order onto the oldest ladder id, so no book loses its ladder, then delete the
-            // duplicate and unused ladders. A rescan is still needed to give old ladders their Audible order.
+            // duplicate and unused ladders and the categories that no remaining ladder uses. A rescan is still
+            // needed to give old ladders their Audible order.
+            // Categories are only referenced by CategoryCategoryLadder (BookCategory points at ladders), so a
+            // category without a link row is unused. Leaving it behind would make the next scan insert it again:
+            // CategoryImporter builds its category cache from the ladders only.
             migrationBuilder.Sql(
                 """
                 CREATE TEMP TABLE "__CategoryLadderCanonical" (
@@ -87,6 +91,11 @@ namespace DataLayer.Postgres.Migrations
                     SELECT 1 FROM "BookCategory" AS bc
                     WHERE bc."CategoryLadderId" = "CategoryLadders"."CategoryLadderId");
 
+                DELETE FROM "Categories"
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "CategoryCategoryLadder" AS link
+                    WHERE link."_categoriesCategoryId" = "Categories"."CategoryId");
+
                 DROP TABLE "__CategoryLadderCanonical";
                 """);
         }
@@ -94,8 +103,9 @@ namespace DataLayer.Postgres.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // The duplicate and orphan ladders deleted in Up cannot be restored. Books still point to a ladder
-            // with the same categories in the same order, and a scan recreates any ladder that has changed.
+            // The duplicate and orphan ladders and the unused categories deleted in Up cannot be restored. Books
+            // still point to a ladder with the same categories in the same order, and a scan recreates any
+            // ladder or category that has changed.
             migrationBuilder.DropColumn(
                 name: "Position",
                 table: "CategoryCategoryLadder");

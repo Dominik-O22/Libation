@@ -13,44 +13,16 @@ public class CategoryLadder : IEquatable<CategoryLadder>
 	/// <summary>Link rows to the ladder's categories. Each row stores the category's position in the ladder.</summary>
 	internal List<CategoryLadderCategory> CategoriesLink { get; private set; } = new();
 
-	// Ordered view of CategoriesLink. It is rebuilt only when the number of links changes: the constructor
-	// fills them all at once and EF adds them while materializing, after which the order is fixed.
-	private int _orderedLinkCount = -1;
-	private Category[]? _orderedCategories;
-	private string[]? _orderedCategoryIds;
 	private ReadOnlyCollection<Category>? _categoriesReadOnly;
-	private int _hashCode;
-	private bool _hashCodeComputed;
-
-	private void ensureOrdered()
-	{
-		if (_orderedCategories is not null && _orderedLinkCount == CategoriesLink.Count)
-			return;
-
-		_orderedCategories = CategoriesLink.OrderBy(link => link.Position).Select(link => link.Category).ToArray();
-		_orderedCategoryIds = _orderedCategories.Select(category => category.AudibleCategoryId).ToArray();
-		_categoriesReadOnly = Array.AsReadOnly(_orderedCategories);
-		_orderedLinkCount = CategoriesLink.Count;
-		_hashCodeComputed = false;
-	}
-
 	/// <summary>The ladder's categories ordered by their persisted <see cref="CategoryLadderCategory.Position"/>, from broadest to deepest.</summary>
 	public ReadOnlyCollection<Category> Categories
 	{
 		get
 		{
-			ensureOrdered();
-			return _categoriesReadOnly!;
-		}
-	}
-
-	/// <summary>The ladder's categories in order, as their Audible ids. This ordered list is the ladder's identity.</summary>
-	internal string[] OrderedCategoryIds
-	{
-		get
-		{
-			ensureOrdered();
-			return _orderedCategoryIds!;
+			var ordered = CategoriesLink.OrderBy(link => link.Position).Select(link => link.Category).ToList();
+			if (_categoriesReadOnly?.SequenceEqual(ordered) is not true)
+				_categoriesReadOnly = ordered.AsReadOnly();
+			return _categoriesReadOnly;
 		}
 	}
 
@@ -70,25 +42,19 @@ public class CategoryLadder : IEquatable<CategoryLadder>
 
 	public override int GetHashCode()
 	{
-		ensureOrdered();
-		if (!_hashCodeComputed)
-		{
-			HashCode hashCode = default;
-			foreach (var id in _orderedCategoryIds!)
-				hashCode.Add(id);
-			_hashCode = hashCode.ToHashCode();
-			_hashCodeComputed = true;
-		}
-		return _hashCode;
+		HashCode hashCode = default;
+		foreach (var category in Categories)
+			hashCode.Add(category.AudibleCategoryId);
+		return hashCode.ToHashCode();
 	}
 
 	public bool Equals(CategoryLadder? other)
 		=> other is not null
-		&& OrderedCategoryIds.AsSpan().SequenceEqual(other.OrderedCategoryIds);
+		&& Equals(other.Categories.Select(c => c.AudibleCategoryId));
 
 	public bool Equals(IEnumerable<string?>? categoryIds)
 		=> categoryIds is not null
-		&& OrderedCategoryIds.SequenceEqual(categoryIds);
+		&& Categories.Select(c => c.AudibleCategoryId).SequenceEqual(categoryIds);
 
 	public override bool Equals(object? obj)
 		=> obj is CategoryLadder other && Equals(other);
