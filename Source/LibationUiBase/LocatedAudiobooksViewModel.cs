@@ -3,7 +3,9 @@ using DataLayer;
 using LibationFileManager;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -46,26 +48,58 @@ public class LocatedAudiobooksViewModel : ReactiveObject
 		await Task.Run(() => FindAndAddBooksInternal(searchdir, cancellation), cancellation).ConfigureAwait(false);
 	}
 
+	/// <summary>
+	/// Saving one book costs as much as saving hundreds: it writes the file locations and the search index, and
+	/// refreshes the grid. So save what was found once in a while.
+	/// </summary>
+	private static readonly TimeSpan saveInterval = TimeSpan.FromSeconds(1);
+
 	private async Task FindAndAddBooksInternal(string searchdir, CancellationToken cancellation)
 	{
-		await foreach (var book in AudioFileStorage.FindAudiobooksAsync(searchdir, cancellation))
+		var notLiberated = DbContexts.GetLibrary_Flat_NoTracking(includeParents: true)
+			.Where(lb => lb.Book.UserDefinedItem.BookStatus is not LiberatedStatus.Liberated)
+			.ToLookup(lb => lb.Book.AudibleProductId);
+
+		List<FilePathCache.CacheEntry> unsaved = [];
+		var sinceSave = Stopwatch.StartNew();
+
+		try
 		{
+			await foreach (var book in AudioFileStorage.FindAudiobooksAsync(searchdir, cancellation))
+			{
+				unsaved.Add(book);
+				AddFoundFile(book);
+
+				if (sinceSave.Elapsed >= saveInterval)
+				{
+					await save();
+					sinceSave.Restart();
+				}
+			}
+		}
+		finally
+		{
+			await save();
+		}
+
+		async Task save()
+		{
+			if (unsaved.Count == 0)
+				return;
+
 			try
 			{
-				FilePathCache.Insert(book);
+				FilePathCache.Insert(unsaved);
 
-				var lb = DbContexts.GetLibraryBook_Flat_NoTracking(book.Id);
-				if (lb is not null && lb.Book?.UserDefinedItem.BookStatus is not LiberatedStatus.Liberated)
-					await lb.UpdateBookStatusAsync(LiberatedStatus.Liberated);
-
-				cancellation.ThrowIfCancellationRequested();
-				AddFoundFile(book);
+				var books = unsaved.Select(f => f.Id).Distinct().Select(id => notLiberated[id].FirstOrDefault()).OfType<LibraryBook>().ToList();
+				if (books.Count > 0)
+					await books.UpdateBookStatusAsync(LiberatedStatus.Liberated);
 			}
-			catch (OperationCanceledException) { }
 			catch (Exception ex)
 			{
-				Serilog.Log.Error(ex, "Error adding found audiobook file to Libation. {@audioFile}", book);
+				Serilog.Log.Error(ex, "Error adding found audiobook files to Libation. {@audioFiles}", unsaved);
 			}
+			unsaved = [];
 		}
 	}
 }
