@@ -35,6 +35,8 @@ public abstract class GridEntry : ReactiveObject
 	private Func<object?>? _loadCover;
 	private WeakReference<object>? _cover;
 	private Rating? _myRating;
+	// Sorting reads these many times for each row.
+	private string? _titleSortable, _seriesSortable;
 	public abstract bool? Remove { get; set; }
 	public EntryStatus? Liberate { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public string? PurchaseDate { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
@@ -111,6 +113,7 @@ public abstract class GridEntry : ReactiveObject
 		Liberate = new EntryStatus(libraryBook);
 		Liberate.Expanded = expanded;
 
+		_titleSortable = _seriesSortable = null;
 		Title = Book.TitleWithSubtitle;
 		Series = Book.SeriesNames(includeIndex: true);
 		SeriesOrder = new SeriesOrder(Book.SeriesLink);
@@ -209,8 +212,8 @@ public abstract class GridEntry : ReactiveObject
 	public object? GetMemberValue(string? memberName) => memberName switch
 	{
 		nameof(Remove) => Remove.HasValue ? Remove.Value ? RemoveStatus.Removed : RemoveStatus.NotRemoved : RemoveStatus.SomeRemoved,
-		nameof(Title) => Book.TitleSortable(),
-		nameof(Series) => Book.SeriesSortable(),
+		nameof(Title) => _titleSortable ??= Book.TitleSortable(),
+		nameof(Series) => _seriesSortable ??= Book.SeriesSortable(),
 		nameof(SeriesOrder) => SeriesOrder,
 		nameof(Length) => GetLengthInMinutes(),
 		nameof(MyRating) => Book.UserDefinedItem.Rating,

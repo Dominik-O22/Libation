@@ -1,3 +1,4 @@
+using ApplicationServices;
 using AudibleUtilities;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -226,6 +227,8 @@ public partial class MainWindow : ReactiveWindow<MainVM>
 			Task.Run(() => vm.ProductsDisplay.BindToGridAsync(initialLibrary)));
 
 		await vm.BindToGridTask;
+
+		_ = SearchEngineCommands.PrepareAsync();
 	}
 
 	public void ProductsDisplay_LiberateClicked(object _, IList<LibraryBook> libraryBook, Configuration config) => ViewModel?.LiberateClicked(libraryBook, config);

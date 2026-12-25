@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace ApplicationServices;
 
@@ -17,6 +18,22 @@ public static class SearchEngineCommands
 	public static SearchResultSet Search(string searchString) => performSafeQuery(e =>
 		e.Search(searchString)
 	);
+
+	/// <summary>
+	/// The first search of a session checks the whole index and repairs it if needed. Doing that before the user
+	/// searches spares them the wait.
+	/// </summary>
+	public static Task PrepareAsync() => Task.Run(() =>
+	{
+		try
+		{
+			Search($"{SearchEngine._ID_}:none");
+		}
+		catch (Exception ex)
+		{
+			Log.Warning(ex, "Could not prepare the search index.");
+		}
+	});
 
 	private static T performSafeQuery<T>(Func<SearchEngine, T> func)
 	{
