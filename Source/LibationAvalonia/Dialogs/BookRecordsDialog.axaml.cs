@@ -149,7 +149,7 @@ public partial class BookRecordsDialog : DialogWindow
 		try
 		{
 			var config = Configuration.Instance;
-			var defaultFormat = config.ClipsBookmarksFileFormat;
+			var defaultFormat = BookRecordsExportDefaults.GetDefaultFormat(config);
 			var defaultDirectory = BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config);
 			var startLocation = defaultDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(defaultDirectory);
 
@@ -182,7 +182,7 @@ public partial class BookRecordsDialog : DialogWindow
 			await Dispatcher.UIThread.InvokeAsync(() => new FilePickerSaveOptions
 			{
 				Title = "Where to export book records",
-				SuggestedFileName = $"{libraryBook.Book.TitleWithSubtitle} - Records",
+				SuggestedFileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat),
 				SuggestedStartLocation = startLocation,
 				DefaultExtension = BookRecordsExportDefaults.GetExtension(defaultFormat),
 				SuggestedFileType = defaultFileType,
@@ -194,18 +194,16 @@ public partial class BookRecordsDialog : DialogWindow
 
 			if (selectedFile is null) return;
 
-			var ext = System.IO.Path.GetExtension(selectedFile).ToLowerInvariant();
-
-			switch (ext)
+			switch (BookRecordsExportDefaults.GetFormat(selectedFile, fallback: defaultFormat))
 			{
-				case ".xlsx":
+				case Configuration.ClipBookmarkFormat.Xlsx:
 				default:
 					await Task.Run(() => RecordExporter.ToXlsx(selectedFile, records));
 					break;
-				case ".csv":
+				case Configuration.ClipBookmarkFormat.CSV:
 					await Task.Run(() => RecordExporter.ToCsv(selectedFile, records));
 					break;
-				case ".json":
+				case Configuration.ClipBookmarkFormat.Json:
 					await Task.Run(() => RecordExporter.ToJson(selectedFile, libraryBook, records));
 					break;
 			}

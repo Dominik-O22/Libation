@@ -7,8 +7,8 @@ namespace LibationUiBase;
 
 /// <summary>
 /// Defaults for the manual Clips and Bookmarks export dialog in both frontends. They mirror the
-/// automatic clips/bookmarks download: start in the book's own folder and use the configured format
-/// (issue #1396).
+/// automatic clips/bookmarks download: start in the book's own folder and, when that download is on, use
+/// its format (issue #1396).
 /// </summary>
 public static class BookRecordsExportDefaults
 {
@@ -19,6 +19,33 @@ public static class BookRecordsExportDefaults
 		Configuration.ClipBookmarkFormat.CSV,
 		Configuration.ClipBookmarkFormat.Json,
 	];
+
+	/// <summary>
+	/// The format the automatic download uses, or Excel when that download is off. The stored format is not in use
+	/// then, and it is CSV for everyone who never picked one.
+	/// </summary>
+	public static Configuration.ClipBookmarkFormat GetDefaultFormat(Configuration config)
+		=> config.DownloadClipsBookmarks ? config.ClipsBookmarksFileFormat : Configuration.ClipBookmarkFormat.Xlsx;
+
+	/// <summary>The format that matches the extension of the chosen file, or <paramref name="fallback"/> for any other extension.</summary>
+	public static Configuration.ClipBookmarkFormat GetFormat(string filePath, Configuration.ClipBookmarkFormat fallback)
+		=> System.IO.Path.GetExtension(filePath).ToLowerInvariant() switch
+		{
+			".xlsx" => Configuration.ClipBookmarkFormat.Xlsx,
+			".csv" => Configuration.ClipBookmarkFormat.CSV,
+			".json" => Configuration.ClipBookmarkFormat.Json,
+			_ => fallback
+		};
+
+	/// <summary>
+	/// File name to suggest. Save dialogs add the extension of the selected format, but not when the name already
+	/// seems to have one, as in "Vol. 2". Those names get the extension here.
+	/// </summary>
+	public static string GetSuggestedFileName(LibraryBook libraryBook, Configuration.ClipBookmarkFormat format)
+	{
+		var name = $"{libraryBook.Book.TitleWithSubtitle} - Records";
+		return System.IO.Path.HasExtension(name) ? $"{name}.{GetExtension(format)}" : name;
+	}
 
 	/// <summary>File extension for a clips/bookmarks format, without the leading dot.</summary>
 	public static string GetExtension(Configuration.ClipBookmarkFormat format) => format switch

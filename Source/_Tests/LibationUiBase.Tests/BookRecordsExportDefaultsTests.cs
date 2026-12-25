@@ -69,6 +69,31 @@ public class BookRecordsExportDefaultsTests
 	}
 
 	[TestMethod]
+	public void default_format_is_excel_until_the_automatic_download_is_turned_on()
+	{
+		var config = Configuration.Instance;
+		Assert.AreEqual(Configuration.ClipBookmarkFormat.Xlsx, BookRecordsExportDefaults.GetDefaultFormat(config));
+
+		config.DownloadClipsBookmarks = true;
+		config.ClipsBookmarksFileFormat = Configuration.ClipBookmarkFormat.Json;
+		Assert.AreEqual(Configuration.ClipBookmarkFormat.Json, BookRecordsExportDefaults.GetDefaultFormat(config));
+	}
+
+	[TestMethod]
+	[DataRow("notes.xlsx", Configuration.ClipBookmarkFormat.Xlsx)]
+	[DataRow("notes.JSON", Configuration.ClipBookmarkFormat.Json)]
+	[DataRow("Vol. 2 - Records", Configuration.ClipBookmarkFormat.CSV)]
+	public void written_format_follows_the_file_extension(string fileName, Configuration.ClipBookmarkFormat expected)
+		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetFormat(fileName, fallback: Configuration.ClipBookmarkFormat.CSV));
+
+	[TestMethod]
+	[DataRow("Plain", "Plain - Records")]
+	[DataRow("Saga Vol. 2", "Saga Vol. 2 - Records.xlsx")]
+	public void suggested_name_has_the_extension_when_the_title_contains_a_dot(string title, string expected)
+		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetSuggestedFileName(
+			MockLibraryBook.CreateBook(title: title, subtitle: ""), Configuration.ClipBookmarkFormat.Xlsx));
+
+	[TestMethod]
 	public void default_directory_is_the_books_automatic_records_folder_when_it_exists()
 	{
 		var libraryBook = MockLibraryBook.CreateBook(title: "Already Downloaded", subtitle: "");
