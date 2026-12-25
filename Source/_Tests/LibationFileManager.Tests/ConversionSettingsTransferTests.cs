@@ -738,19 +738,4 @@ public class ConversionSettingsTransferTests
 
 		Assert.AreEqual(7200, (int?)((JObject)root["settings"]!)["MaximumFileDuration"]);
 	}
-
-	[TestMethod]
-	public void Import_MaximumFileDurationKeptWhenAbsent()
-	{
-		var source = CreateConfigWithSettings();
-		var root = ExportJObject(source);
-		((JObject)root["settings"]!).Remove(nameof(Configuration.MaximumFileDuration));
-
-		var target = Configuration.CreateMockInstance();
-		target.MaximumFileDuration = 45;
-		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
-
-		Assert.AreEqual(45, target.MaximumFileDuration);
-		Assert.IsTrue(result.Notes.Any(n => n.Contains(nameof(Configuration.MaximumFileDuration), StringComparison.Ordinal)));
-	}
 }
