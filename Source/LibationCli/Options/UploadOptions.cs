@@ -74,6 +74,7 @@ public class AbsUploadOptions : ProcessableOptionsBase
 		Console.WriteLine($"  already on server: {count(UploadToAudiobookshelf.UploadOutcome.AlreadyExists)}");
 		Console.WriteLine($"  no files found:    {count(UploadToAudiobookshelf.UploadOutcome.NoFilesFound)}");
 		Console.WriteLine($"  failed:            {count(UploadToAudiobookshelf.UploadOutcome.Failed)}");
+		Console.WriteLine($"  cancelled:         {count(UploadToAudiobookshelf.UploadOutcome.Cancelled)}");
 		Console.WriteLine($"  skipped:           {skipped}");
 	}
 }

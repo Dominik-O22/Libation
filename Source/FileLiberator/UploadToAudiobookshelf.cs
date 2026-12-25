@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace FileLiberator;
@@ -19,7 +20,7 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 
 	public override string Name => "Upload to Audiobookshelf";
 
-	public enum UploadOutcome { Uploaded, AlreadyExists, NoFilesFound, Failed }
+	public enum UploadOutcome { Uploaded, AlreadyExists, NoFilesFound, Failed, Cancelled }
 
 	public sealed class UploadOutcomeEventArgs(UploadOutcome outcome, string message) : EventArgs
 	{
@@ -39,6 +40,32 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 
 	private void OnOutcomeDetermined(UploadOutcome outcome, string message)
 		=> OutcomeDetermined?.Invoke(this, new UploadOutcomeEventArgs(outcome, message));
+
+	private CancellationTokenSource? CancellationTokenSource { get; set; }
+	private volatile bool cancelRequested;
+
+	/// <summary>
+	/// Stops an upload in progress. Safe to call before processing starts or after it has finished:
+	/// the request flag is picked up when the upload begins, and the upload's own token is cancelled
+	/// once it is running.
+	/// </summary>
+	public async Task CancelAsync()
+	{
+		cancelRequested = true;
+
+		var cts = CancellationTokenSource;
+		if (cts is null)
+			return;
+
+		try
+		{
+			await cts.CancelAsync();
+		}
+		catch (ObjectDisposedException)
+		{
+			// The upload finished while cancellation was being requested.
+		}
+	}
 
 	public override bool Validate(LibraryBook libraryBook)
 	{
@@ -100,8 +127,15 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 	public override async Task<StatusHandler> ProcessAsync(LibraryBook libraryBook)
 	{
 		OnBegin(libraryBook);
+		var cts = new CancellationTokenSource();
+		CancellationTokenSource = cts;
+		var cancellationToken = cts.Token;
 		try
 		{
+			if (cancelRequested)
+				await cts.CancelAsync();
+			cancellationToken.ThrowIfCancellationRequested();
+
 			var files = GetFilesToUpload(libraryBook);
 			if (files.Count == 0)
 			{
@@ -139,7 +173,9 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 				series,
 				files,
 				libraryBook.Book.AudibleProductId,
-				progress);
+				progress,
+				cancellationToken);
+			cancellationToken.ThrowIfCancellationRequested();
 
 			if (result == AudiobookshelfApiService.UploadResult.Success)
 			{
@@ -167,6 +203,14 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 				return new StatusHandler();
 			}
 		}
+		catch (Exception) when (cancellationToken.IsCancellationRequested)
+		{
+			const string message = "Upload to Audiobookshelf cancelled";
+			OnStatusUpdate(message);
+			Serilog.Log.Logger.Information("Upload to Audiobookshelf cancelled for {Book}", libraryBook.LogFriendly());
+			OnOutcomeDetermined(UploadOutcome.Cancelled, message);
+			return new StatusHandler { "Cancelled" };
+		}
 		catch (Exception ex)
 		{
 			var message = FormatUploadFailure(ex);
@@ -179,6 +223,9 @@ public class UploadToAudiobookshelf : Processable, IProcessable<UploadToAudioboo
 		finally
 		{
 			OnCompleted(libraryBook);
+			if (ReferenceEquals(CancellationTokenSource, cts))
+				CancellationTokenSource = null;
+			cts.Dispose();
 		}
 	}
 

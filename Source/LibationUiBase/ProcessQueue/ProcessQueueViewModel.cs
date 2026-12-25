@@ -198,7 +198,9 @@ public class ProcessQueueViewModel : ReactiveObject
 			or ProcessBookResult.FailedRetry
 			or ProcessBookResult.ValidationFail
 			or ProcessBookResult.WidevineRecommended
-			or ProcessBookResult.DiskFull);
+			or ProcessBookResult.DiskFull
+			or ProcessBookResult.UploadFailed
+			or ProcessBookResult.UploadNoFilesFound);
 		var completeCount = completed.Count(p => p.Result is ProcessBookResult.Success);
 
 		ErrorCount = errCount;
@@ -303,7 +305,7 @@ public class ProcessQueueViewModel : ReactiveObject
 		{
 			Serilog.Log.Logger.Information("Audiobookshelf upload not queued: all {count} eligible titles are already in the queue", candidates.Length);
 			await MessageBoxBase.Show(
-				"The downloaded books you selected are already in the upload queue.",
+				"The downloaded books you selected are already in the queue.\n\nWait for them to finish, or cancel the current queue, then try the upload again.",
 				"Nothing to upload",
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Information);
@@ -319,15 +321,11 @@ public class ProcessQueueViewModel : ReactiveObject
 		var procs = new List<ProcessBookViewModel>();
 		foreach (var entry in entries)
 		{
-			if (Queue.FirstOrDefault(b => b?.LibraryBook?.Book?.AudibleProductId == entry.Book.AudibleProductId) is ProcessBookViewModel existing)
-			{
-				// Still queued or uploading: leave it alone. A finished row from an earlier run - including one
-				// whose upload failed softly, which still shows Finished - is replaced so the user can retry.
-				if (existing.Status is ProcessBookStatus.Queued or ProcessBookStatus.Working)
-					continue;
-
-				Queue.RemoveCompleted(existing);
-			}
+			// Still queued or working - including a book waiting on a non-upload step such as MP3
+			// conversion - is left alone. Finished rows (successful, failed or cancelled) are removed
+			// so the book can be queued for something else without being blocked by its old row.
+			if (IsBookInQueue(entry))
+				continue;
 
 			procs.Add(new ProcessBookViewModel(entry, config, _badBookSession).AddUploadToAudiobookshelf());
 		}
@@ -535,7 +533,7 @@ public class ProcessQueueViewModel : ReactiveObject
 
 	private bool IsBookInQueue(LibraryBook libraryBook)
 		=> Queue.FirstOrDefault(b => b?.LibraryBook?.Book?.AudibleProductId == libraryBook.Book.AudibleProductId) is not ProcessBookViewModel entry ? false
-		: entry.Status is ProcessBookStatus.Cancelled or ProcessBookStatus.Failed ? !Queue.RemoveCompleted(entry)
+		: entry.Status is ProcessBookStatus.Cancelled or ProcessBookStatus.Failed or ProcessBookStatus.Completed ? !Queue.RemoveCompleted(entry)
 		: true;
 
 	private bool RemoveCompleted(LibraryBook libraryBook)

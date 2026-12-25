@@ -7,6 +7,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ApplicationServices.Tests;
@@ -208,6 +209,65 @@ public class ProgressStreamTests
 		}
 		finally
 		{
+			listener.Stop();
+			await serverTask;
+			File.Delete(tempFile);
+		}
+	}
+
+	[TestMethod]
+	public async Task UploadBookAsync_stops_waiting_for_the_server_when_the_token_is_cancelled()
+	{
+		var tempFile = Path.Combine(Path.GetTempPath(), $"libation-upload-cancel-{Guid.NewGuid():N}.m4b");
+		await File.WriteAllBytesAsync(tempFile, new byte[64]);
+
+		var listener = new TcpListener(IPAddress.Loopback, 0);
+		listener.Start();
+		var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+		using var serverStop = new CancellationTokenSource();
+		var uploadReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var serverTask = RunServerAsync(listener, async _ =>
+		{
+			uploadReceived.TrySetResult();
+			try { await Task.Delay(Timeout.Infinite, serverStop.Token); }
+			catch (OperationCanceledException) { }
+		});
+		using var cts = new CancellationTokenSource();
+
+		try
+		{
+			var uploadTask = AudiobookshelfApiService.UploadBookAsync(
+				$"http://127.0.0.1:{port}",
+				"test-token",
+				"lib-1",
+				"folder-1",
+				"Test Book",
+				"Test Author",
+				null,
+				[tempFile],
+				"B0TEST0001",
+				progress: null,
+				cancellationToken: cts.Token);
+
+			var started = await Task.WhenAny(uploadReceived.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+			Assert.AreSame(uploadReceived.Task, started, "The upload never reached the server.");
+
+			cts.Cancel();
+
+			var finished = await Task.WhenAny(uploadTask, Task.Delay(TimeSpan.FromSeconds(10)));
+			Assert.AreSame(uploadTask, finished, "The upload kept running after its token was cancelled.");
+			try
+			{
+				await uploadTask;
+				Assert.Fail("The upload should have been cancelled.");
+			}
+			catch (OperationCanceledException)
+			{
+			}
+		}
+		finally
+		{
+			serverStop.Cancel();
 			listener.Stop();
 			await serverTask;
 			File.Delete(tempFile);
