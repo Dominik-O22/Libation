@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace ApplicationServices;
 
@@ -17,6 +18,22 @@ public static class SearchEngineCommands
 	public static SearchResultSet Search(string searchString) => performSafeQuery(e =>
 		e.Search(searchString)
 	);
+
+	/// <summary>
+	/// The first search of a session checks the whole index and repairs it if needed. Doing that before the user
+	/// searches spares them the wait.
+	/// </summary>
+	public static Task PrepareAsync() => Task.Run(() =>
+	{
+		try
+		{
+			Search($"{SearchEngine._ID_}:none");
+		}
+		catch (Exception ex)
+		{
+			Log.Warning(ex, "Could not prepare the search index.");
+		}
+	});
 
 	private static T performSafeQuery<T>(Func<SearchEngine, T> func)
 	{
@@ -117,9 +134,13 @@ public static class SearchEngineCommands
 	#region Update
 	private static bool isUpdating;
 
-	/// <summary>Updates the index after books were added to or removed from the library.</summary>
+	/// <summary>Rebuilds the index after a scan, which can change any book.</summary>
 	public static void OnLibrarySizeChanged(List<LibraryBook> libraryBooks)
 		=> tryUpdate(() => FullReIndex(libraryBooks));
+
+	/// <summary>Updates the index after these books, and no others, were added to or removed from the library.</summary>
+	public static void OnBooksMoved(IEnumerable<LibraryBook> books)
+		=> tryUpdate(() => UpdateBooks(books));
 
 	/// <summary>Updates the index after book details, tags or statuses were committed.</summary>
 	public static void OnBookUserDefinedItemCommitted(IEnumerable<LibraryBook> books)
@@ -145,8 +166,21 @@ public static class SearchEngineCommands
 		}
 	}
 
+	/// <summary>Makes the entries of these books match the database. A book that is no longer in the library loses its entry.</summary>
 	public static void UpdateBooks(IEnumerable<LibraryBook> books)
-		=> performSafeCommand(e => e.UpdateBooks(DbContexts.GetSavedBooks(books).WithoutParents()));
+		=> performSafeCommand(e =>
+		{
+			var saved = DbContexts.GetSavedBooks(books).WithoutParents().ToList();
+			var savedIds = saved.Select(lb => lb.Book.AudibleProductId).ToHashSet();
+			var ids = books.Select(lb => lb.Book.AudibleProductId).ToHashSet();
+
+			// An update replaces every entry with the same product id, so it loses the other copy of a book that is
+			// in the library twice.
+			if (DbContexts.GetBackupStates().Count(b => ids.Contains(b.AudibleProductId)) != savedIds.Count)
+				fullReIndex(e);
+			else
+				e.UpdateBooks(saved, ids.Except(savedIds));
+		});
 
 	public static void FullReIndex() => performSafeCommand(e => fullReIndex(e));
 	public static void FullReIndex(List<LibraryBook> libraryBooks)

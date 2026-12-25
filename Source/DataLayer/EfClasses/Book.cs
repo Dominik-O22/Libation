@@ -130,7 +130,7 @@ public class Book
 	}
 
 	#region contributors, authors, narrators
-	internal HashSet<BookContributor> ContributorsLink { get; private set; }
+	internal HashSet<BookContributor> ContributorsLink { get; set; }
 
 	public IEnumerable<Contributor> Authors => ContributorsLink.ByRole(Role.Author).Select(bc => bc.Contributor).ToList();
 	public IEnumerable<Contributor> Narrators => ContributorsLink.ByRole(Role.Narrator).Select(bc => bc.Contributor).ToList();
@@ -190,7 +190,7 @@ public class Book
 	}
 
 	#region categories
-	internal HashSet<BookCategory> CategoriesLink { get; private set; }
+	internal HashSet<BookCategory> CategoriesLink { get; set; }
 
 	private ReadOnlyCollection<BookCategory>? _categoriesReadOnly;
 	public ReadOnlyCollection<BookCategory> Categories
@@ -222,7 +222,7 @@ public class Book
 	#endregion
 
 	#region series
-	private readonly HashSet<SeriesBook>? _seriesLink;
+	internal HashSet<SeriesBook>? _seriesLink;
 	public IEnumerable<SeriesBook> SeriesLink => _seriesLink?.ToList() ?? [];
 
 	public void UpsertSeries(Series series, string? order, DbContext? context = null)

@@ -651,7 +651,7 @@ public static class LibraryCommands
 			{
 				lb.IsDeleted = true;
 			}
-		});
+		}, removeLibraryBooks.OfType<LibraryBook>().ToList());
 
 		logTrashChange("Moved to trash", qtyChanges);
 		return qtyChanges;
@@ -674,7 +674,7 @@ public static class LibraryCommands
 				{
 					lb.IsDeleted = false;
 				}
-			});
+			}, libraryBooks.ToList());
 
 			logTrashChange("Restored from trash", qtyChanges);
 			return qtyChanges;
@@ -710,7 +710,7 @@ public static class LibraryCommands
 						.Where(f => productIds.Contains(f.AudibleProductId))
 						.AsEnumerable()
 						.Where(f => deleted.Contains((f.Account, f.AudibleProductId))));
-				});
+				}, libraryBooks.OfType<LibraryBook>().ToList());
 
 			logTrashChange("Permanently deleted", qtyChanges);
 			return qtyChanges;
@@ -722,7 +722,10 @@ public static class LibraryCommands
 		}
 	}
 
-	static int DoDbSizeChangeOperation(Action<LibationContext> action)
+	/// <param name="moved">
+	/// The only books <paramref name="action"/> adds or removes, and it changes no others. Null if any book can change.
+	/// </param>
+	static int DoDbSizeChangeOperation(Action<LibationContext> action, List<LibraryBook>? moved = null)
 	{
 		try
 		{
@@ -739,7 +742,7 @@ public static class LibraryCommands
 			}
 
 			if (library is not null)
-				finalizeLibrarySizeChange(library);
+				finalizeLibrarySizeChange(library, moved);
 			logTime("importIntoDbAsync -- post finalizeLibrarySizeChange");
 
 			return qtyChanges;
@@ -754,8 +757,14 @@ public static class LibraryCommands
 	#endregion
 
 	// call this whenever books are added or removed from library
-	private static void finalizeLibrarySizeChange(List<LibraryBook> library)
+	private static void finalizeLibrarySizeChange(List<LibraryBook> library, List<LibraryBook>? moved)
 	{
+		// Before the event, because the grid filters with the index.
+		if (moved is null)
+			SearchEngineCommands.OnLibrarySizeChanged(library);
+		else
+			SearchEngineCommands.OnBooksMoved(moved);
+
 		LibrarySizeChanged?.Invoke(null, library);
 	}
 

@@ -148,11 +148,18 @@ public static class FilePathCache
 		save();
 	}
 
-	public static void Insert(CacheEntry entry)
+	/// <summary>Every insert writes the whole file, so insert many entries together.</summary>
+	public static void Insert(IReadOnlyCollection<CacheEntry> entries)
 	{
 		lock (locker)
-			Cache.Add(entry.Id, entry);
-		Inserted?.Invoke(null, entry);
+		{
+			foreach (var entry in entries)
+				Cache.Add(entry.Id, entry);
+		}
+
+		foreach (var entry in entries)
+			Inserted?.Invoke(null, entry);
+
 		save();
 	}
 
