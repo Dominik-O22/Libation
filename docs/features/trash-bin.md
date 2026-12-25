@@ -22,6 +22,15 @@ Three ways, depending on how many books you mean:
 A removed book disappears from the grid, from search results, and from the counts in the status bar. That is
 the whole point, but it also means nothing about the main window will remind you the book exists.
 
+After a removal succeeds, Libation shows a notice saying the books were moved to the Trash Bin (not
+permanently deleted) and how to get them back: open **Settings > Trash Bin**, tick the books, and click
+**Restore**. The notice has a **Show this notice every time** checkbox; uncheck it to stop seeing it. You can
+turn it back on later with **Show a notice when books are removed from the library?** in
+**Settings > Import library**.
+
+The notice is only shown for books moved to the trash. Permanently deleting from the Trash Bin and
+removing Plus titles from your Audible account do not show it.
+
 ## Finding what you removed
 
 The status bar shows how many books are in the trash, and clicking it opens the trash bin:

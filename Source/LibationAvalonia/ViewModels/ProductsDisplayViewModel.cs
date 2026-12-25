@@ -430,9 +430,10 @@ public class ProductsDisplayViewModel : ViewModelBase
 
 		//The RemoveBooksAsync will fire LibrarySizeChanged, which calls ProductsDisplay2.Display(),
 		//so there's no need to remove books from the grid display here.
-		await booksToRemove.RemoveBooksAsync();
+		int removedCount = await booksToRemove.RemoveBooksAsync();
 
 		RemovableCountChanged?.Invoke(this, 0);
+		await LibationAvalonia.Dialogs.RemoveToTrashDialog.ShowIfNeededAsync(null, removedCount);
 	}
 
 	public async Task ScanAndRemoveBooksAsync(params Account[] accounts)

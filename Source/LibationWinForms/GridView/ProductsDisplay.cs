@@ -215,7 +215,11 @@ public partial class ProductsDisplay : UserControl
 		#region Remove from library
 
 		var removeMenuItem = new ToolStripMenuItem() { Text = ctx.RemoveText };
-		removeMenuItem.Click += async (_, _) => await RunLibraryOperationAsync(ctx.RemoveAsync, "Could not remove books from the library.");
+		removeMenuItem.Click += async (_, _) => await RunLibraryOperationAsync(async () =>
+		{
+			int removedCount = await ctx.RemoveAsync();
+			await RemoveToTrashDialog.ShowIfNeededAsync(this, removedCount);
+		}, "Could not remove books from the library.");
 		ctxMenu.Items.Add(removeMenuItem);
 
 		#endregion
@@ -400,7 +404,8 @@ public partial class ProductsDisplay : UserControl
 			return;
 
 		productsGrid.RemoveBooks(selectedBooks);
-		await booksToRemove.RemoveBooksAsync();
+		int removedCount = await booksToRemove.RemoveBooksAsync();
+		await RemoveToTrashDialog.ShowIfNeededAsync(this, removedCount);
 	}
 
 	public async Task ScanAndRemoveBooksAsync(params Account[] accounts)

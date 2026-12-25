@@ -205,7 +205,10 @@ public partial class Form1
 			"Remove books from Libation?");
 
 		if (confirmationResult is DialogResult.Yes)
-			await visibleLibraryBooks.RemoveBooksAsync();
+		{
+			int removedCount = await visibleLibraryBooks.RemoveBooksAsync();
+			await Dialogs.RemoveToTrashDialog.ShowIfNeededAsync(this, removedCount);
+		}
 	}
 
 	private async void productsDisplay_VisibleCountChanged(object sender, int qty)

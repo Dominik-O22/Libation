@@ -207,7 +207,10 @@ partial class MainVM
 			MessageBoxDefaultButton.Button2);
 
 		if (confirmationResult is DialogResult.Yes)
-			await visibleLibraryBooks.RemoveBooksAsync();
+		{
+			int removedCount = await visibleLibraryBooks.RemoveBooksAsync();
+			await LibationAvalonia.Dialogs.RemoveToTrashDialog.ShowIfNeededAsync(MainWindow, removedCount);
+		}
 	}
 
 	private async Task setLiberatedVisibleMenuItemAsync()

@@ -11,6 +11,8 @@ public partial class SettingsDialog
 	{
 		this.autoScanCb.Text = desc(nameof(config.AutoScan));
 		this.showImportedStatsCb.Text = desc(nameof(config.ShowImportedStats));
+		this.showRemoveToTrashNoticeCb.Text = desc(nameof(config.ShowRemoveToTrashNotice));
+		toolTip.SetToolTip(showRemoveToTrashNoticeCb, Configuration.GetHelpText(nameof(config.ShowRemoveToTrashNotice)));
 		this.useWebViewCb.Text = desc(nameof(config.UseWebView));
 		this.importEpisodesCb.Text = desc(nameof(config.ImportEpisodes));
 		this.importPlusTitlesCb.Text = desc(nameof(config.ImportPlusTitles));
@@ -20,6 +22,7 @@ public partial class SettingsDialog
 
 		autoScanCb.Checked = config.AutoScan;
 		showImportedStatsCb.Checked = config.ShowImportedStats;
+		showRemoveToTrashNoticeCb.Checked = config.ShowRemoveToTrashNotice;
 		useWebViewCb.Checked = config.UseWebView;
 		importEpisodesCb.Checked = config.ImportEpisodes;
 		importPlusTitlesCb.Checked = config.ImportPlusTitles;
@@ -30,6 +33,7 @@ public partial class SettingsDialog
 	{
 		config.AutoScan = autoScanCb.Checked;
 		config.ShowImportedStats = showImportedStatsCb.Checked;
+		config.ShowRemoveToTrashNotice = showRemoveToTrashNoticeCb.Checked;
 		config.ImportEpisodes = importEpisodesCb.Checked;
 		config.ImportPlusTitles = importPlusTitlesCb.Checked;
 		config.DownloadEpisodes = downloadEpisodesCb.Checked;

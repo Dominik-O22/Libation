@@ -388,7 +388,11 @@ public partial class ProductsDisplay : UserControl
 		args.ContextMenuItems.Add(new MenuItem
 		{
 			Header = ctx.RemoveText,
-			Command = ReactiveCommand.CreateFromTask(() => RunLibraryOperationAsync(ctx.RemoveAsync, "Could not remove books from the library."))
+			Command = ReactiveCommand.CreateFromTask(() => RunLibraryOperationAsync(async () =>
+			{
+				int removedCount = await ctx.RemoveAsync();
+				await Dialogs.RemoveToTrashDialog.ShowIfNeededAsync(this.GetParentWindow() as Window, removedCount);
+			}, "Could not remove books from the library."))
 		});
 
 		#endregion

@@ -195,6 +195,15 @@ public partial class Configuration
 			versions including alphas, betas, and
 			release candidates.
 			""" },
+		{nameof(ShowRemoveToTrashNotice), """
+			Removing books from your library moves them to the
+			Trash Bin instead of permanently deleting them. With
+			this enabled, Libation shows a notice explaining where
+			the books went and how to restore them.
+
+			Turn it off to stop showing that notice. Books are still
+			moved to the Trash Bin.
+			""" },
 		{nameof(DeviceRegistrationKind), """
 			Which virtual device Libation registers with Amazon
 			when you sign in.
