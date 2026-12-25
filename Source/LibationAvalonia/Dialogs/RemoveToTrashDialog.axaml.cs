@@ -1,6 +1,4 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using LibationFileManager;
 using LibationUiBase;
@@ -41,50 +39,11 @@ public partial class RemoveToTrashDialog : DialogWindow
 		{
 			owner = owner?.IsLoaded is true ? owner : null;
 			var dialog = new RemoveToTrashDialog(title, message, checkboxText, initialChecked);
-			await displayDialogAsync(dialog, owner);
+			await MessageBox.DisplayWindow(dialog, owner);
 			return dialog.ShowEveryTime;
 		});
 
 	public static Task<bool> ShowIfNeededAsync(Window? owner, int removedCount)
 		=> RemoveToTrashNoticeUi.ShowIfNeededAsync(removedCount, Configuration.Instance,
 			(title, message, checkboxText, initialChecked) => ShowAsync(owner, title, message, checkboxText, initialChecked));
-
-	private static async Task displayDialogAsync(RemoveToTrashDialog dialog, Window? owner)
-	{
-		if (owner is null)
-		{
-			if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-			{
-				if (desktop.MainWindow?.IsLoaded is true)
-					await dialog.ShowDialog(desktop.MainWindow);
-				else
-				{
-					var tcs = new TaskCompletionSource();
-					desktop.MainWindow = dialog;
-					dialog.Closed += (_, _) => tcs.SetResult();
-					dialog.Show();
-					await tcs.Task;
-				}
-			}
-			else
-			{
-				var window = new Window
-				{
-					IsVisible = false,
-					Height = 1,
-					Width = 1,
-					WindowDecorations = WindowDecorations.None,
-					ShowInTaskbar = false
-				};
-
-				window.Show();
-				await dialog.ShowDialog(window);
-				window.Close();
-			}
-		}
-		else
-		{
-			await dialog.ShowDialog(owner);
-		}
-	}
 }

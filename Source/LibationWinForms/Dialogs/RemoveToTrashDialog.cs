@@ -24,9 +24,10 @@ public class RemoveToTrashDialog : Form
 		MinimizeBox = false;
 		MaximizeBox = false;
 		ShowInTaskbar = false;
-		AutoScaleMode = AutoScaleMode.Font;
-		Font = SystemFonts.MessageBoxFont;
+		AutoScaleDimensions = new SizeF(96F, 96F);
+		AutoScaleMode = AutoScaleMode.Dpi;
 		BackColor = SystemColors.Window;
+		KeyPreview = true;
 
 		var iconBox = new PictureBox
 		{
@@ -68,11 +69,19 @@ public class RemoveToTrashDialog : Form
 
 		Controls.AddRange([iconBox, messageLbl, showEveryTimeCb, okBtn]);
 		AcceptButton = okBtn;
-		CancelButton = okBtn;
+
+		KeyDown += (_, e) =>
+		{
+			if (e.KeyCode == Keys.Escape)
+			{
+				DialogResult = DialogResult.Cancel;
+				Close();
+			}
+		};
 
 		FormClosed += (_, _) =>
 		{
-			// Closing with the X keeps the previous setting; only OK saves the checkbox state.
+			// Closing with Esc or the X keeps the previous setting; only OK saves the checkbox state.
 			if (DialogResult == DialogResult.OK)
 				ShowEveryTime = showEveryTimeCb.Checked;
 		};
