@@ -82,14 +82,27 @@ public class BookRecordsExportDefaultsTests
 	[TestMethod]
 	[DataRow("notes.xlsx", Configuration.ClipBookmarkFormat.Xlsx)]
 	[DataRow("notes.JSON", Configuration.ClipBookmarkFormat.Json)]
-	[DataRow("Vol. 2 - Records", Configuration.ClipBookmarkFormat.CSV)]
-	public void written_format_follows_the_file_extension(string fileName, Configuration.ClipBookmarkFormat expected)
-		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetFormat(fileName, fallback: Configuration.ClipBookmarkFormat.CSV));
+	[DataRow("Vol. 2 - Records", null)]
+	public void written_format_follows_the_file_extension(string fileName, Configuration.ClipBookmarkFormat? expected)
+		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetFormat(fileName));
 
 	[TestMethod]
-	[DataRow("Plain", "Plain - Records")]
+	// The suggestion was kept and CSV was picked.
+	[DataRow("Vol. 2 - Records.xlsx", true, "Vol. 2 - Records.csv", Configuration.ClipBookmarkFormat.CSV)]
+	[DataRow("Vol. 2 - Records.xlsx", false, "Vol. 2 - Records.xlsx", Configuration.ClipBookmarkFormat.Xlsx)]
+	// The user typed a name with a dot but no extension.
+	[DataRow("Vol. 2 clips", true, "Vol. 2 clips.csv", Configuration.ClipBookmarkFormat.CSV)]
+	[DataRow("Vol. 2 clips", false, "Vol. 2 clips", Configuration.ClipBookmarkFormat.CSV)]
+	// The user typed an extension.
+	[DataRow("mine.json", true, "mine.json", Configuration.ClipBookmarkFormat.Json)]
+	public void picked_format_applies_unless_the_user_typed_an_extension(string selected, bool canRename, string expectedName, Configuration.ClipBookmarkFormat expectedFormat)
+		=> Assert.AreEqual((expectedName, expectedFormat),
+			BookRecordsExportDefaults.ResolveTarget(selected, "Vol. 2 - Records.xlsx", Configuration.ClipBookmarkFormat.CSV, canRename));
+
+	[TestMethod]
+	[DataRow("Plain", "Plain - Records.xlsx")]
 	[DataRow("Saga Vol. 2", "Saga Vol. 2 - Records.xlsx")]
-	public void suggested_name_has_the_extension_when_the_title_contains_a_dot(string title, string expected)
+	public void suggested_name_has_the_extension(string title, string expected)
 		=> Assert.AreEqual(expected, BookRecordsExportDefaults.GetSuggestedFileName(
 			MockLibraryBook.CreateBook(title: title, subtitle: ""), Configuration.ClipBookmarkFormat.Xlsx));
 

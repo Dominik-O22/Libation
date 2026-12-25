@@ -220,7 +220,7 @@ public partial class BookRecordsDialog : Form
 
 			// A typed extension wins over the selected filter. FilterIndex is 1-based, NOT 0-based
 			var selectedFormat = BookRecordsExportDefaults.Formats[saveFileDialog.FilterIndex - 1];
-			switch (BookRecordsExportDefaults.GetFormat(saveFileDialog.FileName, fallback: selectedFormat))
+			switch (BookRecordsExportDefaults.GetFormat(saveFileDialog.FileName) ?? selectedFormat)
 			{
 				case Configuration.ClipBookmarkFormat.Xlsx:
 				default:

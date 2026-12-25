@@ -27,24 +27,40 @@ public static class BookRecordsExportDefaults
 	public static Configuration.ClipBookmarkFormat GetDefaultFormat(Configuration config)
 		=> config.DownloadClipsBookmarks ? config.ClipsBookmarksFileFormat : Configuration.ClipBookmarkFormat.Xlsx;
 
-	/// <summary>The format that matches the extension of the chosen file, or <paramref name="fallback"/> for any other extension.</summary>
-	public static Configuration.ClipBookmarkFormat GetFormat(string filePath, Configuration.ClipBookmarkFormat fallback)
+	/// <summary>The format that matches the extension of the chosen file, or null for any other extension.</summary>
+	public static Configuration.ClipBookmarkFormat? GetFormat(string filePath)
 		=> System.IO.Path.GetExtension(filePath).ToLowerInvariant() switch
 		{
 			".xlsx" => Configuration.ClipBookmarkFormat.Xlsx,
 			".csv" => Configuration.ClipBookmarkFormat.CSV,
 			".json" => Configuration.ClipBookmarkFormat.Json,
-			_ => fallback
+			_ => null
 		};
 
 	/// <summary>
-	/// File name to suggest. Save dialogs add the extension of the selected format, but not when the name already
-	/// seems to have one, as in "Vol. 2". Those names get the extension here.
+	/// File name to suggest, with its extension. On Linux an extension is otherwise added after the dialog has asked
+	/// about replacing an existing file, and not at all when the title contains a dot, as in "Vol. 2".
 	/// </summary>
 	public static string GetSuggestedFileName(LibraryBook libraryBook, Configuration.ClipBookmarkFormat format)
+		=> $"{libraryBook.Book.TitleWithSubtitle} - Records.{GetExtension(format)}";
+
+	/// <summary>
+	/// The file to write and its format, for save dialogs that don't change the extension when another format is picked.
+	/// A typed .xlsx, .csv or .json wins. Otherwise the file gets the extension of the format picked in the dialog.
+	/// </summary>
+	/// <param name="canRename">False when only the exact file the user chose may be written.</param>
+	public static (string FilePath, Configuration.ClipBookmarkFormat Format) ResolveTarget(string selectedPath, string suggestedFileName, Configuration.ClipBookmarkFormat pickedFormat, bool canRename)
 	{
-		var name = $"{libraryBook.Book.TitleWithSubtitle} - Records";
-		return System.IO.Path.HasExtension(name) ? $"{name}.{GetExtension(format)}" : name;
+		var formatOfName = GetFormat(selectedPath);
+		// The extension of an unchanged suggestion is ours, so it doesn't say what the user wants.
+		var isUnchangedSuggestion = System.IO.Path.GetFileName(selectedPath) == suggestedFileName;
+		if (formatOfName is { } format && (format == pickedFormat || !isUnchangedSuggestion || !canRename))
+			return (selectedPath, format);
+		if (!canRename)
+			return (selectedPath, pickedFormat);
+
+		var extension = "." + GetExtension(pickedFormat);
+		return (formatOfName is null ? selectedPath + extension : System.IO.Path.ChangeExtension(selectedPath, extension), pickedFormat);
 	}
 
 	/// <summary>File extension for a clips/bookmarks format, without the leading dot.</summary>

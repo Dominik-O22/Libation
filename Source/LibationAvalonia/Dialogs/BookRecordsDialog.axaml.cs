@@ -168,7 +168,7 @@ public partial class BookRecordsDialog : DialogWindow
 				Patterns = new[] { "*.json" },
 				AppleUniformTypeIdentifiers = new[] { "public.json" }
 			};
-			var allFilesFileType = new FilePickerFileType("All files (*.*)") { Patterns = new[] { "*" } };
+			var allFilesFileType = new FilePickerFileType("All files (*.*)") { Patterns = new[] { "*.*" } };
 
 			var defaultFileType = defaultFormat switch
 			{
@@ -178,11 +178,12 @@ public partial class BookRecordsDialog : DialogWindow
 				_ => xlsxFileType
 			};
 
+			var suggestedFileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat);
 			var saveFileDialog =
 			await Dispatcher.UIThread.InvokeAsync(() => new FilePickerSaveOptions
 			{
 				Title = "Where to export book records",
-				SuggestedFileName = BookRecordsExportDefaults.GetSuggestedFileName(libraryBook, defaultFormat),
+				SuggestedFileName = suggestedFileName,
 				SuggestedStartLocation = startLocation,
 				DefaultExtension = BookRecordsExportDefaults.GetExtension(defaultFormat),
 				SuggestedFileType = defaultFileType,
@@ -190,11 +191,20 @@ public partial class BookRecordsDialog : DialogWindow
 				FileTypeChoices = new[] { xlsxFileType, csvFileType, jsonFileType, allFilesFileType }
 			});
 
-			var selectedFile = (await StorageProvider.SaveFilePickerAsync(saveFileDialog))?.TryGetLocalPath();
+			var result = await StorageProvider.SaveFilePickerWithResultAsync(saveFileDialog);
+			if (result.File?.TryGetLocalPath() is not string selectedPath) return;
 
-			if (selectedFile is null) return;
+			var pickedFormat = result.SelectedFileType?.Patterns?.FirstOrDefault() is string pattern
+				? BookRecordsExportDefaults.GetFormat(pattern) ?? defaultFormat
+				: defaultFormat;
+			var (selectedFile, format) = BookRecordsExportDefaults.ResolveTarget(selectedPath, suggestedFileName, pickedFormat, canRename: !Configuration.IsFlatpakPortalPath(selectedPath));
 
-			switch (BookRecordsExportDefaults.GetFormat(selectedFile, fallback: defaultFormat))
+			// The dialog did not ask about this name.
+			if (selectedFile != selectedPath && System.IO.File.Exists(selectedFile)
+				&& await MessageBox.Show(this, $"This file already exists. Replace it?\r\n{selectedFile}", "Replace file", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+				return;
+
+			switch (format)
 			{
 				case Configuration.ClipBookmarkFormat.Xlsx:
 				default:

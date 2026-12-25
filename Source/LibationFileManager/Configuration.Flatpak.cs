@@ -133,6 +133,13 @@ public partial class Configuration
 	}
 
 	/// <summary>
+	/// Whether <paramref name="path"/> was opened up to the Flatpak sandbox by the document portal. A file picked in a save
+	/// dialog can then only be written under the name that was picked.
+	/// </summary>
+	public static bool IsFlatpakPortalPath(string? path)
+		=> IsRunningUnderFlatpak && IsPathInDirectories(path, GetFlatpakPortalDirectories());
+
+	/// <summary>
 	/// Whether <paramref name="path"/> is on a mount that is kept, according to <c>/proc/self/mountinfo</c>. Flatpak mounts
 	/// every shared host folder on top of its tmpfs, so this covers folders shared with <c>flatpak override</c> or Flatseal,
 	/// however they were named there.
