@@ -140,7 +140,8 @@ public partial class DirectoryOrCustomSelectControl : UserControl
 			AllowMultiple = false
 		};
 
-		var start = FolderPickerInitialPath.GetExistingDirectoryOrNull(tboxCustomDirPath.Text);
+		var customPath = tboxCustomDirPath.Text;
+		var start = await Task.Run(() => FolderPickerInitialPath.GetExistingDirectoryOrNull(customPath));
 		if (start is not null)
 		{
 			var loc = await window.StorageProvider.TryGetFolderFromPathAsync(start);

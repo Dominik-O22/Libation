@@ -4,6 +4,7 @@ using DataLayer;
 using LibationAvalonia.Dialogs;
 using LibationUiBase.Forms;
 using ReactiveUI;
+using LibationFileManager;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -174,6 +175,13 @@ partial class MainVM
 		var result = await dialog.ShowDialog<DialogResult>(MainWindow);
 		if (result != DialogResult.OK)
 			return;
+
+		// Without the folder every book would look missing
+		if (dialog.SetNotDownloaded && await Task.Run(() => AudibleFileStorage.BooksDirectory) is null)
+		{
+			await MessageBox.Show($"Libation can't open the Books location, so it can't tell which books are missing:\n{Configuration.Instance.Books}", "Books Location Unavailable", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			return;
+		}
 
 		var bulkSetStatus = new BulkSetDownloadStatus(ProductsDisplay.GetVisibleBookEntries(), dialog.SetDownloaded, dialog.SetNotDownloaded);
 		var count = await Task.Run(bulkSetStatus.Discover);

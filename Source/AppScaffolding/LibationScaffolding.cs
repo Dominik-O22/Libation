@@ -380,7 +380,8 @@ public static class LibationScaffolding
 			config.CheckForUpgradesAtStartup,
 			config.UseCoverAsFolderIcon,
 			config.LibationFiles,
-			AudibleFileStorage.BooksDirectory,
+			// The setting, not AudibleFileStorage.BooksDirectory: that one creates the folder, and this runs on the UI thread
+			BooksDirectory = config.Books,
 
 			config.InProgress,
 
