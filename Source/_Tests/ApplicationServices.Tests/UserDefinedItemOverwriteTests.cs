@@ -4,6 +4,7 @@ using LibationFileManager;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace ApplicationServices.Tests;
@@ -44,6 +45,20 @@ public class UserDefinedItemOverwriteTests
 	}
 
 	private static LibraryBook Load() => DbContexts.GetLibraryBook_Flat_NoTracking(Asin)!;
+
+	[TestMethod]
+	public async Task a_forced_download_that_was_not_saved_does_not_reach_the_search_index()
+	{
+		await Load().UpdateBookStatusAsync(LiberatedStatus.Liberated);
+		SearchEngineCommands.FullReIndex();
+
+		var grid = Load();
+		grid.Book.UserDefinedItem.BookStatus = LiberatedStatus.NotLiberated;
+		await grid.UpdateTagsAsync("edited");
+		SearchEngineCommands.UpdateBooks([grid]);
+
+		Assert.AreEqual(1, SearchEngineCommands.Search("liberated AND tags:edited").Docs.Count());
+	}
 
 	[TestMethod]
 	public async Task a_finished_download_keeps_tags_edited_while_it_was_queued()

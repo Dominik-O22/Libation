@@ -85,6 +85,19 @@ public static class LibraryBookQueries
 				lb.Book.Supplements.Any()))
 			.ToList();
 
+		/// <summary>The books of a detached selection as they are in the database. Books in the trash are left out.</summary>
+		public List<LibraryBook> GetSavedBooks(IEnumerable<LibraryBook> selection)
+		{
+			var ids = selection.Select(lb => lb.BookId).ToHashSet();
+			var library = context.LibraryBooks.AsNoTrackingWithIdentityResolution().GetLibrary();
+
+			// Looking up a book by id costs several times what reading it with the whole library does, and each id
+			// is a query parameter, which databases limit.
+			return ids.Count <= 1000
+				? library.Where(lb => ids.Contains(lb.BookId)).ToList()
+				: library.AsEnumerable().Where(lb => ids.Contains(lb.BookId)).ToList();
+		}
+
 		public LibraryBook? GetLibraryBook_Flat_NoTracking(string productId, bool caseSensative = true, string? account = null)
 		{
 			var libraryQuery

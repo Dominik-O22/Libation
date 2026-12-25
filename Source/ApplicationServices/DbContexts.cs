@@ -127,6 +127,13 @@ public static class DbContexts
 		return context.GetBackupStates();
 	}
 
+	/// <summary>Reads these books again, without the changes that were made to a copy but not saved.</summary>
+	public static List<LibraryBook> GetSavedBooks(IEnumerable<LibraryBook> selection)
+	{
+		using var context = GetContext();
+		return context.GetSavedBooks(selection);
+	}
+
 	public static List<LibraryBook> GetUnliberated_Flat_NoTracking()
 	{
 		using var context = GetContext();
