@@ -630,10 +630,15 @@ public class ConversionSettingsTransferTests
 	public void Import_ReplacesOrSkipsExtraReplacementStringsWithIllegalCharacters()
 	{
 		SimulateNtfsInvalidFilenameCharacters();
-		var root = ExportJObject(CreateConfigWithSettings());
-		var replacements = (JArray)((JObject)root["settings"]!)["ReplacementCharacters"]!["Replacement"]!;
-		replacements.Add(new JObject { ["CharacterToReplace"] = "?", ["ReplacementString"] = "x\"y", ["Description"] = "Custom Question" });
-		replacements.Add(new JObject { ["CharacterToReplace"] = "~", ["ReplacementString"] = "a/b", ["Description"] = "Custom Tilde" });
+		var entries = ReplacementCharacters.Default(ntfs: false).Replacements
+			.Select(r => new Replacement(r.CharacterToReplace, r.ReplacementString, r.Description) { Mandatory = r.Mandatory })
+			.ToList();
+		entries.Add(new Replacement('?', "x\"y", "Custom Question"));
+		entries.Add(new Replacement('~', "a/b", "Custom Tilde"));
+		var root = CreateRootWithSettings(new JObject
+		{
+			["ReplacementCharacters"] = JToken.FromObject(new ReplacementCharacters { Replacements = entries })
+		});
 
 		var target = Configuration.CreateMockInstance();
 		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
