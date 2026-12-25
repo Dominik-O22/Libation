@@ -32,14 +32,30 @@ public abstract class GridEntry : ReactiveObject
 	#region Model properties exposed to the view
 
 	protected bool? remove = false;
-	private Lazy<object?>? _lazyCover;
+	private Func<object?>? _loadCover;
+	private WeakReference<object>? _cover;
 	private Rating? _myRating;
 	public abstract bool? Remove { get; set; }
 	public EntryStatus? Liberate { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public string? PurchaseDate { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
 	public string? Length { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
 	public LastDownloadStatus? LastDownload { get => field; protected set => RaiseAndSetIfChanged(ref field, value); }
-	public object? Cover { get => _lazyCover?.Value; }
+	/// <summary>
+	/// Loaded when a row is shown, and only kept while something shows it. Decoded, the covers of a large library
+	/// take more memory than the rest of the grid.
+	/// </summary>
+	public object? Cover
+	{
+		get
+		{
+			if (_cover?.TryGetTarget(out var cover) is true)
+				return cover;
+
+			cover = _loadCover?.Invoke();
+			_cover = cover is null ? null : new(cover);
+			return cover;
+		}
+	}
 	public string? Series { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public SeriesOrder? SeriesOrder { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
 	public string? Title { get => field; private set => RaiseAndSetIfChanged(ref field, value); }
@@ -262,23 +278,24 @@ public abstract class GridEntry : ReactiveObject
 
 	protected void LoadCover()
 	{
-		// Get cover art. If it's default, subscribe to PictureCached
-
 		var picId = Book.PictureId ?? Book.PictureLarge;
 		if (picId is null)
 		{
 			// no picture id at all, use built-in default
-			_lazyCover = new Lazy<object?>(() => BaseUtil.LoadImage(null, PictureSize._80x80));
+			_loadCover = () => BaseUtil.LoadImage(null, PictureSize._80x80);
 		}
 		else
 		{
-			(bool isDefault, byte[] picture) = PictureStorage.GetPicture(new PictureDefinition(picId, PictureSize._80x80));
+			var definition = new PictureDefinition(picId, PictureSize._80x80);
 
-			if (isDefault)
+			// Download missing covers now, not when their row is first shown.
+			if (!PictureStorage.IsDownloaded(definition))
+			{
 				PictureStorage.PictureCached += PictureStorage_PictureCached;
+				PictureStorage.GetPicture(definition);
+			}
 
-			// Mutable property. Set the field so PropertyChanged isn't fired.
-			_lazyCover = new Lazy<object?>(() => BaseUtil.LoadImage(picture, PictureSize._80x80));
+			_loadCover = () => BaseUtil.LoadImage(PictureStorage.ReadPicture(definition), PictureSize._80x80);
 		}
 	}
 
@@ -294,7 +311,9 @@ public abstract class GridEntry : ReactiveObject
 		// logic validation
 		if (e.Definition.PictureId == Book.PictureId)
 		{
-			_lazyCover = new Lazy<object?>(() => BaseUtil.LoadImage(e.Picture, PictureSize._80x80));
+			if (!PictureStorage.IsDownloaded(e.Definition))
+				_loadCover = () => BaseUtil.LoadImage(e.Picture, PictureSize._80x80);
+			_cover = null;
 			RaisePropertyChanged(nameof(Cover));
 			PictureStorage.PictureCached -= PictureStorage_PictureCached;
 		}
