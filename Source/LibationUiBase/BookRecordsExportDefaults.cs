@@ -1,5 +1,6 @@
 using DataLayer;
 using FileLiberator;
+using FileManager;
 using LibationFileManager;
 
 namespace LibationUiBase;
@@ -38,9 +39,9 @@ public static class BookRecordsExportDefaults
 	}
 
 	/// <summary>
-	/// Folder the export dialog should open in: the book's own folder, where the automatic
-	/// clips/bookmarks download writes, when it exists. A book that has not been downloaded yet falls
-	/// back to the Books directory, or null to leave the dialog's own default when Books is not set.
+	/// Folder the export dialog should open in: the folder that holds the book's audio file, or else the
+	/// folder the current naming template gives it. A book that has not been downloaded yet falls back
+	/// to the Books directory, or null to leave the dialog's own default when Books is not set.
 	/// </summary>
 	public static string? GetDefaultDirectory(LibraryBook libraryBook, Configuration? config = null)
 	{
@@ -49,27 +50,16 @@ public static class BookRecordsExportDefaults
 		string? bookDirectory = null;
 		try
 		{
-			bookDirectory = AudibleFileStorage.Audio.GetDestinationDirectory(libraryBook, config);
+			// The audio file may be somewhere else than the current template says, if the template changed or the book was moved.
+			bookDirectory
+				= FolderPickerInitialPath.GetExistingDirectoryOrNull(System.IO.Path.GetDirectoryName(AudibleFileStorage.Audio.GetPath(libraryBook.Book.AudibleProductId)))
+				?? FolderPickerInitialPath.GetExistingDirectoryOrNull(AudibleFileStorage.Audio.GetDestinationDirectory(libraryBook, config));
 		}
 		catch (Exception ex)
 		{
 			Serilog.Log.Logger.Warning(ex, "Could not determine the clips and bookmarks directory for {Book}", libraryBook.Book.TitleWithSubtitle);
 		}
 
-		if (bookDirectory is not null)
-		{
-			var directory = ToUnprefixedPath(bookDirectory);
-			if (System.IO.Directory.Exists(directory))
-				return directory;
-		}
-
-		var booksDirectory = config.Books?.PathWithoutPrefix;
-		return !string.IsNullOrWhiteSpace(booksDirectory) && System.IO.Directory.Exists(booksDirectory)
-			? booksDirectory
-			: null;
+		return bookDirectory ?? FolderPickerInitialPath.GetExistingDirectoryOrNull(config.Books?.Path);
 	}
-
-	// Folder templates build Windows paths with the long-path prefix; file pickers expect the plain path.
-	private static string ToUnprefixedPath(string path)
-		=> path.StartsWith(@"\\?\") ? path[4..] : path;
 }

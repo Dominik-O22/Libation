@@ -81,6 +81,18 @@ public class BookRecordsExportDefaultsTests
 	}
 
 	[TestMethod]
+	public void default_directory_is_where_the_audio_file_is_when_the_template_points_elsewhere()
+	{
+		var libraryBook = MockLibraryBook.CreateBook(title: "Moved Book", subtitle: "");
+		var movedTo = Path.Combine(booksDir, "Moved By Hand");
+		Directory.CreateDirectory(movedTo);
+		File.WriteAllBytes(Path.Combine(movedTo, $"Moved Book [{libraryBook.Book.AudibleProductId}].m4b"), [0]);
+		AudibleFileStorage.Audio.Refresh();
+
+		Assert.AreEqual(Normalize(movedTo), BookRecordsExportDefaults.GetDefaultDirectory(libraryBook));
+	}
+
+	[TestMethod]
 	public void default_directory_falls_back_to_books_directory_when_the_book_folder_does_not_exist()
 	{
 		var libraryBook = MockLibraryBook.CreateBook(title: "Not Downloaded Yet", subtitle: "");
