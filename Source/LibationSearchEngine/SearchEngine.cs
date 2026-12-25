@@ -21,6 +21,7 @@ public class SearchEngine
 
 	public const string _ID_ = "_ID_";
 	public const string TAGS = "tags";
+	public const string TITLE = "title";
 	// special field for each book which includes all major parts of the book's metadata. enables non-targetting searching
 	public const string ALL = "all";
 
@@ -170,9 +171,9 @@ public class SearchEngine
 	}
 
 	/// <summary>
-	/// How many books the index holds, or -1 when there is no index to read. Every write to the index is a
-	/// full rebuild, so this should always equal the number of books a rebuild would write; when it is short,
-	/// the missing books are invisible to search and are hidden from the grid by any negated filter.
+	/// How many books the index holds, or -1 when there is no index to read. This should always equal the number
+	/// of books a rebuild would write; when it is short, the missing books are invisible to search and are hidden
+	/// from the grid by any negated filter.
 	/// </summary>
 	public int GetIndexedBookCount()
 	{
@@ -197,38 +198,46 @@ public class SearchEngine
 	/// </summary>
 	private IndexWriter openWriterForRebuild(Lucene.Net.Store.Directory index, StandardAnalyzer analyzer, bool overwrite)
 	{
+		IndexWriter open() => new(index, analyzer, overwrite || !IndexReader.IndexExists(index), IndexWriter.MaxFieldLength.UNLIMITED);
+
+		try
+		{
+			return waitOutLockConflicts(open);
+		}
+		catch (Exception ex) when (!isTransientLockConflict(ex))
+		{
+			// Passing overwrite/create to IndexWriter does not repair an unreadable index: its IndexFileDeleter
+			// reads every segments_* file in the directory and only tolerates missing ones, so a single unreadable
+			// segments file -- even a stale one from an older commit -- keeps the whole directory unusable until it
+			// is deleted. This is a full re-index, so nothing on disk is worth preserving.
+			// warning, not error: the index is a cache of the database, so rebuilding it resolves this
+			Serilog.Log.Logger.Warning(ex, "Search index at {Path} could not be opened. Deleting it and rebuilding from the library.", SearchEngineDirectory);
+
+			if (deleteAllSearchIndexFiles(SearchEngineDirectory) is { Count: > 0 } undeletable)
+				throw new IOException($"The search index at '{SearchEngineDirectory}' is damaged and could not be deleted automatically. Close Libation, delete that folder, then restart. Undeletable file(s): {string.Join(", ", undeletable)}", ex);
+
+			// the repair, not the failed open, gets a fresh allowance of lock retries
+			return waitOutLockConflicts(open);
+		}
+	}
+
+	private static IndexWriter waitOutLockConflicts(Func<IndexWriter> open)
+	{
 		// Exponential backoff for lock conflicts: 400 ms, 800 ms, 1600 ms, 3200 ms. 6.4 sec total before giving up.
 		const int maxAttempts = 5;
 		const int baseDelayMs = 400;
-		var repairsRemaining = 1;
 
 		for (var attempt = 1; ; attempt++)
 		{
 			try
 			{
-				var createNewIndex = overwrite || !IndexReader.IndexExists(index);
-				return new IndexWriter(index, analyzer, createNewIndex, IndexWriter.MaxFieldLength.UNLIMITED);
+				return open();
 			}
 			catch (Exception ex) when (isTransientLockConflict(ex) && attempt < maxAttempts)
 			{
 				var delayMs = baseDelayMs * (1 << (attempt - 1));
 				Serilog.Log.Logger.Warning(ex, "Search index lock conflict (attempt {Attempt}/{Max}), retrying in {Delay}ms", attempt, maxAttempts, delayMs);
 				Thread.Sleep(delayMs);
-			}
-			catch (Exception ex) when (!isTransientLockConflict(ex) && repairsRemaining-- > 0)
-			{
-				// Passing overwrite/create to IndexWriter does not repair an unreadable index: its IndexFileDeleter
-				// reads every segments_* file in the directory and only tolerates missing ones, so a single unreadable
-				// segments file -- even a stale one from an older commit -- keeps the whole directory unusable until it
-				// is deleted. This is a full re-index, so nothing on disk is worth preserving.
-				// warning, not error: the index is a cache of the database, so rebuilding it resolves this
-				Serilog.Log.Logger.Warning(ex, "Search index at {Path} could not be opened. Deleting it and rebuilding from the library.", SearchEngineDirectory);
-
-				if (deleteAllSearchIndexFiles(SearchEngineDirectory) is { Count: > 0 } undeletable)
-					throw new IOException($"The search index at '{SearchEngineDirectory}' is damaged and could not be deleted automatically. Close Libation, delete that folder, then restart. Undeletable file(s): {string.Join(", ", undeletable)}", ex);
-
-				// the repair, not the failed open, gets a fresh allowance of lock retries
-				attempt = 0;
 			}
 		}
 	}
@@ -301,21 +310,37 @@ public class SearchEngine
 		SearchEngineDirectory = directory ?? new DirectoryInfo(Configuration.Instance.LibationFiles.Location).CreateSubdirectoryEx("SearchEngine").FullName;
 	}
 
-	/// <summary>Long running. Use await Task.Run(() => UpdateBook(productId))</summary>
-	public void UpdateBook(LibationContext context, string productId)
+	/// <summary>
+	/// Replaces the entries of these books, or adds the missing ones. All of them go into one commit, which costs
+	/// more than indexing a book does.
+	/// </summary>
+	/// <param name="books">As they are in the database. Any other copy can hold changes which were not saved.</param>
+	public void UpdateBooks(IEnumerable<LibraryBook> books)
 	{
-		if (context.GetLibraryBook_Flat_NoTracking(productId) is not { } libraryBook)
-			return;
-
-		var document = createBookIndexDocument(libraryBook);
-		var createNewIndex = false;
-
-		var term = new Term(_ID_, productId);
 		using var index = getIndex();
+
+		// Throws if a data file is damaged. A writer would not notice until it commits, and then it never releases
+		// the write lock, which also blocks the rebuild that repairs the index.
+		IndexReader.Open(index, readOnly: true).Dispose();
+
 		using var analyzer = new StandardAnalyzer(Version);
-		using var ixWriter = new IndexWriter(index, analyzer, createNewIndex, IndexWriter.MaxFieldLength.UNLIMITED);
-		ixWriter.DeleteDocuments(term);
-		ixWriter.AddDocument(document);
+		using var ixWriter = waitOutLockConflicts(() => new IndexWriter(index, analyzer, create: false, IndexWriter.MaxFieldLength.UNLIMITED));
+
+		foreach (var book in books)
+		{
+			Document document;
+			try
+			{
+				document = createBookIndexDocument(book);
+			}
+			catch (Exception ex)
+			{
+				// As in a rebuild, one bad book must not cost the others their update.
+				Serilog.Log.Logger.Error(ex, "Could not update {Book} in the search index. Search and filter use its old details.", describeForLog(book));
+				continue;
+			}
+			ixWriter.UpdateDocument(new Term(_ID_, book.Book.AudibleProductId), document);
+		}
 	}
 
 	private static Document createBookIndexDocument(LibraryBook libraryBook)
@@ -325,91 +350,13 @@ public class SearchEngine
 		foreach (var rule in FieldIndexRules)
 			doc.AddIndexRule(rule, libraryBook);
 
-		setAllField(doc);
+		addAllField(doc);
 		return doc;
 	}
 
-	/// <summary>Concatenates the other fields into the default 'all' field, replacing what it held before.</summary>
-	private static void setAllField(Document doc)
-	{
-		doc.RemoveField(ALL);
-		doc.AddAnalyzed(ALL, string.Join(" ", FieldIndexRules.Select(doc.GetStoredValue).OfType<string>()));
-	}
-
-	// update single document entry
-	// all fields, including 'tags' are case-specific
-	public void UpdateTags(string productId, string tags) => updateAnalyzedField(productId, TAGS, tags);
-
-	// all fields are case-specific
-	private void updateAnalyzedField(string productId, string fieldName, string newValue)
-		=> updateDocument(
-			productId,
-			d =>
-			{
-				d.RemoveField(fieldName.ToLower());
-				d.AddAnalyzed(fieldName, newValue);
-			});
-
-	// update single document entry
-	public void UpdateLiberatedStatus(LibraryBook book)
-		=> updateDocument(
-			book.Book.AudibleProductId,
-			d =>
-			{
-				if (FieldIndexRules.GetRuleByFieldName("IsLiberated") is { } lib)
-				{
-					d.RemoveRule(lib);
-					d.AddIndexRule(lib, book);
-				}
-				if (FieldIndexRules.GetRuleByFieldName("LiberatedError") is { } libError)
-				{
-					d.RemoveRule(libError);
-					d.AddIndexRule(libError, book);
-				}
-				if (FieldIndexRules.GetRuleByFieldName(nameof(UserDefinedItem.LastDownloaded)) is { } lastDl)
-				{
-					d.RemoveRule(lastDl);
-					d.AddIndexRule(lastDl, book);
-				}
-			});
-
-	public void UpdateUserRatings(LibraryBook book)
-		=> updateDocument(
-			book.Book.AudibleProductId,
-			d =>
-		{
-			if (FieldIndexRules.GetRuleByFieldName("UserRating") is { } rating)
-			{
-				d.RemoveRule(rating);
-				d.AddIndexRule(rating, book);
-			}
-		});
-
-	private void updateDocument(string productId, Action<Document> action)
-	{
-		var productTerm = new Term(_ID_, productId);
-
-		using var index = getIndex();
-
-		// get existing document
-		using var searcher = new IndexSearcher(index);
-		var query = new TermQuery(productTerm);
-		var docs = searcher.Search(query, 1);
-		var scoreDoc = docs.ScoreDocs.SingleOrDefault();
-		if (scoreDoc is null)
-			return;
-		var document = searcher.Doc(scoreDoc.Doc);
-
-		// perform update
-		action(document);
-		setAllField(document);
-
-		// update index
-		var createNewIndex = false;
-		using var analyzer = new StandardAnalyzer(Version);
-		using var ixWriter = new IndexWriter(index, analyzer, createNewIndex, IndexWriter.MaxFieldLength.UNLIMITED);
-		ixWriter.UpdateDocument(productTerm, document, analyzer);
-	}
+	/// <summary>Concatenates the other fields into the default 'all' field.</summary>
+	private static void addAllField(Document doc)
+		=> doc.AddAnalyzed(ALL, string.Join(" ", FieldIndexRules.Select(doc.GetStoredValue).OfType<string>()));
 	#endregion
 
 	// the workaround which allows displaying all books when query is empty
@@ -431,6 +378,21 @@ public class SearchEngine
 		return results;
 	}
 
+	/// <summary>
+	/// Reads only the fields a <see cref="ScoreDocExplicit"/> exposes, and stops once it has them. The index stores
+	/// every field of every book, and a filter such as <c>-absent</c> hits the whole library.
+	/// Counts the fields it has seen, so each document needs its own.
+	/// </summary>
+	private sealed class HitFieldSelector : FieldSelector
+	{
+		private int remaining = 2;
+
+		public FieldSelectorResult Accept(string fieldName)
+			=> fieldName is not (_ID_ or TITLE) ? FieldSelectorResult.NO_LOAD
+			: --remaining == 0 ? FieldSelectorResult.LOAD_AND_BREAK
+			: FieldSelectorResult.LOAD;
+	}
+
 	private SearchResultSet generalSearch(string searchString, StandardAnalyzer analyzer)
 	{
 		var defaultField = ALL;
@@ -444,7 +406,7 @@ public class SearchEngine
 		var docs = searcher
 			.Search(query, searcher.MaxDoc + 1)
 			.ScoreDocs
-			.Select(ds => new ScoreDocExplicit(searcher.Doc(ds.Doc), ds.Score))
+			.Select(ds => new ScoreDocExplicit(searcher.Doc(ds.Doc, new HitFieldSelector()), ds.Score))
 			.ToList();
 		var queryString = query.ToString();
 		Serilog.Log.Logger.Debug("query: {@DebugInfo}", new { queryString });
@@ -487,14 +449,7 @@ public class SearchEngine
 		//for (int i = 0; i < docs.Docs.Count(); i++)
 		//{
 		//    var sde = docs.Docs.First();
-
-		//    Document doc = sde.Doc;
-		//    float score = sde.Score;
-
-		//    Serilog.Log.Logger.Debug($"{(i + 1)}) score={score}. Fields:");
-		//    var allFields = doc.GetFields();
-		//    foreach (var f in allFields)
-		//        Serilog.Log.Logger.Debug($"   [{f.Name}]={f.StringValue}");
+		//    Serilog.Log.Logger.Debug($"{(i + 1)}) score={sde.Score} id={sde.ProductId} title={sde.Title}");
 		//}
 	}
 	#endregion

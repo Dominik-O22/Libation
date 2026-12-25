@@ -9,6 +9,9 @@ namespace DataLayer;
 // only library importing should directly query Book. All else should use LibraryBook
 public static class LibraryBookQueries
 {
+	/// <summary>The few columns it takes to count a book as backed up or not.</summary>
+	public readonly record struct BackupState(string AudibleProductId, bool AbsentFromLastScan, LiberatedStatus BookStatus, LiberatedStatus? PdfStatus, bool HasPdf);
+
 	private static System.Linq.Expressions.Expression<System.Func<LibraryBook, bool>> IsUnLiberatedExpression { get; }
 		= lb =>
 		!lb.AbsentFromLastScan &&
@@ -64,6 +67,36 @@ public static class LibraryBookQueries
 			.Where(lb => lb.Book.ContentType != ContentType.Parent || includeParents)
 			.AsEnumerable()
 			.ToList();
+
+		/// <summary>
+		/// The <see cref="BackupState"/> of the same rows as <see cref="GetLibrary_Flat_NoTracking"/> without the
+		/// podcast parents. No entities are loaded, which is most of the cost of reading a large library.
+		/// </summary>
+		public List<BackupState> GetBackupStates()
+			=> context
+			.LibraryBooks
+			.AsNoTracking()
+			.Where(lb => !lb.IsDeleted && lb.Book.ContentType != ContentType.Parent)
+			.Select(lb => new BackupState(
+				lb.Book.AudibleProductId,
+				lb.AbsentFromLastScan,
+				lb.Book.UserDefinedItem.BookStatus,
+				lb.Book.UserDefinedItem.PdfStatus,
+				lb.Book.Supplements.Any()))
+			.ToList();
+
+		/// <summary>The books of a detached selection as they are in the database. Books in the trash are left out.</summary>
+		public List<LibraryBook> GetSavedBooks(IEnumerable<LibraryBook> selection)
+		{
+			var ids = selection.Select(lb => lb.BookId).ToHashSet();
+			var library = context.LibraryBooks.AsNoTrackingWithIdentityResolution().GetLibrary();
+
+			// Looking up a book by id costs several times what reading it with the whole library does, and each id
+			// is a query parameter, which databases limit.
+			return ids.Count <= 1000
+				? library.Where(lb => ids.Contains(lb.BookId)).ToList()
+				: library.AsEnumerable().Where(lb => ids.Contains(lb.BookId)).ToList();
+		}
 
 		public LibraryBook? GetLibraryBook_Flat_NoTracking(string productId, bool caseSensative = true, string? account = null)
 		{
