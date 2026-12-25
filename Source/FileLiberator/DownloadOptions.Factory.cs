@@ -331,11 +331,7 @@ public partial class DownloadOptions
 			stripBranding(chapters, chapterInfo.BrandIntroDurationMs, chapterInfo.BrandOutroDurationMs);
 
 		if (config.SplitFilesByChapter)
-		{
 			combineShortChapters(chapters, config.MinimumFileDuration * 1000L);
-			if (config.MaximumFileDuration > 0)
-				splitLongChapters(chapters, config.MaximumFileDuration * 1000L);
-		}
 
 		var dlOptions = new DownloadOptions(config, libraryBook, licInfo)
 		{
@@ -531,40 +527,31 @@ public partial class DownloadOptions
 		}
 	}
 
-	public static void splitLongChapters(List<Chapter> chapters, long maxChapterLengthMs)
+	/// <summary>
+	/// Splits every chapter longer than <paramref name="maxDuration"/> into the fewest equal parts that fit. Equal
+	/// parts are always longer than half the limit, so a chapter never leaves a tiny leftover file.
+	/// </summary>
+	internal static Mpeg4Lib.ChapterInfo splitLongChapters(Mpeg4Lib.ChapterInfo chapters, TimeSpan maxDuration)
 	{
-		if (maxChapterLengthMs <= 0)
-			return;
-
-		for (int i = 0; i < chapters.Count; i++)
+		var split = new Mpeg4Lib.ChapterInfo(chapters.StartOffset);
+		foreach (var chapter in chapters)
 		{
-			if (chapters[i].LengthMs <= maxChapterLengthMs)
-				continue;
-
-			var original = chapters[i];
-			int totalParts = (int)((original.LengthMs - 1) / maxChapterLengthMs + 1);
-			var parts = new List<Chapter>(totalParts);
-			long offset = original.StartOffsetMs;
-			long remaining = original.LengthMs;
-
-			for (int part = 1; part <= totalParts; part++)
+			if (chapter.Duration <= maxDuration)
 			{
-				long partLength = Math.Min(remaining, maxChapterLengthMs);
-				parts.Add(new Chapter
-				{
-					Title = $"{original.Title} (Part {part} of {totalParts})",
-					StartOffsetMs = offset,
-					StartOffsetSec = offset / 1000,
-					LengthMs = partLength,
-				});
-				offset += partLength;
-				remaining -= partLength;
+				split.AddChapter(chapter.Title, chapter.Duration);
+				continue;
 			}
 
-			chapters.RemoveAt(i);
-			chapters.InsertRange(i, parts);
-			i += parts.Count - 1;
+			var partCount = (chapter.Duration.Ticks - 1) / maxDuration.Ticks + 1;
+			var remaining = chapter.Duration;
+			for (var part = 1; part <= partCount; part++)
+			{
+				var duration = TimeSpan.FromTicks(remaining.Ticks / (partCount - part + 1));
+				split.AddChapter($"{chapter.Title} (Part {part} of {partCount})", duration);
+				remaining -= duration;
+			}
 		}
+		return split;
 	}
 
 	public static void stripBranding(List<Chapter> chapters, long introMs, long outroMs)
