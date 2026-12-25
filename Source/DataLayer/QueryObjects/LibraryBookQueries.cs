@@ -165,7 +165,7 @@ public static class LibraryBookQueries
 				// owned items are always loaded. eg: book.UserDefinedItem, book.Supplements
 				.Include(le => le.Book).ThenInclude(b => b.SeriesLink).ThenInclude(sb => sb.Series)
 				.Include(le => le.Book).ThenInclude(b => b.ContributorsLink).ThenInclude(c => c.Contributor)
-				.Include(le => le.Book).ThenInclude(b => b.CategoriesLink).ThenInclude(c => c.CategoryLadder).ThenInclude(c => c._categories);
+				.Include(le => le.Book).ThenInclude(b => b.CategoriesLink).ThenInclude(bc => bc.CategoryLadder).ThenInclude(cl => cl.CategoriesLink).ThenInclude(link => link.Category);
 	}
 
 	extension(IEnumerable<LibraryBook> libraryBooks)

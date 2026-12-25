@@ -73,16 +73,29 @@ public class CopyDbOptionsTests
 		Assert.AreEqual(8, columns.Count, string.Join(", ", columns.Select(c => $"{c.Table}.{c.Column}")));
 	}
 	[TestMethod]
-	public async Task copydb_reads_the_implicit_category_category_ladder_links()
+	public async Task copydb_reads_the_category_category_ladder_links_with_their_position()
 	{
 		using var source = LibationContextFactory.CreateSqlite("Data Source=:memory:");
 		await source.Database.OpenConnectionAsync();
-		await source.Database.ExecuteSqlRawAsync("""CREATE TABLE "CategoryCategoryLadder" ("_categoriesCategoryId" INTEGER NOT NULL, "_categoryLaddersCategoryLadderId" INTEGER NOT NULL)""");
-		await source.Database.ExecuteSqlRawAsync("""INSERT INTO "CategoryCategoryLadder" VALUES (7, 11), (8, 11)""");
+		await source.Database.ExecuteSqlRawAsync("""CREATE TABLE "CategoryCategoryLadder" ("_categoriesCategoryId" INTEGER NOT NULL, "_categoryLaddersCategoryLadderId" INTEGER NOT NULL, "Position" INTEGER NOT NULL)""");
+		await source.Database.ExecuteSqlRawAsync("""INSERT INTO "CategoryCategoryLadder" VALUES (7, 11, 0), (8, 11, 1)""");
 
 		var links = await CopyDbOptions.ReadCategoryCategoryLaddersAsync(source);
 
-		CollectionAssert.AreEquivalent(new[] { (7, 11), (8, 11) }, links);
+		CollectionAssert.AreEquivalent(new[] { (7, 11, 0), (8, 11, 1) }, links);
+	}
+
+	[TestMethod]
+	public async Task copydb_writes_the_category_category_ladder_links_with_their_position()
+	{
+		using var destination = LibationContextFactory.CreateSqlite("Data Source=:memory:;Foreign Keys=False");
+		await destination.Database.OpenConnectionAsync();
+		await destination.Database.EnsureCreatedAsync();
+
+		await CopyDbOptions.InsertCategoryCategoryLaddersAsync(destination, [(7, 11, 1), (8, 11, 0), (8, 12, 3)]);
+
+		var links = await CopyDbOptions.ReadCategoryCategoryLaddersAsync(destination);
+		CollectionAssert.AreEquivalent(new[] { (7, 11, 1), (8, 11, 0), (8, 12, 3) }, links);
 	}
 
 }

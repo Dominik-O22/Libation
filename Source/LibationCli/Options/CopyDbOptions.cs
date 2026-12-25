@@ -139,26 +139,7 @@ public class CopyDbOptions : OptionsBase
 			// Save all changes before inserting rows that reference the categories they point at
 			await destination.SaveChangesAsync();
 
-			// Batch CategoryCategoryLadder inserts inside a transaction: 240k+ individual
-			// autocommitted INSERTs take over an hour due to per-statement round trips and fsyncs.
-			const int batchSize = 1000;
-			await using (var tx = await destination.Database.BeginTransactionAsync())
-			{
-				for (var offset = 0; offset < categoryCategoryLadders.Count; offset += batchSize)
-				{
-					var end = Math.Min(offset + batchSize, categoryCategoryLadders.Count);
-					var values = string.Join(", ",
-						categoryCategoryLadders
-							.Skip(offset)
-							.Take(end - offset)
-							.Select(link => $"({link.CategoryId}, {link.CategoryLadderId})"));
-#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId)
-					await destination.Database.ExecuteSqlRawAsync(
-						$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\") VALUES {values}");
-#pragma warning restore EF1002
-				}
-				await tx.CommitAsync();
-			}
+			await InsertCategoryCategoryLaddersAsync(destination, categoryCategoryLadders);
 
 			await ResetIdentitySequencesAsync(destination);
 
@@ -176,16 +157,41 @@ public class CopyDbOptions : OptionsBase
 	}
 
 	/// <summary>
-	/// The Category &lt;-&gt; CategoryLadder relationship is an implicit many-to-many join table, so it has no
-	/// DbSet and has to be read through SQL. Without these rows every copied ladder has no categories.
+	/// The Category &lt;-&gt; CategoryLadder link table has no DbSet and has to be read through SQL. Without these
+	/// rows every copied ladder has no categories. Copy each link's Position too: it is the category's order
+	/// within the ladder and decides which category is the lowest one.
 	/// </summary>
-	internal static async Task<List<(int CategoryId, int CategoryLadderId)>> ReadCategoryCategoryLaddersAsync(LibationContext source)
+	internal static async Task<List<(int CategoryId, int CategoryLadderId, int Position)>> ReadCategoryCategoryLaddersAsync(LibationContext source)
 		=> (await source.Database
 			.SqlQueryRaw<CategoryCategoryLadderLink>(
-				"SELECT \"_categoriesCategoryId\" AS \"CategoryId\", \"_categoryLaddersCategoryLadderId\" AS \"CategoryLadderId\" FROM \"CategoryCategoryLadder\"")
+				"SELECT \"_categoriesCategoryId\" AS \"CategoryId\", \"_categoryLaddersCategoryLadderId\" AS \"CategoryLadderId\", \"Position\" AS \"Position\" FROM \"CategoryCategoryLadder\"")
 			.ToListAsync())
-			.Select(link => (link.CategoryId, link.CategoryLadderId))
+			.Select(link => (link.CategoryId, link.CategoryLadderId, link.Position))
 			.ToList();
+
+	/// <summary>
+	/// Inserts the Category &lt;-&gt; CategoryLadder links, Position included, in batches inside one transaction:
+	/// 240k+ individual autocommitted INSERTs take over an hour due to per-statement round trips and fsyncs.
+	/// </summary>
+	internal static async Task InsertCategoryCategoryLaddersAsync(LibationContext destination, IReadOnlyList<(int CategoryId, int CategoryLadderId, int Position)> links)
+	{
+		const int batchSize = 1000;
+		await using var transaction = await destination.Database.BeginTransactionAsync();
+		for (var offset = 0; offset < links.Count; offset += batchSize)
+		{
+			var end = Math.Min(offset + batchSize, links.Count);
+			var values = string.Join(", ",
+				links
+					.Skip(offset)
+					.Take(end - offset)
+					.Select(link => $"({link.CategoryId}, {link.CategoryLadderId}, {link.Position})"));
+#pragma warning disable EF1002 // values are strictly int literals (CategoryId, CategoryLadderId, Position)
+			await destination.Database.ExecuteSqlRawAsync(
+				$"INSERT INTO \"CategoryCategoryLadder\" (\"_categoriesCategoryId\", \"_categoryLaddersCategoryLadderId\", \"Position\") VALUES {values}");
+#pragma warning restore EF1002
+		}
+		await transaction.CommitAsync();
+	}
 
 	/// <summary>Key properties are internal to DataLayer, so read them through the model.</summary>
 	private static HashSet<int> KeyValues<T>(LibationContext source, IEnumerable<T> rows, string key) where T : class
@@ -278,5 +284,6 @@ public class CopyDbOptions : OptionsBase
 	{
 		public int CategoryId { get; set; }
 		public int CategoryLadderId { get; set; }
+		public int Position { get; set; }
 	}
 }
