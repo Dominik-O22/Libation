@@ -21,6 +21,7 @@ partial class SettingsDialog
 		this.combineNestedChapterTitlesCbox.Text = desc(nameof(config.CombineNestedChapterTitles));
 		this.splitFilesByChapterCbox.Text = desc(nameof(config.SplitFilesByChapter));
 		this.minFileDurationLbl.Text = desc(nameof(config.MinimumFileDuration));
+		this.maxFileDurationLbl.Text = desc(nameof(config.MaximumFileDuration));
 		this.mergeOpeningEndCreditsCbox.Text = desc(nameof(config.MergeOpeningAndEndCredits));
 		this.stripAudibleBrandingCbox.Text = desc(nameof(config.StripAudibleBrandAudio));
 		this.stripUnabridgedCbox.Text = desc(nameof(config.StripUnabridged));
@@ -41,6 +42,10 @@ partial class SettingsDialog
 		toolTip.SetToolTip(useBookDescriptionAsCommentCbox, Configuration.GetHelpText(nameof(config.UseBookDescriptionAsComment)));
 		toolTip.SetToolTip(useWidevineCbox, Configuration.GetHelpText(nameof(config.UseWidevine)));
 		toolTip.SetToolTip(request_xHE_AAC_Cbox, Configuration.GetHelpText(nameof(config.Request_xHE_AAC)));
+		toolTip.SetToolTip(minFileDurationLbl, Configuration.GetHelpText(nameof(config.MinimumFileDuration)));
+		toolTip.SetToolTip(minFileDurationNud, Configuration.GetHelpText(nameof(config.MinimumFileDuration)));
+		toolTip.SetToolTip(maxFileDurationLbl, Configuration.GetHelpText(nameof(config.MaximumFileDuration)));
+		toolTip.SetToolTip(maxFileDurationNud, Configuration.GetHelpText(nameof(config.MaximumFileDuration)));
 
 		fileDownloadQualityCb.Items.AddRange(
 			[
@@ -85,6 +90,7 @@ partial class SettingsDialog
 		combineNestedChapterTitlesCbox.Checked = config.CombineNestedChapterTitles;
 		splitFilesByChapterCbox.Checked = config.SplitFilesByChapter;
 		minFileDurationNud.Value = config.MinimumFileDuration;
+		maxFileDurationNud.Value = config.MaximumFileDuration;
 		mergeOpeningEndCreditsCbox.Checked = config.MergeOpeningAndEndCredits;
 		stripUnabridgedCbox.Checked = config.StripUnabridged;
 		stripAudibleBrandingCbox.Checked = config.StripAudibleBrandAudio;
@@ -134,6 +140,7 @@ partial class SettingsDialog
 		combineNestedChapterTitlesCbox.Checked = config.CombineNestedChapterTitles;
 		splitFilesByChapterCbox.Checked = config.SplitFilesByChapter;
 		minFileDurationNud.Value = Math.Clamp(config.MinimumFileDuration, (int)minFileDurationNud.Minimum, (int)minFileDurationNud.Maximum);
+		maxFileDurationNud.Value = Math.Clamp(config.MaximumFileDuration, (int)maxFileDurationNud.Minimum, (int)maxFileDurationNud.Maximum);
 		mergeOpeningEndCreditsCbox.Checked = config.MergeOpeningAndEndCredits;
 		stripUnabridgedCbox.Checked = config.StripUnabridged;
 		stripAudibleBrandingCbox.Checked = config.StripAudibleBrandAudio;
@@ -179,6 +186,7 @@ partial class SettingsDialog
 		config.CombineNestedChapterTitles = combineNestedChapterTitlesCbox.Checked;
 		config.SplitFilesByChapter = splitFilesByChapterCbox.Checked;
 		config.MinimumFileDuration = (int)minFileDurationNud.Value;
+		config.MaximumFileDuration = (int)maxFileDurationNud.Value;
 		config.MergeOpeningAndEndCredits = mergeOpeningEndCreditsCbox.Checked;
 		config.StripUnabridged = stripUnabridgedCbox.Checked;
 		config.StripAudibleBrandAudio = stripAudibleBrandingCbox.Checked;
@@ -215,7 +223,7 @@ partial class SettingsDialog
 
 	private void splitFilesByChapterCbox_CheckedChanged(object sender, EventArgs e)
 	{
-		chapterTitleTemplateGb.Enabled = minFileDurationNud.Enabled = minFileDurationLbl.Enabled = splitFilesByChapterCbox.Checked;
+		chapterTitleTemplateGb.Enabled = minFileDurationNud.Enabled = minFileDurationLbl.Enabled = maxFileDurationNud.Enabled = maxFileDurationLbl.Enabled = splitFilesByChapterCbox.Checked;
 	}
 
 	private void chapterTitleTemplateBtn_Click(object sender, EventArgs e)

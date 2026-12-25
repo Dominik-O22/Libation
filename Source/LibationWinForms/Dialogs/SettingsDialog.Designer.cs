@@ -120,6 +120,8 @@ namespace LibationWinForms.Dialogs
 			audiobookFixupsGb = new System.Windows.Forms.GroupBox();
 			minFileDurationLbl = new System.Windows.Forms.Label();
 			minFileDurationNud = new System.Windows.Forms.NumericUpDown();
+			maxFileDurationLbl = new System.Windows.Forms.Label();
+			maxFileDurationNud = new System.Windows.Forms.NumericUpDown();
 			stripUnabridgedCbox = new System.Windows.Forms.CheckBox();
 			useBookDescriptionAsCommentCbox = new System.Windows.Forms.CheckBox();
 			chapterTitleTemplateGb = new System.Windows.Forms.GroupBox();
@@ -195,6 +197,7 @@ namespace LibationWinForms.Dialogs
 			tab4AudioFileOptions.SuspendLayout();
 			audiobookFixupsGb.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)minFileDurationNud).BeginInit();
+			((System.ComponentModel.ISupportInitialize)maxFileDurationNud).BeginInit();
 			chapterTitleTemplateGb.SuspendLayout();
 			lameOptionsGb.SuspendLayout();
 			lameBitrateGb.SuspendLayout();
@@ -402,7 +405,7 @@ namespace LibationWinForms.Dialogs
 			// stripAudibleBrandingCbox
 			// 
 			stripAudibleBrandingCbox.AutoSize = true;
-			stripAudibleBrandingCbox.Location = new System.Drawing.Point(13, 88);
+			stripAudibleBrandingCbox.Location = new System.Drawing.Point(13, 118);
 			stripAudibleBrandingCbox.Name = "stripAudibleBrandingCbox";
 			stripAudibleBrandingCbox.Size = new System.Drawing.Size(143, 34);
 			stripAudibleBrandingCbox.TabIndex = 16;
@@ -1212,13 +1215,15 @@ namespace LibationWinForms.Dialogs
 			// 
 			audiobookFixupsGb.Controls.Add(minFileDurationLbl);
 			audiobookFixupsGb.Controls.Add(minFileDurationNud);
+			audiobookFixupsGb.Controls.Add(maxFileDurationLbl);
+			audiobookFixupsGb.Controls.Add(maxFileDurationNud);
 			audiobookFixupsGb.Controls.Add(splitFilesByChapterCbox);
 			audiobookFixupsGb.Controls.Add(stripUnabridgedCbox);
 			audiobookFixupsGb.Controls.Add(stripAudibleBrandingCbox);
 			audiobookFixupsGb.Controls.Add(useBookDescriptionAsCommentCbox);
 			audiobookFixupsGb.Location = new System.Drawing.Point(6, 229);
 			audiobookFixupsGb.Name = "audiobookFixupsGb";
-			audiobookFixupsGb.Size = new System.Drawing.Size(416, 170);
+			audiobookFixupsGb.Size = new System.Drawing.Size(416, 200);
 			audiobookFixupsGb.TabIndex = 14;
 			audiobookFixupsGb.TabStop = false;
 			audiobookFixupsGb.Text = "Audiobook Fix-ups";
@@ -1241,11 +1246,30 @@ namespace LibationWinForms.Dialogs
 			minFileDurationNud.Size = new System.Drawing.Size(51, 23);
 			minFileDurationNud.TabIndex = 17;
 			minFileDurationNud.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-			// 
+			//
+			// maxFileDurationLbl
+			//
+			maxFileDurationLbl.AutoSize = true;
+			maxFileDurationLbl.Location = new System.Drawing.Point(34, 69);
+			maxFileDurationLbl.Margin = new System.Windows.Forms.Padding(0, 0, 2, 0);
+			maxFileDurationLbl.Name = "maxFileDurationLbl";
+			maxFileDurationLbl.Size = new System.Drawing.Size(164, 15);
+			maxFileDurationLbl.TabIndex = 31;
+			maxFileDurationLbl.Text = "[MaximumFileDuration desc]";
+			//
+			// maxFileDurationNud
+			//
+			maxFileDurationNud.Location = new System.Drawing.Point(243, 66);
+			maxFileDurationNud.Maximum = new decimal(new int[] { 7200, 0, 0, 0 });
+			maxFileDurationNud.Name = "maxFileDurationNud";
+			maxFileDurationNud.Size = new System.Drawing.Size(51, 23);
+			maxFileDurationNud.TabIndex = 32;
+			maxFileDurationNud.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+			//
 			// stripUnabridgedCbox
-			// 
+			//
 			stripUnabridgedCbox.AutoSize = true;
-			stripUnabridgedCbox.Location = new System.Drawing.Point(13, 63);
+			stripUnabridgedCbox.Location = new System.Drawing.Point(13, 92);
 			stripUnabridgedCbox.Name = "stripUnabridgedCbox";
 			stripUnabridgedCbox.Size = new System.Drawing.Size(147, 19);
 			stripUnabridgedCbox.TabIndex = 15;
@@ -1255,7 +1279,7 @@ namespace LibationWinForms.Dialogs
 			// useBookDescriptionAsCommentCbox
 			//
 			useBookDescriptionAsCommentCbox.AutoSize = true;
-			useBookDescriptionAsCommentCbox.Location = new System.Drawing.Point(13, 127);
+			useBookDescriptionAsCommentCbox.Location = new System.Drawing.Point(13, 157);
 			useBookDescriptionAsCommentCbox.Name = "useBookDescriptionAsCommentCbox";
 			useBookDescriptionAsCommentCbox.Size = new System.Drawing.Size(235, 19);
 			useBookDescriptionAsCommentCbox.TabIndex = 30;
@@ -1267,7 +1291,7 @@ namespace LibationWinForms.Dialogs
 			chapterTitleTemplateGb.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
 			chapterTitleTemplateGb.Controls.Add(chapterTitleTemplateBtn);
 			chapterTitleTemplateGb.Controls.Add(chapterTitleTemplateTb);
-			chapterTitleTemplateGb.Location = new System.Drawing.Point(3, 401);
+			chapterTitleTemplateGb.Location = new System.Drawing.Point(3, 431);
 			chapterTitleTemplateGb.Name = "chapterTitleTemplateGb";
 			chapterTitleTemplateGb.Size = new System.Drawing.Size(847, 54);
 			chapterTitleTemplateGb.TabIndex = 18;
@@ -1944,6 +1968,7 @@ namespace LibationWinForms.Dialogs
 			audiobookFixupsGb.ResumeLayout(false);
 			audiobookFixupsGb.PerformLayout();
 			((System.ComponentModel.ISupportInitialize)minFileDurationNud).EndInit();
+			((System.ComponentModel.ISupportInitialize)maxFileDurationNud).EndInit();
 			chapterTitleTemplateGb.ResumeLayout(false);
 			chapterTitleTemplateGb.PerformLayout();
 			lameOptionsGb.ResumeLayout(false);
@@ -2093,6 +2118,8 @@ namespace LibationWinForms.Dialogs
 		private System.Windows.Forms.CheckBox importPlusTitlesCb;
 		private System.Windows.Forms.Label minFileDurationLbl;
 		private System.Windows.Forms.NumericUpDown minFileDurationNud;
+		private System.Windows.Forms.Label maxFileDurationLbl;
+		private System.Windows.Forms.NumericUpDown maxFileDurationNud;
 		private System.Windows.Forms.TabPage tab5Audiobookshelf;
 		private System.Windows.Forms.CheckBox absEnabledCb;
 		private System.Windows.Forms.CheckBox absIncludePdfsCb;
