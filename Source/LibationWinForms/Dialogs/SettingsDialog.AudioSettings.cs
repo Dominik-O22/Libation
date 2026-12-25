@@ -124,6 +124,11 @@ partial class SettingsDialog
 		downloadCoverArtCbox.Checked = config.DownloadCoverArt;
 		downloadClipsBookmarksCbox.Checked = config.DownloadClipsBookmarks;
 		fileDownloadQualityCb.SelectedItem = config.FileDownloadQuality;
+		useWidevineCbox.CheckedChanged -= useWidevineCbox_CheckedChanged;
+		useWidevineCbox.Checked = config.UseWidevine;
+		useWidevineCbox.CheckedChanged += useWidevineCbox_CheckedChanged;
+		request_xHE_AAC_Cbox.Checked = config.Request_xHE_AAC;
+		request_xHE_AAC_Cbox.Enabled = config.UseWidevine;
 		clipsBookmarksFormatCb.SelectedItem = config.ClipsBookmarksFileFormat;
 		retainAaxFileCbox.Checked = config.RetainAaxFile;
 		combineNestedChapterTitlesCbox.Checked = config.CombineNestedChapterTitles;

@@ -3,6 +3,7 @@ using AaxDecrypter;
 using AssertionHelper;
 using FileManager;
 using LibationFileManager;
+using LibationFileManager.Templates;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json.Linq;
 using System;
@@ -16,12 +17,22 @@ namespace ConversionSettingsTransferTests;
 [DoNotParallelize]
 public class ConversionSettingsTransferTests
 {
+	private char[] _savedAdditionalInvalidFilenameCharacters = [];
+
+	[TestInitialize]
+	public void Initialize()
+		=> _savedAdditionalInvalidFilenameCharacters = ReplacementCharacters.AdditionalInvalidFilenameCharacters;
+
 	[TestCleanup]
-	public void Cleanup() => Configuration.RestoreSingletonInstance();
+	public void Cleanup()
+	{
+		ReplacementCharacters.AdditionalInvalidFilenameCharacters = _savedAdditionalInvalidFilenameCharacters;
+		Configuration.RestoreSingletonInstance();
+	}
 
 	private static ReplacementCharacters CreateReplacements()
 	{
-		var entries = ReplacementCharacters.Default(ntfs: false).Replacements
+		var entries = ReplacementCharacters.Default(ntfs: OperatingSystem.IsWindows()).Replacements
 			.Select(r => new Replacement(r.CharacterToReplace, r.ReplacementString, r.Description) { Mandatory = r.Mandatory })
 			.ToList();
 		entries.Add(new Replacement('%', "pct", "Percent"));
@@ -45,6 +56,8 @@ public class ConversionSettingsTransferTests
 		config.StripUnabridged = true;
 		config.UseBookDescriptionAsComment = true;
 		config.StripAudibleBrandAudio = true;
+		config.UseWidevine = true;
+		config.Request_xHE_AAC = true;
 		config.DecryptToLossy = true;
 		config.MoveMoovToBeginning = true;
 		config.MaxSampleRate = SampleRate.Hz_22050;
@@ -75,6 +88,17 @@ public class ConversionSettingsTransferTests
 	private static JObject ExportJObject(Configuration config)
 		=> JObject.Parse(ConversionSettingsTransfer.ExportToJson(config));
 
+	private static JObject CreateRootWithSettings(JObject settings)
+		=> new()
+		{
+			["format"] = ConversionSettingsTransfer.FormatName,
+			["version"] = ConversionSettingsTransfer.FormatVersion,
+			["settings"] = settings
+		};
+
+	private static void SimulateNtfsInvalidFilenameCharacters()
+		=> ReplacementCharacters.AdditionalInvalidFilenameCharacters = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+
 	private static void AssertAllValues(Configuration expected, Configuration actual)
 	{
 		Assert.AreEqual(expected.FolderTemplate, actual.FolderTemplate);
@@ -92,6 +116,8 @@ public class ConversionSettingsTransferTests
 		Assert.AreEqual(expected.StripUnabridged, actual.StripUnabridged);
 		Assert.AreEqual(expected.UseBookDescriptionAsComment, actual.UseBookDescriptionAsComment);
 		Assert.AreEqual(expected.StripAudibleBrandAudio, actual.StripAudibleBrandAudio);
+		Assert.AreEqual(expected.UseWidevine, actual.UseWidevine);
+		Assert.AreEqual(expected.Request_xHE_AAC, actual.Request_xHE_AAC);
 		Assert.AreEqual(expected.DecryptToLossy, actual.DecryptToLossy);
 		Assert.AreEqual(expected.MoveMoovToBeginning, actual.MoveMoovToBeginning);
 		Assert.AreEqual(expected.MaxSampleRate, actual.MaxSampleRate);
@@ -163,6 +189,68 @@ public class ConversionSettingsTransferTests
 	}
 
 	[TestMethod]
+	public void Export_NormalizesFolderSeparatorsOutsideTags()
+	{
+		var config = Configuration.CreateMockInstance();
+		config.FolderTemplate = @"<author>\<title> [<minutes[D\-M]>]";
+
+		var root = ExportJObject(config);
+
+		Assert.AreEqual(@"<author>/<title> [<minutes[D\-M]>]",
+			(string?)((JObject)root["settings"]!)["FolderTemplate"]);
+		Assert.AreEqual(@"<author>\<title> [<minutes[D\-M]>]", config.FolderTemplate,
+			"Export must not mutate the saved configuration.");
+	}
+
+	[TestMethod]
+	public void Import_NormalizesLegacyWindowsFolderTemplate()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		((JObject)root["settings"]!)["FolderTemplate"] = @"<author>\<title> [<minutes[D\-M]>]";
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.AreEqual(@"<author>/<title> [<minutes[D\-M]>]", target.FolderTemplate,
+			"Only separators outside <...> tags may be normalized.");
+		Assert.IsTrue(result.Notes.Any(n => n.Contains("FolderTemplate", StringComparison.Ordinal)
+			&& n.Contains("Normalized folder separators", StringComparison.Ordinal)));
+	}
+
+	[TestMethod]
+	public void Import_NormalizedFolderTemplateCreatesSubfolderPath()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		((JObject)root["settings"]!)["FolderTemplate"] = @"<author>\<title>";
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.AreEqual(@"<author>/<title>", target.FolderTemplate);
+		Assert.IsTrue(result.Notes.Any(n => n.Contains("Normalized folder separators", StringComparison.Ordinal)));
+
+		// The imported template must evaluate to a real subfolder on this platform, not "Jane DoeMy Book".
+		Assert.IsTrue(Templates.TryGetTemplate<Templates.FolderTemplate>(target.FolderTemplate, out var folderTemplate));
+		var dto = new LibraryBookDto
+		{
+			AudibleProductId = "asin",
+			Title = "My Book",
+			TitleWithSubtitle = "My Book",
+			Authors = [new ContributorDto("Jane Doe", "B0000000001")],
+			Locale = new LocaleDto("us"),
+			Language = new CultureInfoDto("English")
+		};
+		var booksDir = Path.Combine(Path.GetTempPath(), "libation-conversion-settings-test");
+		var path = folderTemplate.GetFilename(dto, booksDir, ".m4b", replacements: target.ReplacementCharacters);
+		Assert.AreEqual(
+			Path.Combine(booksDir, "Jane Doe", "My Book.m4b"),
+			path.PathWithoutPrefix,
+			"Folder separators must survive a Windows-to-cross-platform import.");
+	}
+
+	[TestMethod]
 	public void Export_DoesNotContainMachineOrPrivateSettings()
 	{
 		var config = CreateConfigWithSettings();
@@ -204,6 +292,9 @@ public class ConversionSettingsTransferTests
 		{
 			Assert.IsNull(settings[settingName], $"'{settingName}' must not be exported.");
 		}
+
+		Assert.IsNotNull(settings[nameof(Configuration.UseWidevine)]);
+		Assert.IsNotNull(settings[nameof(Configuration.Request_xHE_AAC)]);
 	}
 
 	[TestMethod]
@@ -270,16 +361,81 @@ public class ConversionSettingsTransferTests
 		=> AssertImportRejected("missing a valid", root => root["version"] = "1");
 
 	[TestMethod]
-	public void Import_RejectsUnknownSetting()
-		=> AssertImportRejected("Unknown setting 'Books'", root => ((JObject)root["settings"]!)["Books"] = "C:\\Secret");
+	public void Import_SkipsUnknownSettingAndReportsNote()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		((JObject)root["settings"]!)["FutureSetting"] = "future value";
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.IsFalse(result.HasWarnings);
+		Assert.IsTrue(result.Notes.Any(n => n.Contains("Skipped unknown setting", StringComparison.Ordinal)
+			&& n.Contains("FutureSetting", StringComparison.Ordinal)));
+		AssertAllValues(source, target);
+	}
 
 	[TestMethod]
-	public void Import_RejectsMissingSetting()
-		=> AssertImportRejected("Missing setting(s): LameBitrate", root => ((JObject)root["settings"]!).Remove("LameBitrate"));
+	public void Import_KeepsCurrentValuesForMissingSettings()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		((JObject)root["settings"]!).Remove(nameof(Configuration.LameBitrate));
+
+		var target = Configuration.CreateMockInstance();
+		target.LameBitrate = 77;
+
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.AreEqual(77, target.LameBitrate, "Missing settings must keep their current value.");
+		Assert.AreEqual(source.FolderTemplate, target.FolderTemplate);
+		Assert.AreEqual(source.AllowLibationFixup, target.AllowLibationFixup);
+		Assert.IsTrue(result.Notes.Any(n => n.Contains("not in the file", StringComparison.Ordinal)
+			&& n.Contains(nameof(Configuration.LameBitrate), StringComparison.Ordinal)));
+	}
+
+	[TestMethod]
+	public void Import_AllowsPartialFileWithOnlyNamingTemplates()
+	{
+		var source = CreateConfigWithSettings();
+		var root = ExportJObject(source);
+		var settings = (JObject)root["settings"]!;
+		string[] templateNames =
+		[
+			nameof(Configuration.FolderTemplate),
+			nameof(Configuration.FileTemplate),
+			nameof(Configuration.ChapterFileTemplate),
+			nameof(Configuration.ChapterTitleTemplate)
+		];
+		foreach (var name in settings.Properties().Select(p => p.Name).Where(n => !templateNames.Contains(n)).ToList())
+			settings.Remove(name);
+
+		var target = Configuration.CreateMockInstance();
+		target.FolderTemplate = "OLD FOLDER";
+		target.FileTemplate = "OLD FILE";
+		target.LameBitrate = 77;
+		target.UseWidevine = false;
+		target.Request_xHE_AAC = false;
+
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		Assert.AreEqual(source.FolderTemplate, target.FolderTemplate);
+		Assert.AreEqual(source.FileTemplate, target.FileTemplate);
+		Assert.AreEqual(source.ChapterFileTemplate, target.ChapterFileTemplate);
+		Assert.AreEqual(source.ChapterTitleTemplate, target.ChapterTitleTemplate);
+		Assert.AreEqual(77, target.LameBitrate);
+		Assert.IsFalse(target.UseWidevine);
+		Assert.IsFalse(target.Request_xHE_AAC);
+		Assert.IsTrue(result.Notes.Any(n => n.Contains("not in the file", StringComparison.Ordinal)
+			&& n.Contains(nameof(Configuration.LameBitrate), StringComparison.Ordinal)));
+	}
 
 	[TestMethod]
 	[DataRow("CreateCueSheet", "true")]
 	[DataRow("CreateCueSheet", 1)]
+	[DataRow("UseWidevine", "true")]
+	[DataRow("Request_xHE_AAC", 1)]
 	[DataRow("LameBitrate", "128")]
 	[DataRow("LameBitrate", 128.5)]
 	[DataRow("FileDownloadQuality", 0)]
@@ -405,6 +561,127 @@ public class ConversionSettingsTransferTests
 		Assert.AreEqual("num", imported.ReplacementString);
 		Assert.AreEqual("Hash", imported.Description);
 		Assert.IsFalse(imported.Mandatory);
+	}
+
+	[TestMethod]
+	public void Import_ReplacesNtfsIllegalReplacementStringsWithSafeDefaults()
+	{
+		SimulateNtfsInvalidFilenameCharacters();
+		var root = CreateRootWithSettings(new JObject
+		{
+			["ReplacementCharacters"] = JToken.FromObject(ReplacementCharacters.Default(ntfs: false))
+		});
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+		var imported = target.ReplacementCharacters;
+
+		foreach (var entry in imported.Replacements)
+		{
+			Assert.IsFalse(ReplacementCharacters.ContainsInvalidFilenameChar(entry.ReplacementString),
+				$"Imported replacement for '{entry.CharacterToReplace}' ({entry.Description}) is not a legal filename: '{entry.ReplacementString}'");
+		}
+
+		// HiFi_Other's Back Slash "\" and Other Quote "\"" are illegal under NTFS rules.
+		Assert.AreEqual(string.Empty, imported.Replacements[2].ReplacementString);
+		Assert.AreEqual("＂", imported.Replacements[5].ReplacementString);
+		Assert.IsTrue(result.Warnings.Any(w => w.Contains("Back Slash", StringComparison.Ordinal)
+			&& w.Contains("cannot be used in filenames", StringComparison.Ordinal)));
+		Assert.IsTrue(result.Warnings.Any(w => w.Contains("Other Quote", StringComparison.Ordinal)
+			&& w.Contains("cannot be used in filenames", StringComparison.Ordinal)));
+
+		var replaced = imported.ReplaceFilenameChars("Rock\"n\"Roll");
+		Assert.AreEqual("Rock＂n＂Roll", replaced);
+		Assert.IsFalse(ReplacementCharacters.ContainsInvalidFilenameChar(replaced));
+		Assert.AreEqual("JaneDoe", imported.ReplaceFilenameChars("Jane\\Doe"));
+	}
+
+	[TestMethod]
+	public void Import_UsesPlatformRulesForReplacementStrings()
+	{
+		ReplacementCharacters.AdditionalInvalidFilenameCharacters = [];
+		var root = CreateRootWithSettings(new JObject
+		{
+			["ReplacementCharacters"] = JToken.FromObject(ReplacementCharacters.Default(ntfs: false))
+		});
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+		var imported = target.ReplacementCharacters;
+
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.IsTrue(result.HasWarnings);
+			Assert.AreEqual(string.Empty, imported.Replacements[2].ReplacementString);
+			Assert.AreEqual("＂", imported.Replacements[5].ReplacementString);
+			foreach (var entry in imported.Replacements)
+				Assert.IsFalse(ReplacementCharacters.ContainsInvalidFilenameChar(entry.ReplacementString));
+		}
+		else
+		{
+			Assert.IsFalse(result.HasWarnings, string.Join("; ", result.Warnings));
+			Assert.AreEqual("\\", imported.Replacements[2].ReplacementString);
+			Assert.AreEqual("\"", imported.Replacements[5].ReplacementString);
+			Assert.AreEqual("Rock\"n\"Roll", imported.ReplaceFilenameChars("Rock\"n\"Roll"));
+		}
+	}
+
+	[TestMethod]
+	public void Import_ReplacesOrSkipsExtraReplacementStringsWithIllegalCharacters()
+	{
+		SimulateNtfsInvalidFilenameCharacters();
+		var root = ExportJObject(CreateConfigWithSettings());
+		var replacements = (JArray)((JObject)root["settings"]!)["ReplacementCharacters"]!["Replacement"]!;
+		replacements.Add(new JObject { ["CharacterToReplace"] = "?", ["ReplacementString"] = "x\"y", ["Description"] = "Custom Question" });
+		replacements.Add(new JObject { ["CharacterToReplace"] = "~", ["ReplacementString"] = "a/b", ["Description"] = "Custom Tilde" });
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+
+		var question = target.ReplacementCharacters.Replacements.Single(r => r.CharacterToReplace == '?');
+		Assert.AreEqual("？", question.ReplacementString);
+		Assert.IsFalse(target.ReplacementCharacters.Replacements.Any(r => r.CharacterToReplace == '~'));
+		Assert.IsTrue(result.Warnings.Any(w => w.Contains("Custom Question", StringComparison.Ordinal)
+			&& w.Contains("using '？' instead", StringComparison.Ordinal)));
+		Assert.IsTrue(result.Warnings.Any(w => w.Contains("Custom Tilde", StringComparison.Ordinal)
+			&& w.Contains("was skipped", StringComparison.Ordinal)));
+	}
+
+	[TestMethod]
+	public void Export_DeduplicatesReplacementRowsAndRoundTrips()
+	{
+		var source = CreateConfigWithSettings();
+		var entries = source.ReplacementCharacters.Replacements
+			.Select(r => new Replacement(r.CharacterToReplace, r.ReplacementString, r.Description) { Mandatory = r.Mandatory })
+			.ToList();
+		var expectedCount = entries.Count;
+		entries.Add(new Replacement('%', "duplicate", "Duplicate Percent"));
+		entries.Add(new Replacement('"', "dupquote", "Duplicate Quote"));
+		entries.Add(new Replacement('\u0001', "ctrl", "Control"));
+		source.ReplacementCharacters = new ReplacementCharacters { Replacements = entries };
+
+		var root = ExportJObject(source);
+		var exported = (JArray)((JObject)root["settings"]!)["ReplacementCharacters"]!["Replacement"]!;
+		Assert.AreEqual(expectedCount, exported.Count);
+
+		var exportedPercent = exported
+			.OfType<JObject>()
+			.Where(o => (string?)o["CharacterToReplace"] == "%")
+			.ToList();
+		Assert.AreEqual(1, exportedPercent.Count);
+		Assert.AreEqual("pct", (string?)exportedPercent[0][nameof(Replacement.ReplacementString)]);
+		Assert.AreEqual("Percent", (string?)exportedPercent[0][nameof(Replacement.Description)]);
+
+		var extraChars = new List<string?>();
+		for (var i = Replacement.FIXED_COUNT; i < exported.Count; i++)
+			extraChars.Add((string?)exported[i]![nameof(Replacement.CharacterToReplace)]);
+		CollectionAssert.AreEqual(extraChars.Distinct().ToList(), extraChars);
+
+		var target = Configuration.CreateMockInstance();
+		var result = ConversionSettingsTransfer.ImportFromJson(target, root.ToString());
+		Assert.IsFalse(result.HasWarnings, string.Join("; ", result.Warnings));
+		Assert.AreEqual(expectedCount, target.ReplacementCharacters.Replacements.Count);
+		Assert.AreEqual(ConversionSettingsTransfer.ExportToJson(source), ConversionSettingsTransfer.ExportToJson(target));
 	}
 
 	[TestMethod]

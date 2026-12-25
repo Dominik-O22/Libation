@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace LibationFileManager;
 
@@ -40,7 +41,10 @@ public static class ConversionSettingsTransfer
 	{
 		ArgumentNullException.ThrowIfNull(config);
 
-		var settings = ToJObject(Read(config));
+		var settings = new JObject();
+		foreach (var setting in SettingDefinitions)
+			settings[setting.Name] = setting.ToToken(setting.Read(config));
+
 		var root = new JObject
 		{
 			[FormatProperty] = FormatName,
@@ -51,192 +55,296 @@ public static class ConversionSettingsTransfer
 	}
 
 	/// <summary>
-	/// Validate <paramref name="json"/> completely, then apply it to <paramref name="config"/>.
-	/// Throws <see cref="InvalidConversionSettingsException"/> without touching the configuration
-	/// when the document is malformed, from an unsupported version, or contains invalid values.
+	/// Validate every recognized setting present in <paramref name="json"/>, then apply them to
+	/// <paramref name="config"/>. Settings that are absent from the file keep their current value;
+	/// unknown settings are skipped. Throws <see cref="InvalidConversionSettingsException"/> without
+	/// touching the configuration when the document is malformed, from an unsupported version, or
+	/// contains an invalid value for a recognized setting.
 	/// </summary>
-	public static void ImportFromJson(Configuration config, string json)
+	public static ConversionSettingsImportResult ImportFromJson(Configuration config, string json)
 	{
 		ArgumentNullException.ThrowIfNull(config);
 
-		var incoming = Parse(json);
-		var original = Read(config);
+		var context = new ImportContext();
+		var changes = Parse(json, context);
+		if (changes.Count == 0)
+			return context.ToResult();
 
+		var originals = new List<(SettingDefinition Setting, object? Value)>(changes.Count);
+		foreach (var change in changes)
+			originals.Add((change.Setting, change.Setting.Read(config)));
+
+		var applied = 0;
 		try
 		{
-			Write(config, incoming);
+			for (; applied < changes.Count; applied++)
+				changes[applied].Setting.Write(config, changes[applied].Value);
 		}
 		catch
 		{
-			try
+			for (var i = applied - 1; i >= 0; i--)
 			{
-				Write(config, original);
-			}
-			catch (Exception rollbackException)
-			{
-				Serilog.Log.Logger.Error(rollbackException, "Failed to restore conversion settings after a failed import");
+				try
+				{
+					originals[i].Setting.Write(config, originals[i].Value);
+				}
+				catch (Exception rollbackException)
+				{
+					Serilog.Log.Logger.Error(rollbackException, "Failed to restore conversion settings after a failed import");
+				}
 			}
 			throw;
 		}
+
+		return context.ToResult();
 	}
 
-	private sealed class SettingsSnapshot
+	#region setting table
+
+	private delegate object? SettingValueParser(JToken token, string name, ImportContext context);
+
+	private sealed class SettingDefinition
 	{
-		public required string FolderTemplate { get; init; }
-		public required string FileTemplate { get; init; }
-		public required string ChapterFileTemplate { get; init; }
-		public required string ChapterTitleTemplate { get; init; }
-		public required ReplacementCharacters ReplacementCharacters { get; init; }
-		public required Configuration.DownloadQuality FileDownloadQuality { get; init; }
-		public required bool AllowLibationFixup { get; init; }
-		public required bool CreateCueSheet { get; init; }
-		public required bool RetainAaxFile { get; init; }
-		public required bool SplitFilesByChapter { get; init; }
-		public required int MinimumFileDuration { get; init; }
-		public required bool MergeOpeningAndEndCredits { get; init; }
-		public required bool StripUnabridged { get; init; }
-		public required bool UseBookDescriptionAsComment { get; init; }
-		public required bool StripAudibleBrandAudio { get; init; }
-		public required bool DecryptToLossy { get; init; }
-		public required bool MoveMoovToBeginning { get; init; }
-		public required AAXClean.SampleRate MaxSampleRate { get; init; }
-		public required bool LameTargetBitrate { get; init; }
-		public required NAudio.Lame.EncoderQuality LameEncoderQuality { get; init; }
-		public required bool LameDownsampleMono { get; init; }
-		public required int LameBitrate { get; init; }
-		public required bool LameConstantBitrate { get; init; }
-		public required bool LameMatchSourceBR { get; init; }
-		public required int LameVBRQuality { get; init; }
-		public required bool DownloadCoverArt { get; init; }
-		public required bool CombineNestedChapterTitles { get; init; }
-		public required bool DownloadClipsBookmarks { get; init; }
-		public required Configuration.ClipBookmarkFormat ClipsBookmarksFileFormat { get; init; }
-		public required Configuration.DateTimeSource CreationTime { get; init; }
-		public required Configuration.DateTimeSource LastWriteTime { get; init; }
-		public required bool SaveMetadataToFile { get; init; }
-		public required bool UseCoverAsFolderIcon { get; init; }
+		public required string Name { get; init; }
+		public required Func<Configuration, object?> Read { get; init; }
+		public required Action<Configuration, object?> Write { get; init; }
+		public required SettingValueParser Parse { get; init; }
+		public required Func<object?, JToken> ToToken { get; init; }
 	}
 
-	#region export
+	private readonly record struct PendingChange(SettingDefinition Setting, object? Value);
 
-	private static SettingsSnapshot Read(Configuration config)
+	private static SettingDefinition Define<T>(
+		string name,
+		Func<Configuration, T> read,
+		Action<Configuration, T> write,
+		Func<JToken, string, ImportContext, T> parse,
+		Func<T, JToken>? toToken = null)
 		=> new()
 		{
-			FolderTemplate = config.FolderTemplate,
-			FileTemplate = config.FileTemplate,
-			ChapterFileTemplate = config.ChapterFileTemplate,
-			ChapterTitleTemplate = config.ChapterTitleTemplate,
-			ReplacementCharacters = config.ReplacementCharacters,
-			FileDownloadQuality = config.FileDownloadQuality,
-			AllowLibationFixup = config.AllowLibationFixup,
-			CreateCueSheet = config.CreateCueSheet,
-			RetainAaxFile = config.RetainAaxFile,
-			SplitFilesByChapter = config.SplitFilesByChapter,
-			MinimumFileDuration = Math.Clamp(config.MinimumFileDuration, MinMinimumFileDuration, MaxMinimumFileDuration),
-			MergeOpeningAndEndCredits = config.MergeOpeningAndEndCredits,
-			StripUnabridged = config.StripUnabridged,
-			UseBookDescriptionAsComment = config.UseBookDescriptionAsComment,
-			StripAudibleBrandAudio = config.StripAudibleBrandAudio,
-			DecryptToLossy = config.DecryptToLossy,
-			MoveMoovToBeginning = config.MoveMoovToBeginning,
-			MaxSampleRate = config.MaxSampleRate,
-			LameTargetBitrate = config.LameTargetBitrate,
-			LameEncoderQuality = config.LameEncoderQuality,
-			LameDownsampleMono = config.LameDownsampleMono,
-			LameBitrate = config.LameBitrate,
-			LameConstantBitrate = config.LameConstantBitrate,
-			LameMatchSourceBR = config.LameMatchSourceBR,
-			LameVBRQuality = config.LameVBRQuality,
-			DownloadCoverArt = config.DownloadCoverArt,
-			CombineNestedChapterTitles = config.CombineNestedChapterTitles,
-			DownloadClipsBookmarks = config.DownloadClipsBookmarks,
-			ClipsBookmarksFileFormat = config.ClipsBookmarksFileFormat,
-			CreationTime = config.CreationTime,
-			LastWriteTime = config.LastWriteTime,
-			SaveMetadataToFile = config.SaveMetadataToFile,
-			UseCoverAsFolderIcon = config.UseCoverAsFolderIcon,
+			Name = name,
+			Read = config => read(config),
+			Write = (config, value) => write(config, (T)value!),
+			Parse = (token, settingName, context) => parse(token, settingName, context),
+			ToToken = value => toToken is null ? JToken.FromObject(value!) : toToken((T)value!)
 		};
 
-	private static JObject ToJObject(SettingsSnapshot s)
-		=> new()
+	private static SettingDefinition DefineBool(string name, Func<Configuration, bool> read, Action<Configuration, bool> write)
+		=> Define(name, read, write, (token, settingName, _) => ParseBool(token, settingName), value => new JValue(value));
+
+	private static SettingDefinition DefineInt(string name, Func<Configuration, int> read, Action<Configuration, int> write, int min, int max)
+		=> Define(name, read, write, (token, settingName, _) => ParseInt(token, settingName, min, max), value => new JValue(value));
+
+	private static SettingDefinition DefineEnum<TEnum>(string name, Func<Configuration, TEnum> read, Action<Configuration, TEnum> write)
+		where TEnum : struct, Enum
+		=> Define(name, read, write, (token, settingName, _) => ParseEnum<TEnum>(token, settingName), value => new JValue(value.ToString()));
+
+	private static SettingDefinition DefineTemplate<TTemplate>(
+		string name,
+		Func<Configuration, string> read,
+		Action<Configuration, string> write,
+		bool normalizeFolderSeparators = false)
+		where TTemplate : Templates.Templates, ITemplate, new()
+		=> Define(name, read, write,
+			(token, settingName, context) => ParseTemplateValue<TTemplate>(token, settingName, normalizeFolderSeparators, context),
+			value => new JValue(normalizeFolderSeparators ? NormalizeFolderSeparators(value) : value));
+
+	private static SettingDefinition DefineReplacementCharacters()
+		=> Define(nameof(Configuration.ReplacementCharacters),
+			config => config.ReplacementCharacters,
+			(config, value) => config.ReplacementCharacters = value,
+			(token, settingName, context) => ParseReplacementCharacters(token, settingName, context),
+			value => JToken.FromObject(PrepareReplacementsForExport(value)));
+
+	private static readonly SettingDefinition[] SettingDefinitions =
+	[
+		DefineTemplate<Templates.Templates.FolderTemplate>(nameof(Configuration.FolderTemplate),
+			config => config.FolderTemplate, (config, value) => config.FolderTemplate = value, normalizeFolderSeparators: true),
+		DefineTemplate<Templates.Templates.FileTemplate>(nameof(Configuration.FileTemplate),
+			config => config.FileTemplate, (config, value) => config.FileTemplate = value),
+		DefineTemplate<Templates.Templates.ChapterFileTemplate>(nameof(Configuration.ChapterFileTemplate),
+			config => config.ChapterFileTemplate, (config, value) => config.ChapterFileTemplate = value),
+		DefineTemplate<Templates.Templates.ChapterTitleTemplate>(nameof(Configuration.ChapterTitleTemplate),
+			config => config.ChapterTitleTemplate, (config, value) => config.ChapterTitleTemplate = value),
+		DefineReplacementCharacters(),
+		DefineEnum<Configuration.DownloadQuality>(nameof(Configuration.FileDownloadQuality),
+			config => config.FileDownloadQuality, (config, value) => config.FileDownloadQuality = value),
+		DefineBool(nameof(Configuration.AllowLibationFixup),
+			config => config.AllowLibationFixup, (config, value) => config.AllowLibationFixup = value),
+		DefineBool(nameof(Configuration.CreateCueSheet),
+			config => config.CreateCueSheet, (config, value) => config.CreateCueSheet = value),
+		DefineBool(nameof(Configuration.RetainAaxFile),
+			config => config.RetainAaxFile, (config, value) => config.RetainAaxFile = value),
+		DefineBool(nameof(Configuration.SplitFilesByChapter),
+			config => config.SplitFilesByChapter, (config, value) => config.SplitFilesByChapter = value),
+		DefineInt(nameof(Configuration.MinimumFileDuration),
+			config => Math.Clamp(config.MinimumFileDuration, MinMinimumFileDuration, MaxMinimumFileDuration),
+			(config, value) => config.MinimumFileDuration = value,
+			MinMinimumFileDuration, MaxMinimumFileDuration),
+		DefineBool(nameof(Configuration.MergeOpeningAndEndCredits),
+			config => config.MergeOpeningAndEndCredits, (config, value) => config.MergeOpeningAndEndCredits = value),
+		DefineBool(nameof(Configuration.StripUnabridged),
+			config => config.StripUnabridged, (config, value) => config.StripUnabridged = value),
+		DefineBool(nameof(Configuration.UseBookDescriptionAsComment),
+			config => config.UseBookDescriptionAsComment, (config, value) => config.UseBookDescriptionAsComment = value),
+		DefineBool(nameof(Configuration.StripAudibleBrandAudio),
+			config => config.StripAudibleBrandAudio, (config, value) => config.StripAudibleBrandAudio = value),
+		DefineBool(nameof(Configuration.UseWidevine),
+			config => config.UseWidevine, (config, value) => config.UseWidevine = value),
+		DefineBool(nameof(Configuration.Request_xHE_AAC),
+			config => config.Request_xHE_AAC, (config, value) => config.Request_xHE_AAC = value),
+		DefineBool(nameof(Configuration.DecryptToLossy),
+			config => config.DecryptToLossy, (config, value) => config.DecryptToLossy = value),
+		DefineBool(nameof(Configuration.MoveMoovToBeginning),
+			config => config.MoveMoovToBeginning, (config, value) => config.MoveMoovToBeginning = value),
+		Define(nameof(Configuration.MaxSampleRate),
+			config => config.MaxSampleRate,
+			(config, value) => config.MaxSampleRate = value,
+			(token, settingName, _) => ParseSampleRate(token, settingName),
+			value => new JValue(value.ToString())),
+		DefineBool(nameof(Configuration.LameTargetBitrate),
+			config => config.LameTargetBitrate, (config, value) => config.LameTargetBitrate = value),
+		DefineEnum<NAudio.Lame.EncoderQuality>(nameof(Configuration.LameEncoderQuality),
+			config => config.LameEncoderQuality, (config, value) => config.LameEncoderQuality = value),
+		DefineBool(nameof(Configuration.LameDownsampleMono),
+			config => config.LameDownsampleMono, (config, value) => config.LameDownsampleMono = value),
+		DefineInt(nameof(Configuration.LameBitrate),
+			config => config.LameBitrate, (config, value) => config.LameBitrate = value,
+			MinLameBitrate, MaxLameBitrate),
+		DefineBool(nameof(Configuration.LameConstantBitrate),
+			config => config.LameConstantBitrate, (config, value) => config.LameConstantBitrate = value),
+		DefineBool(nameof(Configuration.LameMatchSourceBR),
+			config => config.LameMatchSourceBR, (config, value) => config.LameMatchSourceBR = value),
+		DefineInt(nameof(Configuration.LameVBRQuality),
+			config => config.LameVBRQuality, (config, value) => config.LameVBRQuality = value,
+			MinLameVBRQuality, MaxLameVBRQuality),
+		DefineBool(nameof(Configuration.DownloadCoverArt),
+			config => config.DownloadCoverArt, (config, value) => config.DownloadCoverArt = value),
+		DefineBool(nameof(Configuration.CombineNestedChapterTitles),
+			config => config.CombineNestedChapterTitles, (config, value) => config.CombineNestedChapterTitles = value),
+		DefineBool(nameof(Configuration.DownloadClipsBookmarks),
+			config => config.DownloadClipsBookmarks, (config, value) => config.DownloadClipsBookmarks = value),
+		DefineEnum<Configuration.ClipBookmarkFormat>(nameof(Configuration.ClipsBookmarksFileFormat),
+			config => config.ClipsBookmarksFileFormat, (config, value) => config.ClipsBookmarksFileFormat = value),
+		DefineEnum<Configuration.DateTimeSource>(nameof(Configuration.CreationTime),
+			config => config.CreationTime, (config, value) => config.CreationTime = value),
+		DefineEnum<Configuration.DateTimeSource>(nameof(Configuration.LastWriteTime),
+			config => config.LastWriteTime, (config, value) => config.LastWriteTime = value),
+		DefineBool(nameof(Configuration.SaveMetadataToFile),
+			config => config.SaveMetadataToFile, (config, value) => config.SaveMetadataToFile = value),
+		DefineBool(nameof(Configuration.UseCoverAsFolderIcon),
+			config => config.UseCoverAsFolderIcon, (config, value) => config.UseCoverAsFolderIcon = value),
+	];
+
+	private static readonly Dictionary<string, SettingDefinition> SettingsByName
+		= SettingDefinitions.ToDictionary(setting => setting.Name, StringComparer.Ordinal);
+
+	#endregion
+
+	#region export helpers
+
+	/// <summary>
+	/// Windows folder templates use '\' as a folder separator. Export and import them as '/' so the
+	/// same template keeps its folders on Windows, Linux and macOS. Backslashes inside &lt;...&gt; tags
+	/// are format-string escapes and must be kept verbatim.
+	/// </summary>
+	private static string NormalizeFolderSeparators(string template)
+	{
+		if (template.IndexOf('\\') < 0)
+			return template;
+
+		var builder = new StringBuilder(template.Length);
+		var inTag = false;
+		var quote = '\0';
+
+		for (var i = 0; i < template.Length; i++)
 		{
-			[nameof(s.FolderTemplate)] = s.FolderTemplate,
-			[nameof(s.FileTemplate)] = s.FileTemplate,
-			[nameof(s.ChapterFileTemplate)] = s.ChapterFileTemplate,
-			[nameof(s.ChapterTitleTemplate)] = s.ChapterTitleTemplate,
-			[nameof(s.ReplacementCharacters)] = JToken.FromObject(s.ReplacementCharacters),
-			[nameof(s.FileDownloadQuality)] = s.FileDownloadQuality.ToString(),
-			[nameof(s.AllowLibationFixup)] = s.AllowLibationFixup,
-			[nameof(s.CreateCueSheet)] = s.CreateCueSheet,
-			[nameof(s.RetainAaxFile)] = s.RetainAaxFile,
-			[nameof(s.SplitFilesByChapter)] = s.SplitFilesByChapter,
-			[nameof(s.MinimumFileDuration)] = s.MinimumFileDuration,
-			[nameof(s.MergeOpeningAndEndCredits)] = s.MergeOpeningAndEndCredits,
-			[nameof(s.StripUnabridged)] = s.StripUnabridged,
-			[nameof(s.UseBookDescriptionAsComment)] = s.UseBookDescriptionAsComment,
-			[nameof(s.StripAudibleBrandAudio)] = s.StripAudibleBrandAudio,
-			[nameof(s.DecryptToLossy)] = s.DecryptToLossy,
-			[nameof(s.MoveMoovToBeginning)] = s.MoveMoovToBeginning,
-			[nameof(s.MaxSampleRate)] = s.MaxSampleRate.ToString(),
-			[nameof(s.LameTargetBitrate)] = s.LameTargetBitrate,
-			[nameof(s.LameEncoderQuality)] = s.LameEncoderQuality.ToString(),
-			[nameof(s.LameDownsampleMono)] = s.LameDownsampleMono,
-			[nameof(s.LameBitrate)] = s.LameBitrate,
-			[nameof(s.LameConstantBitrate)] = s.LameConstantBitrate,
-			[nameof(s.LameMatchSourceBR)] = s.LameMatchSourceBR,
-			[nameof(s.LameVBRQuality)] = s.LameVBRQuality,
-			[nameof(s.DownloadCoverArt)] = s.DownloadCoverArt,
-			[nameof(s.CombineNestedChapterTitles)] = s.CombineNestedChapterTitles,
-			[nameof(s.DownloadClipsBookmarks)] = s.DownloadClipsBookmarks,
-			[nameof(s.ClipsBookmarksFileFormat)] = s.ClipsBookmarksFileFormat.ToString(),
-			[nameof(s.CreationTime)] = s.CreationTime.ToString(),
-			[nameof(s.LastWriteTime)] = s.LastWriteTime.ToString(),
-			[nameof(s.SaveMetadataToFile)] = s.SaveMetadataToFile,
-			[nameof(s.UseCoverAsFolderIcon)] = s.UseCoverAsFolderIcon,
-		};
+			var c = template[i];
+			if (inTag)
+			{
+				builder.Append(c);
+				if (c == '\\' && i + 1 < template.Length)
+				{
+					builder.Append(template[++i]);
+				}
+				else if (quote != '\0')
+				{
+					if (c == quote)
+						quote = '\0';
+				}
+				else if (c is '\'' or '"')
+				{
+					quote = c;
+				}
+				else if (c == '>')
+				{
+					inTag = false;
+				}
+			}
+			else if (c == '<')
+			{
+				inTag = true;
+				builder.Append(c);
+			}
+			else
+			{
+				builder.Append(c == '\\' ? '/' : c);
+			}
+		}
+
+		return builder.ToString();
+	}
+
+	/// <summary>
+	/// A saved configuration may contain duplicate replacement rows (older WinForms editor allowed
+	/// creating them). Export deterministically keeps the first entry per character and skips entries
+	/// that import would reject, so an exported file can always be imported again.
+	/// </summary>
+	private static ReplacementCharacters PrepareReplacementsForExport(ReplacementCharacters replacements)
+	{
+		var source = replacements.Replacements;
+		if (source.Count < Replacement.FIXED_COUNT)
+			return ReplacementCharacters.Default(ntfs: OperatingSystem.IsWindows());
+
+		var result = new List<Replacement>(Math.Min(source.Count, MaxReplacementEntries));
+		var seenChars = new HashSet<char>();
+
+		for (var i = 0; i < Replacement.FIXED_COUNT; i++)
+		{
+			var entry = source[i];
+			result.Add(new Replacement(entry.CharacterToReplace, entry.ReplacementString, entry.Description) { Mandatory = true });
+			seenChars.Add(entry.CharacterToReplace);
+		}
+
+		for (var i = Replacement.FIXED_COUNT; i < source.Count && result.Count < MaxReplacementEntries; i++)
+		{
+			var entry = source[i];
+			if (entry.CharacterToReplace == default || char.IsControl(entry.CharacterToReplace))
+				continue;
+			if (!seenChars.Add(entry.CharacterToReplace))
+				continue;
+
+			result.Add(new Replacement(entry.CharacterToReplace, entry.ReplacementString, entry.Description));
+		}
+
+		return new ReplacementCharacters { Replacements = result };
+	}
 
 	#endregion
 
 	#region import
 
-	private static readonly string[] KnownSettings =
-	[
-		nameof(SettingsSnapshot.FolderTemplate),
-		nameof(SettingsSnapshot.FileTemplate),
-		nameof(SettingsSnapshot.ChapterFileTemplate),
-		nameof(SettingsSnapshot.ChapterTitleTemplate),
-		nameof(SettingsSnapshot.ReplacementCharacters),
-		nameof(SettingsSnapshot.FileDownloadQuality),
-		nameof(SettingsSnapshot.AllowLibationFixup),
-		nameof(SettingsSnapshot.CreateCueSheet),
-		nameof(SettingsSnapshot.RetainAaxFile),
-		nameof(SettingsSnapshot.SplitFilesByChapter),
-		nameof(SettingsSnapshot.MinimumFileDuration),
-		nameof(SettingsSnapshot.MergeOpeningAndEndCredits),
-		nameof(SettingsSnapshot.StripUnabridged),
-		nameof(SettingsSnapshot.UseBookDescriptionAsComment),
-		nameof(SettingsSnapshot.StripAudibleBrandAudio),
-		nameof(SettingsSnapshot.DecryptToLossy),
-		nameof(SettingsSnapshot.MoveMoovToBeginning),
-		nameof(SettingsSnapshot.MaxSampleRate),
-		nameof(SettingsSnapshot.LameTargetBitrate),
-		nameof(SettingsSnapshot.LameEncoderQuality),
-		nameof(SettingsSnapshot.LameDownsampleMono),
-		nameof(SettingsSnapshot.LameBitrate),
-		nameof(SettingsSnapshot.LameConstantBitrate),
-		nameof(SettingsSnapshot.LameMatchSourceBR),
-		nameof(SettingsSnapshot.LameVBRQuality),
-		nameof(SettingsSnapshot.DownloadCoverArt),
-		nameof(SettingsSnapshot.CombineNestedChapterTitles),
-		nameof(SettingsSnapshot.DownloadClipsBookmarks),
-		nameof(SettingsSnapshot.ClipsBookmarksFileFormat),
-		nameof(SettingsSnapshot.CreationTime),
-		nameof(SettingsSnapshot.LastWriteTime),
-		nameof(SettingsSnapshot.SaveMetadataToFile),
-		nameof(SettingsSnapshot.UseCoverAsFolderIcon),
-	];
+	private sealed class ImportContext
+	{
+		private readonly List<string> _notes = [];
+		private readonly List<string> _warnings = [];
 
-	private static SettingsSnapshot Parse(string json)
+		public void AddNote(string note) => _notes.Add(note);
+		public void AddWarning(string warning) => _warnings.Add(warning);
+		public ConversionSettingsImportResult ToResult() => new(_notes, _warnings);
+	}
+
+	private static List<PendingChange> Parse(string json, ImportContext context)
 	{
 		if (string.IsNullOrWhiteSpace(json))
 			throw new InvalidConversionSettingsException("The file is empty.");
@@ -273,8 +381,7 @@ public static class ConversionSettingsTransfer
 		if (root[FormatProperty]?.Type is not JTokenType.String || (string?)root[FormatProperty] != FormatName)
 			throw new InvalidConversionSettingsException($"The file is not a Libation conversion settings file (expected \"{FormatProperty}\": \"{FormatName}\").");
 
-		var versionToken = root[VersionProperty];
-		if (versionToken?.Type is not JTokenType.Integer)
+		if (root[VersionProperty] is not JValue { Type: JTokenType.Integer } versionToken)
 			throw new InvalidConversionSettingsException($"The file is missing a valid \"{VersionProperty}\".");
 		long version;
 		try
@@ -293,96 +400,51 @@ public static class ConversionSettingsTransfer
 		if (root[SettingsProperty] is not JObject settings)
 			throw new InvalidConversionSettingsException($"The file is missing the \"{SettingsProperty}\" object.");
 
+		var changes = new List<PendingChange>();
+		var presentNames = new HashSet<string>(StringComparer.Ordinal);
+		var unknownNames = new List<string>();
+
 		foreach (var property in settings.Properties())
 		{
-			if (!KnownSettings.Contains(property.Name, StringComparer.Ordinal))
-				throw new InvalidConversionSettingsException($"Unknown setting '{property.Name}'. Only file conversion settings can be imported.");
+			if (!SettingsByName.TryGetValue(property.Name, out var definition))
+			{
+				unknownNames.Add(property.Name);
+				continue;
+			}
+
+			presentNames.Add(property.Name);
+			var value = definition.Parse(property.Value, definition.Name, context);
+			changes.Add(new PendingChange(definition, value));
 		}
 
-		var missing = KnownSettings.Where(name => settings[name] is null).ToArray();
-		if (missing.Length > 0)
-			throw new InvalidConversionSettingsException($"Missing setting(s): {string.Join(", ", missing)}.");
+		if (unknownNames.Count > 0)
+			context.AddNote($"Skipped unknown setting(s): {string.Join(", ", unknownNames)}.");
 
-		return new SettingsSnapshot
+		var missingNames = SettingDefinitions
+			.Select(setting => setting.Name)
+			.Where(name => !presentNames.Contains(name))
+			.ToList();
+		if (missingNames.Count > 0)
+			context.AddNote($"Kept current values for setting(s) not in the file: {string.Join(", ", missingNames)}.");
+
+		return changes;
+	}
+
+	private static string ParseTemplateValue<TTemplate>(JToken token, string name, bool normalizeFolderSeparators, ImportContext context)
+		where TTemplate : Templates.Templates, ITemplate, new()
+	{
+		var text = ParseSettingString(token, name);
+		if (normalizeFolderSeparators)
 		{
-			FolderTemplate = ParseTemplate<Templates.Templates.FolderTemplate>(settings, nameof(SettingsSnapshot.FolderTemplate)),
-			FileTemplate = ParseTemplate<Templates.Templates.FileTemplate>(settings, nameof(SettingsSnapshot.FileTemplate)),
-			ChapterFileTemplate = ParseTemplate<Templates.Templates.ChapterFileTemplate>(settings, nameof(SettingsSnapshot.ChapterFileTemplate)),
-			ChapterTitleTemplate = ParseTemplate<Templates.Templates.ChapterTitleTemplate>(settings, nameof(SettingsSnapshot.ChapterTitleTemplate)),
-			ReplacementCharacters = ParseReplacementCharacters(settings[nameof(SettingsSnapshot.ReplacementCharacters)]!),
-			FileDownloadQuality = ParseEnum<Configuration.DownloadQuality>(settings, nameof(SettingsSnapshot.FileDownloadQuality)),
-			AllowLibationFixup = ParseBool(settings, nameof(SettingsSnapshot.AllowLibationFixup)),
-			CreateCueSheet = ParseBool(settings, nameof(SettingsSnapshot.CreateCueSheet)),
-			RetainAaxFile = ParseBool(settings, nameof(SettingsSnapshot.RetainAaxFile)),
-			SplitFilesByChapter = ParseBool(settings, nameof(SettingsSnapshot.SplitFilesByChapter)),
-			MinimumFileDuration = ParseInt(settings, nameof(SettingsSnapshot.MinimumFileDuration), MinMinimumFileDuration, MaxMinimumFileDuration),
-			MergeOpeningAndEndCredits = ParseBool(settings, nameof(SettingsSnapshot.MergeOpeningAndEndCredits)),
-			StripUnabridged = ParseBool(settings, nameof(SettingsSnapshot.StripUnabridged)),
-			UseBookDescriptionAsComment = ParseBool(settings, nameof(SettingsSnapshot.UseBookDescriptionAsComment)),
-			StripAudibleBrandAudio = ParseBool(settings, nameof(SettingsSnapshot.StripAudibleBrandAudio)),
-			DecryptToLossy = ParseBool(settings, nameof(SettingsSnapshot.DecryptToLossy)),
-			MoveMoovToBeginning = ParseBool(settings, nameof(SettingsSnapshot.MoveMoovToBeginning)),
-			MaxSampleRate = ParseSampleRate(settings, nameof(SettingsSnapshot.MaxSampleRate)),
-			LameTargetBitrate = ParseBool(settings, nameof(SettingsSnapshot.LameTargetBitrate)),
-			LameEncoderQuality = ParseEnum<NAudio.Lame.EncoderQuality>(settings, nameof(SettingsSnapshot.LameEncoderQuality)),
-			LameDownsampleMono = ParseBool(settings, nameof(SettingsSnapshot.LameDownsampleMono)),
-			LameBitrate = ParseInt(settings, nameof(SettingsSnapshot.LameBitrate), MinLameBitrate, MaxLameBitrate),
-			LameConstantBitrate = ParseBool(settings, nameof(SettingsSnapshot.LameConstantBitrate)),
-			LameMatchSourceBR = ParseBool(settings, nameof(SettingsSnapshot.LameMatchSourceBR)),
-			LameVBRQuality = ParseInt(settings, nameof(SettingsSnapshot.LameVBRQuality), MinLameVBRQuality, MaxLameVBRQuality),
-			DownloadCoverArt = ParseBool(settings, nameof(SettingsSnapshot.DownloadCoverArt)),
-			CombineNestedChapterTitles = ParseBool(settings, nameof(SettingsSnapshot.CombineNestedChapterTitles)),
-			DownloadClipsBookmarks = ParseBool(settings, nameof(SettingsSnapshot.DownloadClipsBookmarks)),
-			ClipsBookmarksFileFormat = ParseEnum<Configuration.ClipBookmarkFormat>(settings, nameof(SettingsSnapshot.ClipsBookmarksFileFormat)),
-			CreationTime = ParseEnum<Configuration.DateTimeSource>(settings, nameof(SettingsSnapshot.CreationTime)),
-			LastWriteTime = ParseEnum<Configuration.DateTimeSource>(settings, nameof(SettingsSnapshot.LastWriteTime)),
-			SaveMetadataToFile = ParseBool(settings, nameof(SettingsSnapshot.SaveMetadataToFile)),
-			UseCoverAsFolderIcon = ParseBool(settings, nameof(SettingsSnapshot.UseCoverAsFolderIcon)),
-		};
-	}
+			var normalized = NormalizeFolderSeparators(text);
+			if (!string.Equals(text, normalized, StringComparison.Ordinal))
+			{
+				context.AddNote($"Normalized folder separators in '{name}' to '/'.");
+				text = normalized;
+			}
+		}
 
-	private static void Write(Configuration config, SettingsSnapshot s)
-	{
-		config.FolderTemplate = s.FolderTemplate;
-		config.FileTemplate = s.FileTemplate;
-		config.ChapterFileTemplate = s.ChapterFileTemplate;
-		config.ChapterTitleTemplate = s.ChapterTitleTemplate;
-		config.ReplacementCharacters = s.ReplacementCharacters;
-		config.FileDownloadQuality = s.FileDownloadQuality;
-		config.AllowLibationFixup = s.AllowLibationFixup;
-		config.CreateCueSheet = s.CreateCueSheet;
-		config.RetainAaxFile = s.RetainAaxFile;
-		config.SplitFilesByChapter = s.SplitFilesByChapter;
-		config.MinimumFileDuration = s.MinimumFileDuration;
-		config.MergeOpeningAndEndCredits = s.MergeOpeningAndEndCredits;
-		config.StripUnabridged = s.StripUnabridged;
-		config.UseBookDescriptionAsComment = s.UseBookDescriptionAsComment;
-		config.StripAudibleBrandAudio = s.StripAudibleBrandAudio;
-		config.DecryptToLossy = s.DecryptToLossy;
-		config.MoveMoovToBeginning = s.MoveMoovToBeginning;
-		config.MaxSampleRate = s.MaxSampleRate;
-		config.LameTargetBitrate = s.LameTargetBitrate;
-		config.LameEncoderQuality = s.LameEncoderQuality;
-		config.LameDownsampleMono = s.LameDownsampleMono;
-		config.LameBitrate = s.LameBitrate;
-		config.LameConstantBitrate = s.LameConstantBitrate;
-		config.LameMatchSourceBR = s.LameMatchSourceBR;
-		config.LameVBRQuality = s.LameVBRQuality;
-		config.DownloadCoverArt = s.DownloadCoverArt;
-		config.CombineNestedChapterTitles = s.CombineNestedChapterTitles;
-		config.DownloadClipsBookmarks = s.DownloadClipsBookmarks;
-		config.ClipsBookmarksFileFormat = s.ClipsBookmarksFileFormat;
-		config.CreationTime = s.CreationTime;
-		config.LastWriteTime = s.LastWriteTime;
-		config.SaveMetadataToFile = s.SaveMetadataToFile;
-		config.UseCoverAsFolderIcon = s.UseCoverAsFolderIcon;
-	}
-
-	private static string ParseTemplate<T>(JObject settings, string name)
-		where T : Templates.Templates, ITemplate, new()
-	{
-		var text = ParseString(settings, name);
-		if (!Templates.Templates.TryGetTemplate<T>(text, out var template) || template.Errors.Any())
+		if (!Templates.Templates.TryGetTemplate<TTemplate>(text, out var template) || template.Errors.Any())
 		{
 			var details = template is null ? "" : string.Join(" ", template.Errors);
 			throw new InvalidConversionSettingsException(
@@ -391,10 +453,8 @@ public static class ConversionSettingsTransfer
 		return text;
 	}
 
-	private static ReplacementCharacters ParseReplacementCharacters(JToken token)
+	private static ReplacementCharacters ParseReplacementCharacters(JToken token, string settingName, ImportContext context)
 	{
-		const string settingName = nameof(SettingsSnapshot.ReplacementCharacters);
-
 		if (token is not JObject obj)
 			throw new InvalidConversionSettingsException($"Setting '{settingName}' must be an object with a \"Replacement\" array.");
 
@@ -438,7 +498,8 @@ public static class ConversionSettingsTransfer
 						$"{entryName} must be the required \"{fixedDefaults[i].Description}\" replacement.");
 
 				seenChars.Add(character);
-				entries.Add(new Replacement(character, replacementText, description) { Mandatory = true });
+				var safeText = EnsureSafeFixedReplacement(i, character, description, replacementText, context);
+				entries.Add(new Replacement(character, safeText, description) { Mandatory = true });
 			}
 			else
 			{
@@ -446,12 +507,83 @@ public static class ConversionSettingsTransfer
 					throw new InvalidConversionSettingsException($"{entryName}.{nameof(Replacement.CharacterToReplace)} must be a printable character.");
 				if (!seenChars.Add(character))
 					throw new InvalidConversionSettingsException($"{entryName}.{nameof(Replacement.CharacterToReplace)} '{character}' is listed more than once.");
+
+				if (ReplacementCharacters.ContainsInvalidFilenameChar(replacementText))
+				{
+					var fallback = FindSafeDefaultReplacement(character);
+					if (fallback is null)
+					{
+						context.AddWarning(
+							$"Replacement for character {DescribeEntry(character, description)} contains characters that cannot be used in filenames on this system and was skipped.");
+						continue;
+					}
+
+					context.AddWarning(
+						$"Replacement for character {DescribeEntry(character, description)} contains characters that cannot be used in filenames on this system; using {DescribeText(fallback)} instead.");
+					replacementText = fallback;
+				}
+
 				entries.Add(new Replacement(character, replacementText, description));
 			}
 		}
 
 		return new ReplacementCharacters { Replacements = entries };
 	}
+
+	private static string EnsureSafeFixedReplacement(int index, char character, string description, string replacementText, ImportContext context)
+	{
+		if (!ReplacementCharacters.ContainsInvalidFilenameChar(replacementText))
+			return replacementText;
+
+		var fallback = FindSafeFixedDefault(index)
+			?? (IsSafeReplacementText("_") ? "_" : string.Empty);
+		context.AddWarning(
+			$"Replacement for character {DescribeEntry(character, description)} contains characters that cannot be used in filenames on this system; using {DescribeText(fallback)} instead.");
+		return fallback;
+	}
+
+	private static bool IsSafeReplacementText(string text)
+		=> !ReplacementCharacters.ContainsInvalidFilenameChar(text);
+
+	private static IEnumerable<ReplacementCharacters> DefaultTables()
+	{
+		yield return ReplacementCharacters.Default(ntfs: OperatingSystem.IsWindows());
+		yield return ReplacementCharacters.Default(ntfs: true);
+		yield return ReplacementCharacters.Default(ntfs: false);
+		yield return ReplacementCharacters.LoFiDefault(ntfs: true);
+		yield return ReplacementCharacters.LoFiDefault(ntfs: false);
+		yield return ReplacementCharacters.Barebones(ntfs: true);
+		yield return ReplacementCharacters.Barebones(ntfs: false);
+	}
+
+	private static string? FindSafeFixedDefault(int index)
+	{
+		foreach (var table in DefaultTables())
+		{
+			if (table.Replacements.Count > index && IsSafeReplacementText(table.Replacements[index].ReplacementString))
+				return table.Replacements[index].ReplacementString;
+		}
+		return null;
+	}
+
+	private static string? FindSafeDefaultReplacement(char character)
+	{
+		foreach (var table in DefaultTables())
+		{
+			foreach (var replacement in table.Replacements)
+			{
+				if (replacement.CharacterToReplace == character && IsSafeReplacementText(replacement.ReplacementString))
+					return replacement.ReplacementString;
+			}
+		}
+		return null;
+	}
+
+	private static string DescribeEntry(char character, string description)
+		=> $"'{character}' ({description})";
+
+	private static string DescribeText(string text)
+		=> text.Length == 0 ? "(empty)" : $"'{text}'";
 
 	private static char ParseReplacementChar(JObject item, string entryName)
 	{
@@ -466,22 +598,25 @@ public static class ConversionSettingsTransfer
 	{
 		var prefix = owner is null ? "" : owner + ".";
 		var token = obj[name] ?? throw new InvalidConversionSettingsException($"Missing setting '{prefix}{name}'.");
+		return ParseSettingString(token, $"{prefix}{name}");
+	}
+
+	private static string ParseSettingString(JToken token, string name)
+	{
 		if (token.Type is not JTokenType.String || token.Value<string>() is not string value)
-			throw new InvalidConversionSettingsException($"Setting '{prefix}{name}' must be a string.");
+			throw new InvalidConversionSettingsException($"Setting '{name}' must be a string.");
 		return value;
 	}
 
-	private static bool ParseBool(JObject settings, string name)
+	private static bool ParseBool(JToken token, string name)
 	{
-		var token = settings[name]!;
 		if (token.Type is not JTokenType.Boolean)
 			throw new InvalidConversionSettingsException($"Setting '{name}' must be true or false.");
 		return token.Value<bool>();
 	}
 
-	private static int ParseInt(JObject settings, string name, int min, int max)
+	private static int ParseInt(JToken token, string name, int min, int max)
 	{
-		var token = settings[name]!;
 		if (token.Type is not JTokenType.Integer)
 			throw new InvalidConversionSettingsException($"Setting '{name}' must be a whole number between {min} and {max}.");
 
@@ -500,9 +635,8 @@ public static class ConversionSettingsTransfer
 		return (int)value;
 	}
 
-	private static T ParseEnum<T>(JObject settings, string name) where T : struct, Enum
+	private static T ParseEnum<T>(JToken token, string name) where T : struct, Enum
 	{
-		var token = settings[name]!;
 		if (token.Type is not JTokenType.String || token.Value<string>() is not string text)
 			throw new InvalidConversionSettingsException($"Setting '{name}' must be one of: {string.Join(", ", Enum.GetNames<T>())}.");
 
@@ -511,9 +645,8 @@ public static class ConversionSettingsTransfer
 		return Enum.Parse<T>(text);
 	}
 
-	private static AAXClean.SampleRate ParseSampleRate(JObject settings, string name)
+	private static AAXClean.SampleRate ParseSampleRate(JToken token, string name)
 	{
-		var token = settings[name]!;
 		var supported = Enum.GetValues<AAXClean.SampleRate>()
 			.Where(r => r >= AAXClean.SampleRate.Hz_8000 && r <= AAXClean.SampleRate.Hz_48000)
 			.ToArray();
@@ -525,6 +658,22 @@ public static class ConversionSettingsTransfer
 	}
 
 	#endregion
+}
+
+/// <summary>Notes and warnings produced by a successful conversion settings import.</summary>
+public sealed class ConversionSettingsImportResult
+{
+	/// <summary>Informational messages, such as skipped unknown settings or settings kept at their current value.</summary>
+	public IReadOnlyList<string> Notes { get; }
+	/// <summary>Adjustments made to imported values, such as replacement characters that were not legal filenames here.</summary>
+	public IReadOnlyList<string> Warnings { get; }
+	public bool HasWarnings => Warnings.Count > 0;
+
+	internal ConversionSettingsImportResult(IReadOnlyList<string> notes, IReadOnlyList<string> warnings)
+	{
+		Notes = notes;
+		Warnings = warnings;
+	}
 }
 
 /// <summary>The imported conversion settings file is malformed or contains invalid or unsupported values.</summary>

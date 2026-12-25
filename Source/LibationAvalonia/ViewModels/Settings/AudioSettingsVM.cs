@@ -131,6 +131,8 @@ public class AudioSettingsVM : ViewModelBase
 		SelectedEncoderQuality = config.LameEncoderQuality;
 		SelectedSampleRate = SampleRates.SingleOrDefault(s => s.Value == config.MaxSampleRate) ?? SampleRates[0];
 		FileDownloadQuality = DownloadQualities.SingleOrDefault(s => s.Value == config.FileDownloadQuality) ?? DownloadQualities[0];
+		UseWidevine = config.UseWidevine;
+		Request_xHE_AAC = config.Request_xHE_AAC;
 	}
 
 	public AvaloniaList<EnumDisplay<Configuration.DownloadQuality>> DownloadQualities { get; } = new([

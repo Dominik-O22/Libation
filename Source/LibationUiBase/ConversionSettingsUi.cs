@@ -2,6 +2,7 @@ using LibationFileManager;
 using LibationUiBase.Forms;
 using System;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace LibationUiBase;
@@ -15,16 +16,17 @@ public static class ConversionSettingsUi
 
 	public const string SectionDescription
 		= "Share naming templates, replacement characters, audio quality and fix-up options as a JSON file. "
-		+ "Paths, accounts, tokens, Audiobookshelf credentials and window layout are never included.";
+		+ "Paths, accounts, tokens, Audiobookshelf credentials and window layout are never included. "
+		+ "Export uses saved settings, so save this dialog before exporting.";
 
 	public const string ExportButtonText = "Export conversion settings...";
 	public const string ImportButtonText = "Import conversion settings...";
 
 	public const string ExportButtonToolTip
-		= "Save the file conversion settings to a JSON file that can be imported by another Libation user or computer.";
+		= "Save this settings dialog first, then save the file conversion settings to a JSON file that can be imported by another Libation user or computer.";
 
 	public const string ImportButtonToolTip
-		= "Load file conversion settings from a JSON file exported by another Libation user or computer.";
+		= "Load file conversion settings from a JSON file exported by another Libation user or computer. Save this settings dialog first so unsaved changes are not overwritten.";
 
 	public const string ExportCaption = "Export conversion settings";
 	public const string ExportSucceededCaption = "Conversion settings exported";
@@ -36,16 +38,33 @@ public static class ConversionSettingsUi
 
 	public const string ImportConfirmBody
 		= "Import conversion settings from this file?\r\n\r\n"
-		+ "This replaces your naming templates, replacement characters, audio quality and fix-up options. "
-		+ "All other settings are left unchanged.";
+		+ "This updates your naming templates, replacement characters, audio quality and fix-up options. "
+		+ "Settings not in the file and all other settings are left unchanged.";
 
 	public static string ExportSucceededMessage(string filePath)
 		=> $"Wrote conversion settings to:\r\n{filePath}\r\n\r\n"
 		+ "Share this file with your group, or import it on another computer.";
 
-	public static string ImportSucceededMessage(string filePath)
-		=> $"Imported conversion settings from:\r\n{filePath}\r\n\r\n"
-		+ "The imported settings are already saved and apply to the next book you liberate.";
+	public static string ImportSucceededMessage(string filePath, ConversionSettingsImportResult result)
+	{
+		var message = new StringBuilder()
+			.Append($"Imported conversion settings from:\r\n{filePath}\r\n\r\n")
+			.Append("The imported settings are already saved and apply to the next book you liberate.");
+
+		if (result.Notes.Count > 0)
+		{
+			message.Append("\r\n\r\nNotes:");
+			foreach (var note in result.Notes)
+				message.Append("\r\n- ").Append(note);
+		}
+		if (result.Warnings.Count > 0)
+		{
+			message.Append("\r\n\r\nWarnings:");
+			foreach (var warning in result.Warnings)
+				message.Append("\r\n- ").Append(warning);
+		}
+		return message.ToString();
+	}
 
 	/// <summary>Ask the user to confirm replacing their conversion settings. Returns true when they choose Yes.</summary>
 	public static async Task<bool> ConfirmImportAsync(object? owner)
@@ -104,10 +123,11 @@ public static class ConversionSettingsUi
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
+		ConversionSettingsImportResult result;
 		try
 		{
 			var json = File.ReadAllText(filePath);
-			ConversionSettingsTransfer.ImportFromJson(config, json);
+			result = ConversionSettingsTransfer.ImportFromJson(config, json);
 		}
 		catch (InvalidConversionSettingsException ex)
 		{
@@ -134,10 +154,10 @@ public static class ConversionSettingsUi
 
 		await MessageBoxBase.Show(
 			owner,
-			ImportSucceededMessage(filePath),
+			ImportSucceededMessage(filePath, result),
 			ImportSucceededCaption,
 			MessageBoxButtons.OK,
-			MessageBoxIcon.Information);
+			result.HasWarnings ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
 		return true;
 	}
 }
