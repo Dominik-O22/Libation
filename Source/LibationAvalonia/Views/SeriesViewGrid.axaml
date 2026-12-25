@@ -61,10 +61,10 @@
 				</DataGridTemplateColumn.CellTemplate>
 			</DataGridTemplateColumn>
 
-			<DataGridTemplateColumn Width="Auto" Header="Finished" CanUserSort="True" SortMemberPath="IsFinished">
+			<DataGridTemplateColumn Width="Auto" Header="{x:Static res:Strings.SeriesViewGrid_Finished}" CanUserSort="True" SortMemberPath="IsFinished">
 				<DataGridTemplateColumn.CellTemplate>
 					<DataTemplate x:DataType="uibase:SeriesItem">
-						<Panel ToolTip.Tip="Finished listening">
+						<Panel ToolTip.Tip="{x:Static res:Strings.SeriesViewGrid_FinishedListening}">
 							<CheckBox
 								IsChecked="{Binding IsFinished}"
 								IsEnabled="False"
@@ -118,7 +118,7 @@
 				</DataGridTemplateColumn.CellTemplate>
 			</DataGridTemplateColumn>
 
-			<DataGridTemplateColumn MinWidth="100" Width="Auto" Header="Tags" CanUserSort="True" SortMemberPath="Tags">
+			<DataGridTemplateColumn MinWidth="100" Width="Auto" Header="{x:Static res:Strings.SeriesViewGrid_Tags}" CanUserSort="True" SortMemberPath="Tags">
 				<DataGridTemplateColumn.CellTemplate>
 					<DataTemplate x:DataType="uibase:SeriesItem">
 						<Panel>

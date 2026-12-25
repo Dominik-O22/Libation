@@ -28,7 +28,7 @@ public class GridContextMenu
 	public string LocateFileDialogTitle => string.Format(Strings.GridContextMenu_LocateTheAudioFileFor, GridEntries[0].Book?.TitleWithSubtitle ?? "[null]");
 	public string LocateFileErrorMessage => Strings.GridContextMenu_ErrorSavingBookSLocation;
 	public string ConvertToMp3Text => string.Format(Strings.GridContextMenu_ConvertToMp3, Accelerator);
-	public string UploadToAudiobookshelfText => $"{Accelerator}Upload to Audiobookshelf";
+	public string UploadToAudiobookshelfText => string.Format(Strings.GridContextMenu_UploadToAudiobookshelf, Accelerator);
 	public string DownloadAsChapters => string.Format(Strings.GridContextMenu_DownloadSplitByChapters, Accelerator);
 	public string ReDownloadText => Strings.GridContextMenu_ReDownloadThisAudiobook;
 	public string DownloadSingleText => Strings.GridContextMenu_DownloadThisAudiobook;

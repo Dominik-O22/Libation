@@ -484,7 +484,7 @@ public class ProductsDisplayViewModel : ViewModelBase
 				r.Remove = true;
 
 			if (inactive.Warning is not null)
-				await MessageBox.Show(null, inactive.Warning, "Some books were left unchecked", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				await MessageBox.Show(null, inactive.Warning, Strings.ProductsDisplayViewModel_SomeBooksWereLeftUnchecked, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 		}
 		catch (OperationCanceledException)
 		{

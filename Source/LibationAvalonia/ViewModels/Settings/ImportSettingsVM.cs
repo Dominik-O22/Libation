@@ -29,7 +29,7 @@ public class ImportSettingsVM
 
 	public string AutoScanText { get; } = SettingsText.Label(nameof(Configuration.AutoScan));
 	public string ShowImportedStatsText { get; } = SettingsText.Label(nameof(Configuration.ShowImportedStats));
-	public string ShowRemoveToTrashNoticeText { get; } = Configuration.GetDescription(nameof(Configuration.ShowRemoveToTrashNotice));
+	public string ShowRemoveToTrashNoticeText { get; } = SettingsText.Label(nameof(Configuration.ShowRemoveToTrashNotice));
 	public string ShowRemoveToTrashNoticeTip { get; } = Configuration.GetHelpText(nameof(Configuration.ShowRemoveToTrashNotice));
 	public string ImportEpisodesText { get; } = SettingsText.Label(nameof(Configuration.ImportEpisodes));
 	public string ImportPlusTitlesText { get; } = SettingsText.Label(nameof(Configuration.ImportPlusTitles));

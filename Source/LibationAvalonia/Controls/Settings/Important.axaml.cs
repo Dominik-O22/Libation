@@ -62,8 +62,8 @@ public partial class Important : UserControl
 			ShowOverwritePrompt = true,
 			FileTypeChoices =
 			[
-				new("JSON (*.json)") { Patterns = ["*.json"] },
-				new("All files (*.*)") { Patterns = ["*"] }
+				new(Strings.Important_JSON) { Patterns = ["*.json"] },
+				new(Strings.Important_AllFiles) { Patterns = ["*"] }
 			]
 		};
 
@@ -83,8 +83,8 @@ public partial class Important : UserControl
 			AllowMultiple = false,
 			FileTypeFilter =
 			[
-				new("JSON (*.json)") { Patterns = ["*.json"] },
-				new("All files (*.*)") { Patterns = ["*"] }
+				new(Strings.Important_JSON) { Patterns = ["*.json"] },
+				new(Strings.Important_AllFiles) { Patterns = ["*"] }
 			]
 		};
 

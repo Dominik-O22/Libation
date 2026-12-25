@@ -100,8 +100,8 @@ public class ProcessBookViewModel : ReactiveObject
 		(ProcessBookResult.LicenseDeniedThrottledRecovered, _) => Strings.ProcessBookViewModel_LicenseDeniedReLoginNeeded,
 		(ProcessBookResult.WidevineRecommended, _) => WidevineRecommendationUserMessage.QueueStatusText,
 		(ProcessBookResult.DiskFull, _) => Strings.ProcessBookViewModel_DiskFullQueueStopped,
-		(ProcessBookResult.UploadFailed, _) => "Upload failed",
-		(ProcessBookResult.UploadNoFilesFound, _) => "No audio files to upload",
+		(ProcessBookResult.UploadFailed, _) => Strings.ProcessBookViewModel_UploadFailed,
+		(ProcessBookResult.UploadNoFilesFound, _) => Strings.ProcessBookViewModel_NoAudioFilesToUpload,
 		_ => Status.ToString(),
 	};
 

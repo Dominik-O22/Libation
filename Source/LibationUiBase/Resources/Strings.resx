@@ -510,7 +510,7 @@ To not download: change to Downloaded</value>
   </data>
   <data name="BookRecordsDialog_Records" xml:space="preserve">
     <value>{0} - Records</value>
-    <comment>{0} = libraryBook.Book.TitleWithSubtitle</comment>
+    <comment>Suggested file name. {0} = book title. Leave out characters a file name can't have, like a colon.</comment>
   </data>
   <data name="BookRecordsDialog_ReloadAll" xml:space="preserve">
     <value>Reload All</value>
@@ -518,8 +518,16 @@ To not download: change to Downloaded</value>
   <data name="BookRecordsDialog_ReloadFailed" xml:space="preserve">
     <value>Reload Failed</value>
   </data>
+  <data name="BookRecordsDialog_ReplaceFile" xml:space="preserve">
+    <value>Replace file</value>
+  </data>
   <data name="BookRecordsDialog_Start" xml:space="preserve">
     <value>Start</value>
+  </data>
+  <data name="BookRecordsDialog_ThisFileAlreadyExistsReplaceIt" xml:space="preserve">
+    <value>This file already exists. Replace it?&#xD;
+{0}</value>
+    <comment>{0} = path of the file</comment>
   </data>
   <data name="BookRecordsDialog_Title" xml:space="preserve">
     <value>Title</value>
@@ -566,6 +574,86 @@ No accounts need to be deleted. Next time you Scan or Liberate, you will be prom
 
 {4}{5}</value>
     <comment>{0} = title, {1} = diagnosis, {2} = AppScaffolding.LicenseRecoveryGuidance.Explanation, {3} = AppScaffolding.LicenseRecoveryGuidance.BuildSteps(locale, updateStatus, hasAdditionalMarketplaces: hasAdditionalMarketplaces), {4} = AppScaffolding.LicenseRecoveryGuidance.Fallback, {5} = AppendSuggestion()</comment>
+  </data>
+  <data name="ConversionSettingsUi_CouldNotExport" xml:space="preserve">
+    <value>Could not export conversion settings:&#xD;
+{0}</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="ConversionSettingsUi_CouldNotImport" xml:space="preserve">
+    <value>Could not import conversion settings. Nothing was changed.&#xD;
+&#xD;
+{0}</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="ConversionSettingsUi_CouldNotReadFile" xml:space="preserve">
+    <value>Could not read the conversion settings file. Nothing was changed.&#xD;
+&#xD;
+{0}</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="ConversionSettingsUi_ExportButtonText" xml:space="preserve">
+    <value>Export conversion settings...</value>
+  </data>
+  <data name="ConversionSettingsUi_ExportButtonToolTip" xml:space="preserve">
+    <value>Save this settings dialog first, then save the file conversion settings to a JSON file that can be imported by another Libation user or computer.</value>
+  </data>
+  <data name="ConversionSettingsUi_ExportCaption" xml:space="preserve">
+    <value>Export conversion settings</value>
+  </data>
+  <data name="ConversionSettingsUi_ExportFailedCaption" xml:space="preserve">
+    <value>Export failed</value>
+  </data>
+  <data name="ConversionSettingsUi_ExportSucceeded" xml:space="preserve">
+    <value>Wrote conversion settings to:&#xD;
+{0}&#xD;
+&#xD;
+Share this file with your group, or import it on another computer.</value>
+    <comment>{0} = path of the file</comment>
+  </data>
+  <data name="ConversionSettingsUi_ExportSucceededCaption" xml:space="preserve">
+    <value>Conversion settings exported</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportButtonText" xml:space="preserve">
+    <value>Import conversion settings...</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportButtonToolTip" xml:space="preserve">
+    <value>Load file conversion settings from a JSON file exported by another Libation user or computer. Save this settings dialog first so unsaved changes are not overwritten.</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportCaption" xml:space="preserve">
+    <value>Import conversion settings</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportConfirmBody" xml:space="preserve">
+    <value>Import conversion settings from this file?&#xD;
+&#xD;
+This updates your naming templates, replacement characters, audio quality and fix-up options. Settings not in the file and all other settings are left unchanged.</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportFailedCaption" xml:space="preserve">
+    <value>Import failed</value>
+  </data>
+  <data name="ConversionSettingsUi_ImportSucceeded" xml:space="preserve">
+    <value>Imported conversion settings from:&#xD;
+{0}&#xD;
+&#xD;
+The imported settings are already saved and apply to the next book you liberate.</value>
+    <comment>{0} = path of the file</comment>
+  </data>
+  <data name="ConversionSettingsUi_ImportSucceededCaption" xml:space="preserve">
+    <value>Conversion settings imported</value>
+  </data>
+  <data name="ConversionSettingsUi_Notes" xml:space="preserve">
+    <value>Notes:</value>
+    <comment>Heading of a list</comment>
+  </data>
+  <data name="ConversionSettingsUi_SectionDescription" xml:space="preserve">
+    <value>Share naming templates, replacement characters, audio quality and fix-up options as a JSON file. Paths, accounts, tokens, Audiobookshelf credentials and window layout are never included. Export uses saved settings, so save this dialog before exporting.</value>
+  </data>
+  <data name="ConversionSettingsUi_SectionLabel" xml:space="preserve">
+    <value>File conversion settings</value>
+  </data>
+  <data name="ConversionSettingsUi_Warnings" xml:space="preserve">
+    <value>Warnings:</value>
+    <comment>Heading of a list</comment>
   </data>
   <data name="Counted_Books" xml:space="preserve">
     <value>{0} books</value>
@@ -681,6 +769,13 @@ Please attach that file when reporting this issue.</value>
   <data name="DiskFullUserMessage_YouAreAboutToBackUp2" xml:space="preserve">
     <value>You are about to back up {0} books. Libation estimates you may need on the order of {1} on your Books drive for the finished files, plus about {2} free on your In progress drive at a time for temporary download/decrypt files.</value>
     <comment>{0} = bookCount, {1} = FormatBytes(bookCount * DiskSpaceHelper.EstimatedBytesPerAudiobookBackup), {2} = FormatBytes(DiskSpaceHelper.EstimatedBytesPerAudiobookBackup)</comment>
+  </data>
+  <data name="DownloadDecryptSettingsVM_CoverAsFolderIconOnLinux" xml:space="preserve">
+    <value>{0} (Windows/SMB)</value>
+    <comment>{0} = the Setting_UseCoverAsFolderIcon text</comment>
+  </data>
+  <data name="DownloadDecryptSettingsVM_CoverAsFolderIconOnLinuxTip" xml:space="preserve">
+    <value>On Linux this writes the Windows Explorer folder icon files (Icon.ico + desktop.ini) for a library shared over SMB. The hidden/system attributes only apply when Libation runs on the Samba server itself, on a filesystem that supports user extended attributes; Samba clients writing through an SMB mount cannot set them.</value>
   </data>
   <data name="DownloadDecryptSettingsVM_MBAndGBAreApproximateLibation" xml:space="preserve">
     <value>MB and GB are approximate: Libation does not know precisely how large an audiobook is before downloading it, so it assumes about 400 MB per book when deciding whether another download would exceed the limit.</value>
@@ -1187,6 +1282,10 @@ Are you sure you want to remove the following {0}?
   <data name="GridContextMenu_RemovePlusBooksFromAudible" xml:space="preserve">
     <value>Remove Plus Books from Audible Library</value>
   </data>
+  <data name="GridContextMenu_UploadToAudiobookshelf" xml:space="preserve">
+    <value>{0}Upload to Audiobookshelf</value>
+    <comment>{0} = Accelerator</comment>
+  </data>
   <data name="GridContextMenu_ViewAllBooksInSeries" xml:space="preserve">
     <value>View All Books in Series</value>
   </data>
@@ -1318,6 +1417,9 @@ Are you sure you want to remove the following {0}?
   <data name="Important_EditThemeColors" xml:space="preserve">
     <value>Edit Theme Colors</value>
   </data>
+  <data name="Important_JSON" xml:space="preserve">
+    <value>JSON (*.json)</value>
+  </data>
   <data name="Important_Language" xml:space="preserve">
     <value>Language:</value>
   </data>
@@ -1357,8 +1459,20 @@ Libation v{3}</value>
   <data name="LibationFilesDialog_BookDetails" xml:space="preserve">
     <value>Book Details</value>
   </data>
+  <data name="LibationFilesDialog_FlatpakDoesNotKeepFilesInThisFolder" xml:space="preserve">
+    <value>Flatpak does not keep files in this folder. Libation's settings and library would be deleted when Libation closes:
+{0}
+
+Choose a folder inside one of these:
+
+{1}</value>
+    <comment>{0} = chosen folder, {1} = list of folders, one per line</comment>
+  </data>
   <data name="LibationFilesDialog_FolderDoesNotExist" xml:space="preserve">
     <value>Folder does not exist</value>
+  </data>
+  <data name="LibationFilesDialog_FolderIsNotKeptByFlatpak" xml:space="preserve">
+    <value>Folder is not kept by Flatpak</value>
   </data>
   <data name="LibationFilesDialog_NotSavingChangeToLibationFiles" xml:space="preserve">
     <value>Not saving change to Libation Files location. This folder does not exist:&#xD;
@@ -1950,6 +2064,12 @@ Try signing in again?</value>
   <data name="MainWindow_Upgrading" xml:space="preserve">
     <value>Upgrading:</value>
   </data>
+  <data name="MainWindow_UploadVisibleBooksToAudiobookshelf" xml:space="preserve">
+    <value>Upload Visible Books to Audiobookshelf...</value>
+  </data>
+  <data name="MainWindow_UploadVisibleBooksToAudiobookshelf2" xml:space="preserve">
+    <value>_Upload Visible Books to Audiobookshelf...</value>
+  </data>
   <data name="MainWindow_VisibleBooks" xml:space="preserve">
     <value>Visible Books</value>
   </data>
@@ -2173,6 +2293,9 @@ Check &quot;Remember in Settings&quot; to save your choice in Download/Decrypt s
   <data name="ProcessBookViewModel_LicenseDeniedThrottled" xml:space="preserve">
     <value>License denied (throttled)</value>
   </data>
+  <data name="ProcessBookViewModel_NoAudioFilesToUpload" xml:space="preserve">
+    <value>No audio files to upload</value>
+  </data>
   <data name="ProcessBookViewModel_PossibleServiceInterruption" xml:space="preserve">
     <value>Possible Service Interruption</value>
   </data>
@@ -2185,6 +2308,9 @@ Check &quot;Remember in Settings&quot; to save your choice in Download/Decrypt s
   Author: {2}
   Narr: {3}</value>
     <comment>{0} = libraryBook.Book.TitleWithSubtitle, {1} = libraryBook.Book.AudibleProductId, {2} = trunc(libraryBook.Book.AuthorNames), {3} = trunc(libraryBook.Book.NarratorNames)</comment>
+  </data>
+  <data name="ProcessBookViewModel_UploadFailed" xml:space="preserve">
+    <value>Upload failed</value>
   </data>
   <data name="ProcessBookViewModel_ValidationFail" xml:space="preserve">
     <value>Validation fail</value>
@@ -2234,6 +2360,17 @@ Check &quot;Remember in Settings&quot; to save your choice in Download/Decrypt s
   <data name="ProcessQueueViewModel_AtATime" xml:space="preserve">
     <value>({0} at a time)</value>
     <comment>{0} = EffectiveConcurrentDownloads</comment>
+  </data>
+  <data name="ProcessQueueViewModel_AudiobookshelfIsNotFullyConfigured" xml:space="preserve">
+    <value>Audiobookshelf is not fully configured:
+
+{0}
+
+Set these under Settings -&gt; Audiobookshelf in the main Libation window, then try again.</value>
+    <comment>{0} = list of what is missing, one per line</comment>
+  </data>
+  <data name="ProcessQueueViewModel_AudiobookshelfNotConfigured" xml:space="preserve">
+    <value>Audiobookshelf not configured</value>
   </data>
   <data name="ProcessQueueViewModel_BooksDirectoryNotPersistent" xml:space="preserve">
     <value>Books Directory Not Persistent</value>
@@ -2300,6 +2437,14 @@ If it is on a removable or network drive, check that the drive is connected and 
   <data name="ProcessQueueViewModel_LibraryScanRequired" xml:space="preserve">
     <value>Library scan required</value>
   </data>
+  <data name="ProcessQueueViewModel_NoneOfTheSelectedBooksAreDownloaded" xml:space="preserve">
+    <value>None of the selected books are marked as downloaded.
+
+Only books already downloaded to the Books folder can be uploaded to Audiobookshelf. Books whose download errored are skipped too.</value>
+  </data>
+  <data name="ProcessQueueViewModel_NothingToUpload" xml:space="preserve">
+    <value>Nothing to upload</value>
+  </data>
   <data name="ProcessQueueViewModel_PleaseChooseABooksLocationFolder" xml:space="preserve">
     <value>Please choose a &quot;Books location&quot; folder in the Settings menu.</value>
   </data>
@@ -2310,6 +2455,11 @@ Run Scan (or `libationcli scan`) so Libation can refresh your library, then try 
   </data>
   <data name="ProcessQueueViewModel_UnableToReadBooksDirectory" xml:space="preserve">
     <value>Unable to Read Books Directory</value>
+  </data>
+  <data name="ProcessQueueViewModel_UploadsAreAlreadyInTheQueue" xml:space="preserve">
+    <value>The downloaded books you selected are already in the queue.
+
+Wait for them to finish, or cancel the current queue, then try the upload again.</value>
   </data>
   <data name="ProductsDisplayViewModel_AreYouSureYouWantTo" xml:space="preserve">
     <value>Are you sure you want to remove {0} from Libation&apos;s library?</value>
@@ -2323,6 +2473,9 @@ Run Scan (or `libationcli scan`) so Libation can refresh your library, then try 
   </data>
   <data name="ProductsDisplayViewModel_RemoveBooksFromLibation" xml:space="preserve">
     <value>Remove books from Libation?</value>
+  </data>
+  <data name="ProductsDisplayViewModel_SomeBooksWereLeftUnchecked" xml:space="preserve">
+    <value>Some books were left unchecked</value>
   </data>
   <data name="ProductsDisplay_Account" xml:space="preserve">
     <value>Account</value>
@@ -2366,6 +2519,12 @@ Run Scan (or `libationcli scan`) so Libation can refresh your library, then try 
   </data>
   <data name="ProductsDisplay_Description" xml:space="preserve">
     <value>Description</value>
+  </data>
+  <data name="ProductsDisplay_Finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="ProductsDisplay_FinishedListening" xml:space="preserve">
+    <value>Finished listening</value>
   </data>
   <data name="ProductsDisplay_IncludedUntil" xml:space="preserve">
     <value>Included
@@ -2429,6 +2588,27 @@ Order</value>
   </data>
   <data name="ProductsDisplay_Title" xml:space="preserve">
     <value>Title</value>
+  </data>
+  <data name="RemoveToTrashDialog_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="RemoveToTrashNoticeUi_DialogTitle" xml:space="preserve">
+    <value>Moved to Trash Bin</value>
+  </data>
+  <data name="RemoveToTrashNoticeUi_RemovedBooks" xml:space="preserve">
+    <value>Removed {0} books from your library.&#xD;
+&#xD;
+They were moved to the Trash Bin, not permanently deleted. Your audio files were not touched. To get them back, open Settings &gt; Trash Bin, tick the books, and click Restore.</value>
+    <comment>{0} = count, never 1</comment>
+  </data>
+  <data name="RemoveToTrashNoticeUi_RemovedOneBook" xml:space="preserve">
+    <value>Removed {0} book from your library.&#xD;
+&#xD;
+It was moved to the Trash Bin, not permanently deleted. Your audio files were not touched. To get it back, open Settings &gt; Trash Bin, tick the book, and click Restore.</value>
+    <comment>{0} = 1</comment>
+  </data>
+  <data name="RemoveToTrashNoticeUi_ShowEveryTime" xml:space="preserve">
+    <value>Show this notice every time</value>
   </data>
   <data name="ScanAccountsDialog_CheckTheAccountsToScanAnd" xml:space="preserve">
     <value>Check the accounts to scan and import.
@@ -2529,6 +2709,12 @@ Fields with similar names are synomyns (eg: Author, Authors, AuthorNames)</value
   <data name="SeriesViewGrid_Cover2" xml:space="preserve">
     <value>Cover</value>
   </data>
+  <data name="SeriesViewGrid_Finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="SeriesViewGrid_FinishedListening" xml:space="preserve">
+    <value>Finished listening</value>
+  </data>
   <data name="SeriesViewGrid_NoCoverArt" xml:space="preserve">
     <value>No Cover Art</value>
   </data>
@@ -2541,6 +2727,9 @@ Fields with similar names are synomyns (eg: Author, Authors, AuthorNames)</value
   <data name="SeriesViewGrid_SeriesOrder" xml:space="preserve">
     <value>Series
 Order</value>
+  </data>
+  <data name="SeriesViewGrid_Tags" xml:space="preserve">
+    <value>Tags</value>
   </data>
   <data name="SeriesViewGrid_Title" xml:space="preserve">
     <value>Title</value>
@@ -2759,6 +2948,10 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
     <value>Maximum audio sample rate</value>
     <comment>Configuration.MaxSampleRate [Description]. The English must match it.</comment>
   </data>
+  <data name="Setting_MaximumFileDuration" xml:space="preserve">
+    <value>Maximum file duration (seconds)</value>
+    <comment>Configuration.MaximumFileDuration [Description]. The English must match it.</comment>
+  </data>
   <data name="Setting_MergeOpeningAndEndCredits" xml:space="preserve">
     <value>Merge Opening/End Credits into the following/preceding chapters</value>
     <comment>Configuration.MergeOpeningAndEndCredits [Description]. The English must match it.</comment>
@@ -2803,6 +2996,10 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
     <value>Show number of newly imported titles? When unchecked, no pop-up will appear after library scan.</value>
     <comment>Configuration.ShowImportedStats [Description]. The English must match it.</comment>
   </data>
+  <data name="Setting_ShowRemoveToTrashNotice" xml:space="preserve">
+    <value>Show a notice when books are removed from the library?</value>
+    <comment>Configuration.ShowRemoveToTrashNotice [Description]. The English must match it.</comment>
+  </data>
   <data name="Setting_SplitFilesByChapter" xml:space="preserve">
     <value>Split my books into multiple files by chapter</value>
     <comment>Configuration.SplitFilesByChapter [Description]. The English must match it.</comment>
@@ -2827,6 +3024,10 @@ Recommend not using a folder which is backed up real time. Eg: Dropbox, iCloud, 
   <data name="Setting_UiLanguage" xml:space="preserve">
     <value>Display language. Empty follows the system language.</value>
     <comment>Configuration.UiLanguage [Description]. The English must match it.</comment>
+  </data>
+  <data name="Setting_UseBookDescriptionAsComment" xml:space="preserve">
+    <value>Use full book description as the Comment tag</value>
+    <comment>Configuration.UseBookDescriptionAsComment [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_UseCoverAsFolderIcon" xml:space="preserve">
     <value>Set cover art as the folder's icon.</value>

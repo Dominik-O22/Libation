@@ -273,10 +273,10 @@ public class ProcessQueueViewModel : ReactiveObject
 		{
 			Serilog.Log.Logger.Warning("Audiobookshelf upload not queued: configuration is incomplete. {Errors}", string.Join(" ", configErrors));
 			await MessageBoxBase.Show(
-				"Audiobookshelf is not fully configured:\n\n"
-				+ string.Join("\n", configErrors.Select(error => "• " + error))
-				+ "\n\nSet these under Settings -> Audiobookshelf in the main Libation window, then try again.",
-				"Audiobookshelf not configured",
+				string.Format(
+					Strings.ProcessQueueViewModel_AudiobookshelfIsNotFullyConfigured,
+					string.Join("\n", configErrors.Select(error => "• " + error))),
+				Strings.ProcessQueueViewModel_AudiobookshelfNotConfigured,
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Information);
 			return false;
@@ -287,8 +287,8 @@ public class ProcessQueueViewModel : ReactiveObject
 		{
 			Serilog.Log.Logger.Information("Audiobookshelf upload not queued: none of the {requested} requested titles are downloaded", libraryBooks.Count);
 			await MessageBoxBase.Show(
-				"None of the selected books are marked as downloaded.\n\nOnly books already downloaded to the Books folder can be uploaded to Audiobookshelf. Books whose download errored are skipped too.",
-				"Nothing to upload",
+				Strings.ProcessQueueViewModel_NoneOfTheSelectedBooksAreDownloaded,
+				Strings.ProcessQueueViewModel_NothingToUpload,
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Information);
 			return false;
@@ -306,8 +306,8 @@ public class ProcessQueueViewModel : ReactiveObject
 		{
 			Serilog.Log.Logger.Information("Audiobookshelf upload not queued: all {count} eligible titles are already in the queue", candidates.Length);
 			await MessageBoxBase.Show(
-				"The downloaded books you selected are already in the queue.\n\nWait for them to finish, or cancel the current queue, then try the upload again.",
-				"Nothing to upload",
+				Strings.ProcessQueueViewModel_UploadsAreAlreadyInTheQueue,
+				Strings.ProcessQueueViewModel_NothingToUpload,
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Information);
 			return false;

@@ -377,10 +377,10 @@
 				</controls:DataGridTemplateColumnExt>
 
 				<!-- Add new columns at the end. Saved column positions are absolute, so one added in the middle shifts the user's own order. -->
-				<controls:DataGridTemplateColumnExt Header="Finished" MinWidth="10" Width="{Binding IsFinishedWidth, Mode=TwoWay}" CanUserSort="True" SortMemberPath="IsFinished">
+				<controls:DataGridTemplateColumnExt Header="{x:Static res:Strings.ProductsDisplay_Finished}" MinWidth="10" Width="{Binding IsFinishedWidth, Mode=TwoWay}" CanUserSort="True" SortMemberPath="IsFinished">
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate x:DataType="uibase:GridEntry">
-							<Panel Opacity="{Binding Liberate.Opacity}" ToolTip.Tip="Finished listening">
+							<Panel Opacity="{Binding Liberate.Opacity}" ToolTip.Tip="{x:Static res:Strings.ProductsDisplay_FinishedListening}">
 								<CheckBox IsChecked="{Binding IsFinished}" IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
 							</Panel>
 						</DataTemplate>

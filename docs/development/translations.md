@@ -40,6 +40,7 @@ Longer text should fit: dialogs wrap, scroll or widen when a label runs long. If
 
 - Messages built outside LibationUiBase, mainly in ApplicationServices, FileLiberator and AudibleUtilities: library scan problems, skipped or deferred downloads, bulk status changes, login errors.
 - The naming template editor's tag descriptions and template warnings, which live in LibationFileManager.
+- Notes, warnings and errors about an imported conversion settings file, from `ConversionSettingsTransfer.cs` in LibationFileManager.
 - Settings tooltips and help text, from `Configuration.HelpText.cs` in LibationFileManager.
 - A few names shown as-is: LAME encoder quality, log levels, bookmark file formats.
 - Messages shown before settings load, such as "Libation is already running", which use the system language.

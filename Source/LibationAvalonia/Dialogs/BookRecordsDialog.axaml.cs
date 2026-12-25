@@ -202,7 +202,7 @@ public partial class BookRecordsDialog : DialogWindow
 
 			// The dialog did not ask about this name.
 			if (selectedFile != selectedPath && System.IO.File.Exists(selectedFile)
-				&& await MessageBox.Show(this, $"This file already exists. Replace it?\r\n{selectedFile}", "Replace file", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+				&& await MessageBox.Show(this, string.Format(Strings.BookRecordsDialog_ThisFileAlreadyExistsReplaceIt, selectedFile), Strings.BookRecordsDialog_ReplaceFile, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
 				return;
 
 			switch (format)

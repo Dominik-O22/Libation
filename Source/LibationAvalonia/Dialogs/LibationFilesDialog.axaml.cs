@@ -45,15 +45,11 @@ public partial class LibationFilesDialog : DialogWindow, ILibationInstallLocatio
 		if (SelectedDirectory is not null && !Configuration.IsPathPersistentUnderFlatpak(SelectedDirectory))
 		{
 			await MessageBox.Show(
-				$"""
-				Flatpak does not keep files in this folder. Libation's settings and library would be deleted when Libation closes:
-				{SelectedDirectory}
-
-				Choose a folder inside one of these:
-
-				{string.Join(Environment.NewLine, new[] { Configuration.MyMusic, Configuration.MyDocs, Configuration.UserProfile }.Distinct())}
-				""",
-				"Folder is not kept by Flatpak", MessageBoxButtons.OK, MessageBoxIcon.Error, saveAndRestorePosition: false);
+				string.Format(
+					Strings.LibationFilesDialog_FlatpakDoesNotKeepFilesInThisFolder,
+					SelectedDirectory,
+					string.Join(Environment.NewLine, new[] { Configuration.MyMusic, Configuration.MyDocs, Configuration.UserProfile }.Distinct())),
+				Strings.LibationFilesDialog_FolderIsNotKeptByFlatpak, MessageBoxButtons.OK, MessageBoxIcon.Error, saveAndRestorePosition: false);
 			return;
 		}
 

@@ -121,12 +121,10 @@ public class DownloadDecryptSettingsVM : ViewModelBase
 	#endregion
 
 	public string UseCoverAsFolderIconText { get; } = Configuration.IsLinux
-		? SettingsText.Label(nameof(Configuration.UseCoverAsFolderIcon)) + " (Windows/SMB)"
+		? string.Format(Strings.DownloadDecryptSettingsVM_CoverAsFolderIconOnLinux, SettingsText.Label(nameof(Configuration.UseCoverAsFolderIcon)))
 		: SettingsText.Label(nameof(Configuration.UseCoverAsFolderIcon));
 	public string? UseCoverAsFolderIconTip { get; } = Configuration.IsLinux
-		? "On Linux this writes the Windows Explorer folder icon files (Icon.ico + desktop.ini) for a library shared over SMB. "
-			+ "The hidden/system attributes only apply when Libation runs on the Samba server itself, on a filesystem that supports user extended attributes; "
-			+ "Samba clients writing through an SMB mount cannot set them."
+		? Strings.DownloadDecryptSettingsVM_CoverAsFolderIconOnLinuxTip
 		: null;
 	public string SaveMetadataToFileText { get; } = SettingsText.Label(nameof(Configuration.SaveMetadataToFile));
 	public string BadBookGroupboxText { get; } = SettingsText.Label(nameof(Configuration.BadBook));

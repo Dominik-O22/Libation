@@ -166,11 +166,11 @@ public class AudioSettingsVM : ViewModelBase
 	public string RetainAaxFileText { get; } = SettingsText.Label(nameof(Configuration.RetainAaxFile));
 	public string SplitFilesByChapterText { get; } = SettingsText.Label(nameof(Configuration.SplitFilesByChapter));
 	public string MinimumFileDurationText { get; } = SettingsText.Label(nameof(Configuration.MinimumFileDuration));
-	public string MaximumFileDurationText { get; } = Configuration.GetDescription(nameof(Configuration.MaximumFileDuration));
+	public string MaximumFileDurationText { get; } = SettingsText.Label(nameof(Configuration.MaximumFileDuration));
 	public string MergeOpeningEndCreditsText { get; } = SettingsText.Label(nameof(Configuration.MergeOpeningAndEndCredits));
 	public string StripAudibleBrandingText { get; } = SettingsText.Label(nameof(Configuration.StripAudibleBrandAudio));
 	public string StripUnabridgedText { get; } = SettingsText.Label(nameof(Configuration.StripUnabridged));
-	public string UseBookDescriptionAsCommentText { get; } = Configuration.GetDescription(nameof(Configuration.UseBookDescriptionAsComment));
+	public string UseBookDescriptionAsCommentText { get; } = SettingsText.Label(nameof(Configuration.UseBookDescriptionAsComment));
 	public string ChapterTitleTemplateText { get; } = SettingsText.Label(nameof(Configuration.ChapterTitleTemplate));
 	public string MoveMoovToBeginningText { get; } = SettingsText.Label(nameof(Configuration.MoveMoovToBeginning));
 	public string MoveMoovToBeginningTip => Configuration.GetHelpText(nameof(MoveMoovToBeginning));
