@@ -115,12 +115,16 @@ public class FolderIconTests
 			var iconPath = Path.Combine(dir, "Icon.ico");
 			var originalIcon = new byte[] { 1, 2, 3, 4 };
 			File.WriteAllBytes(iconPath, originalIcon);
+			if (OperatingSystem.IsWindows())
+				File.SetAttributes(iconPath, FileAttributes.Hidden | FileAttributes.ReadOnly);
 
 			// A directory named desktop.ini makes File.WriteAllLines fail after Icon.ico was overwritten.
 			Directory.CreateDirectory(Path.Combine(dir, "desktop.ini"));
 
 			AssertSetIconFails(dir);
 			CollectionAssert.AreEqual(originalIcon, File.ReadAllBytes(iconPath));
+			if (OperatingSystem.IsWindows())
+				Assert.AreEqual(FileAttributes.Hidden | FileAttributes.ReadOnly, File.GetAttributes(iconPath) & (FileAttributes.Hidden | FileAttributes.ReadOnly));
 		}
 		finally
 		{

@@ -99,9 +99,8 @@ internal sealed class FolderIconFileBackup
 			if (!OperatingSystem.IsWindows())
 				return;
 
-			var attributes = File.GetAttributes(path);
-			if ((attributes & FileAttributes.ReadOnly) != 0)
-				File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+			// Windows refuses to overwrite an existing hidden or read-only file.
+			File.SetAttributes(path, FileAttributes.Normal);
 		}
 	}
 }

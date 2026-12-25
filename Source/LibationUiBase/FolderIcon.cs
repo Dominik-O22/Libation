@@ -124,9 +124,9 @@ public static class FolderIcon
 		if (!OperatingSystem.IsWindows() || !File.Exists(path))
 			return;
 
-		var attributes = File.GetAttributes(path);
-		if ((attributes & FileAttributes.ReadOnly) != 0)
-			File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+		// Windows refuses to overwrite an existing hidden or read-only file, so clear both
+		// (and any other attributes) before writing. The backup holds the original attributes.
+		File.SetAttributes(path, FileAttributes.Normal);
 	}
 
 	private sealed class DirectoryState
