@@ -24,16 +24,20 @@ public class RemoveToTrashDialog : Form
 		MinimizeBox = false;
 		MaximizeBox = false;
 		ShowInTaskbar = false;
-		AutoScaleDimensions = new SizeF(96F, 96F);
-		AutoScaleMode = AutoScaleMode.Dpi;
 		BackColor = SystemColors.Window;
 		KeyPreview = true;
+
+		int margin = this.DpiScale(16);
+		int iconSize = this.DpiScale(32);
+		int gap = this.DpiScale(12);
+		int textWidth = this.DpiScale(420);
+		int textLeft = margin + iconSize + gap;
 
 		var iconBox = new PictureBox
 		{
 			Image = SystemIcons.Information.ToBitmap(),
 			SizeMode = PictureBoxSizeMode.StretchImage,
-			Size = new Size(32, 32)
+			Size = new Size(iconSize, iconSize)
 		};
 		var messageLbl = new Label
 		{
@@ -51,15 +55,10 @@ public class RemoveToTrashDialog : Form
 		{
 			Text = "OK",
 			DialogResult = DialogResult.OK,
-			Size = new Size(80, 28)
+			Size = new Size(this.DpiScale(80), this.DpiScale(28))
 		};
 
-		const int margin = 16;
-		const int textLeft = margin + 32 + 12;
-		const int textWidth = 420;
-		const int gap = 12;
-
-		int textHeight = TextRenderer.MeasureText(message, Font, new Size(textWidth, int.MaxValue), TextFormatFlags.WordBreak).Height + 4;
+		int textHeight = TextRenderer.MeasureText(message, Font, new Size(textWidth, int.MaxValue), TextFormatFlags.WordBreak).Height + this.DpiScale(4);
 		iconBox.Location = new Point(margin, margin);
 		messageLbl.Bounds = new Rectangle(textLeft, margin, textWidth, textHeight);
 		showEveryTimeCb.Location = new Point(textLeft, messageLbl.Bottom + gap);
