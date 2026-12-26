@@ -23,11 +23,22 @@ public class QueueUploadToAudiobookshelfTests
 	private string tempDir = "";
 	private List<(string Message, string Caption)> Dialogs { get; } = [];
 
+	/// <summary>Like on a UI thread, this is still the current context after an await.</summary>
+	private sealed class QueueSynchronizationContext : SynchronizationContext
+	{
+		public override void Post(SendOrPostCallback d, object? state)
+			=> base.Post(s =>
+			{
+				SetSynchronizationContext(this);
+				d(s);
+			}, state);
+	}
+
 	[TestInitialize]
 	public void Initialize()
 	{
 		// ProcessQueueViewModel raises property changes through the current SynchronizationContext.
-		SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+		SynchronizationContext.SetSynchronizationContext(new QueueSynchronizationContext());
 
 		tempDir = Path.Combine(Path.GetTempPath(), "LibationQueueUploadTests", Path.GetRandomFileName());
 		Directory.CreateDirectory(tempDir);
@@ -231,8 +242,6 @@ public class QueueUploadToAudiobookshelfTests
 		Assert.AreEqual(1, queue.Queue.Completed.Count);
 
 		// Upload failures are soft and still end as Finished, so a finished row must not block a retry.
-		// Awaiting moved this test off its original thread, and ProcessBookViewModel captures the current context.
-		SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 		Assert.IsTrue(await queue.QueueUploadToAudiobookshelfAsync([book]));
 		await WaitForQueueAsync(queue);
 
@@ -347,8 +356,6 @@ public class QueueUploadToAudiobookshelfTests
 			row.Status = ProcessBookStatus.Completed;
 			return Task.FromResult(ProcessBookResult.Success);
 		};
-		// Awaiting moved the test off the thread that captured the UI context.
-		SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 
 		Assert.IsTrue(await queue.QueueConvertToMp3Async([first, second]));
 		await WaitForQueueAsync(queue);

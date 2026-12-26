@@ -101,10 +101,9 @@ public partial class Configuration
 		{nameof(MaximumFileDuration), """
 			The maximum duration (in seconds) for a chapter to
 			be split into its own file. Chapters longer than
-			this duration will be split into segments of at most
-			this length; the last segment will be shorter if the
-			chapter does not divide evenly. Segment titles are
-			suffixed with "(Part N of M)".
+			this duration will be split into equal parts that are
+			no longer than this. Their titles are suffixed with
+			"(Part N of M)".
 			Set to 0 to disable.
 			""" },
 		{nameof(SpatialAudioCodec), """
@@ -200,9 +199,10 @@ public partial class Configuration
 			that works either way.
 			""" },
 		{nameof(CheckForPreRelease), """
-			When enabled, Libation checks for pre-release
-			versions including alphas, betas, and
-			release candidates.
+			When enabled, Libation offers pre-release builds that
+			are not yet fully tested (alphas, betas, and release
+			candidates). You can still choose whether to install
+			them. Leave this off to receive stable releases only.
 			""" },
 		{nameof(ShowRemoveToTrashNotice), """
 			Removing books from your library moves them to the

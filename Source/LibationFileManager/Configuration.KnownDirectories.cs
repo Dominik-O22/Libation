@@ -11,8 +11,15 @@ public partial class Configuration
 	public static string ProcessDirectory { get; } = Path.GetDirectoryName(Environment.ProcessPath)!;
 	public static string AppDir_Relative => $@".{Path.DirectorySeparatorChar}{LibationFiles.LIBATION_FILES_KEY}";
 	public static string AppDir_Absolute => Path.GetFullPath(Path.Combine(ProcessDirectory, LibationFiles.LIBATION_FILES_KEY));
-	public static string MyDocs => GetUserFolderPath("Libation", Environment.SpecialFolder.MyDocuments, IsRunningUnderFlatpak, Environment.GetFolderPath, UserProfile);
-	public static string MyMusic => GetUserFolderPath("Libation", Environment.SpecialFolder.MyMusic, IsRunningUnderFlatpak, Environment.GetFolderPath, UserProfile);
+	public static string MyDocs => GetUserFolderPath("Libation", Environment.SpecialFolder.MyDocuments, IsRunningUnderFlatpak, GetUserDirectory, UserProfile);
+	public static string MyMusic => GetUserFolderPath("Libation", Environment.SpecialFolder.MyMusic, IsRunningUnderFlatpak, GetUserDirectory, UserProfile);
+
+	/// <summary>
+	/// The user's music or documents folder. Unless told not to, .NET checks that the folder exists, and on macOS that
+	/// check can block forever (issue #2322). Only Flatpak needs it: an empty result there means the folder isn't mapped.
+	/// </summary>
+	private static string GetUserDirectory(Environment.SpecialFolder folder)
+		=> Environment.GetFolderPath(folder, IsRunningUnderFlatpak ? Environment.SpecialFolderOption.None : Environment.SpecialFolderOption.DoNotVerify);
 
 	/// <summary>
 	/// &lt;SpecialFolder&gt;/Libation for the XDG user dirs. Inside Flatpak .NET returns an empty path when the host has

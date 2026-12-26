@@ -151,7 +151,7 @@ public partial class BookRecordsDialog : DialogWindow
 		{
 			var config = Configuration.Instance;
 			var defaultFormat = BookRecordsExportDefaults.GetDefaultFormat(config);
-			var defaultDirectory = BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config);
+			var defaultDirectory = await Task.Run(() => BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config));
 			var startLocation = defaultDirectory is null ? null : await StorageProvider.TryGetFolderFromPathAsync(defaultDirectory);
 
 			var xlsxFileType = new FilePickerFileType(Strings.BookRecordsDialog_ExcelWorkbookXlsx)

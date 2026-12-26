@@ -196,7 +196,7 @@ public partial class BookRecordsDialog : Form
 		{
 			var config = Configuration.Instance;
 			var defaultFormat = BookRecordsExportDefaults.GetDefaultFormat(config);
-			var defaultDirectory = BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config);
+			var defaultDirectory = await Task.Run(() => BookRecordsExportDefaults.GetDefaultDirectory(libraryBook, config));
 
 			var saveFileDialog =
 				Invoke(() =>

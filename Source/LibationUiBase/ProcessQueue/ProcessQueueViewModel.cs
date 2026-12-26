@@ -484,7 +484,7 @@ public class ProcessQueueViewModel : ReactiveObject
 				MessageBoxIcon.Error);
 			return false;
 		}
-		else if (AudibleFileStorage.BooksDirectory is not FileManager.LongPath booksDirectory)
+		else if (await Task.Run(() => AudibleFileStorage.BooksDirectory) is not FileManager.LongPath booksDirectory)
 		{
 			Serilog.Log.Logger.Error("Failed to create books directory: {booksDir}", config.Books?.Path);
 			await MessageBoxBase.Show(
@@ -497,7 +497,7 @@ public class ProcessQueueViewModel : ReactiveObject
 		// A removable or failing drive can still answer that it is a directory while every read of it fails, so
 		// existing is not the same as usable. Without this the download would begin against an unreadable folder
 		// and fail book by book, and Libation would report the library as having nothing downloaded.
-		else if (!FileManager.FileUtility.CanEnumerate(booksDirectory))
+		else if (!await Task.Run(() => FileManager.FileUtility.CanEnumerate(booksDirectory)))
 		{
 			Serilog.Log.Logger.Error("Books directory exists but cannot be read: {booksDir}", (string)booksDirectory);
 			await MessageBoxBase.Show(

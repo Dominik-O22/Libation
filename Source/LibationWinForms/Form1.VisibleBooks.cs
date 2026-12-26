@@ -2,6 +2,7 @@
 using DataLayer;
 using Dinah.Core.Threading;
 using LibationWinForms.Dialogs;
+using LibationFileManager;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -174,6 +175,13 @@ public partial class Form1
 		var result = dialog.ShowDialog();
 		if (result != DialogResult.OK)
 			return;
+
+		// Without the folder every book would look missing
+		if (dialog.SetNotDownloaded && await Task.Run(() => AudibleFileStorage.BooksDirectory) is null)
+		{
+			MessageBox.Show(this, $"Libation can't open the Books location, so it can't tell which books are missing:\n{Configuration.Instance.Books}", "Books Location Unavailable", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			return;
+		}
 
 		var bulkSetStatus = new BulkSetDownloadStatus(productsDisplay.GetVisible(), dialog.SetDownloaded, dialog.SetNotDownloaded);
 		var count = await Task.Run(() => bulkSetStatus.Discover());

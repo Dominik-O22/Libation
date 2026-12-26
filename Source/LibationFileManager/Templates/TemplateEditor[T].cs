@@ -115,7 +115,7 @@ public class TemplateEditor<T> : ITemplateEditor where T : Templates, ITemplate,
 		* subdirectories. Without rooting, we won't be allowed to create a
 		* relative path longer than MAX_PATH.
 		*/
-		var dir = Folder?.GetFilename(FolderBook, BaseDirectory, "");
+		var dir = Folder?.GetFilename(FolderBook, BaseDirectory, "", returnFirstExisting: true);
 		if (dir is null) return null;
 		return Path.GetRelativePath(BaseDirectory, dir);
 	}

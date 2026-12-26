@@ -358,11 +358,12 @@ public partial class ProductsDisplay : UserControl
 						if (this.GetParentWindow() is not Window window)
 							return;
 
+						var startFolder = await Task.Run(() => FileManager.FolderPickerInitialPath.GetExistingDirectoryOrNull(Configuration.Instance.Books?.Path));
 						var openFileDialogOptions = new FilePickerOpenOptions
 						{
 							Title = ctx.LocateFileDialogTitle,
 							AllowMultiple = false,
-							SuggestedStartLocation = await window.StorageProvider.TryGetFolderFromPathAsync(Configuration.Instance.Books?.PathWithoutPrefix!),
+							SuggestedStartLocation = startFolder is null ? null : await window.StorageProvider.TryGetFolderFromPathAsync(startFolder),
 							FileTypeFilter = new FilePickerFileType[]
 							{
 								new(Strings.ProductsDisplay_AllFiles) { Patterns = new[] { "*" } },
@@ -703,6 +704,10 @@ public partial class ProductsDisplay : UserControl
 			return;
 		}
 
+		// Only used to suggest a file name, so the cover still opens when the Books folder is unavailable
+		var pictureFileName = await Task.Run(() => AudibleFileStorage.BooksDirectory is null ? null
+			: System.IO.Path.GetFileName(AudibleFileStorage.Audio.GetBooksDirectoryFilename(gEntry.LibraryBook, ".jpg")));
+
 		if (imageDisplayDialog is null || !imageDisplayDialog.IsVisible)
 		{
 			imageDisplayDialog = new ImageDisplayDialog();
@@ -725,8 +730,7 @@ public partial class ProductsDisplay : UserControl
 		var windowTitle = string.Format(Strings.ProductsDisplay_Cover, gEntry.Title);
 
 
-		imageDisplayDialog.BookSaveDirectory = AudibleFileStorage.Audio.GetDestinationDirectory(gEntry.LibraryBook);
-		imageDisplayDialog.PictureFileName = System.IO.Path.GetFileName(AudibleFileStorage.Audio.GetBooksDirectoryFilename(gEntry.LibraryBook, ".jpg"));
+		imageDisplayDialog.PictureFileName = pictureFileName;
 		imageDisplayDialog.Title = windowTitle;
 		imageDisplayDialog.SetCoverBytes(initialImageBts);
 

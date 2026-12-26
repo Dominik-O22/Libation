@@ -232,17 +232,14 @@ public partial class SettingsDialog
 			return false;
 		}
 		LongPath lonNewBooks = newBooks;
-		if (!Directory.Exists(lonNewBooks))
+		try
 		{
-			try
-			{
-				Directory.CreateDirectory(lonNewBooks);
-			}
-			catch (Exception ex)
-			{
-				validationError($"Error creating Books Location:\r\n{ex.Message}", "Error creating directory");
-				return false;
-			}
+			DirectoryCreator.Create(lonNewBooks);
+		}
+		catch (Exception ex)
+		{
+			validationError($"Error creating Books Location:\r\n{ex.Message}", "Error creating directory");
+			return false;
 		}
 		#endregion
 
