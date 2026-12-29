@@ -184,7 +184,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = an entry in the file, like ReplacementCharacters[3], {1} = JSON property name</comment>
   </data>
   <data name="ConversionSettings_ExpectedFormat" xml:space="preserve">
-    <value>Die Datei ist keine Libation-Datei mit Umwandlungseinstellungen (erwartet: "{0}": "{1}").</value>
+    <value>Die Datei ist keine Libation-Datei mit Konvertierungseinstellungen (erwartet: "{0}": "{1}").</value>
     <comment>{0} = JSON property name, {1} = its value</comment>
   </data>
   <data name="ConversionSettings_FileIsEmpty" xml:space="preserve">
@@ -259,7 +259,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = setting name in the file</comment>
   </data>
   <data name="ConversionSettings_NotASettingsFile" xml:space="preserve">
-    <value>Die Datei ist keine Libation-Datei mit Umwandlungseinstellungen.</value>
+    <value>Die Datei ist keine Libation-Datei mit Konvertierungseinstellungen.</value>
   </data>
   <data name="ConversionSettings_NotValidJson" xml:space="preserve">
     <value>Die Datei enthält kein gültiges JSON: {0}</value>
@@ -289,7 +289,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = setting name in the file, {1} = JSON property name</comment>
   </data>
   <data name="ConversionSettings_UnknownTopLevelProperty" xml:space="preserve">
-    <value>Unbekannte Eigenschaft „{0}“ auf der obersten Ebene. Das ist keine Libation-Datei mit Umwandlungseinstellungen.</value>
+    <value>Unbekannte Eigenschaft „{0}“ auf der obersten Ebene. Das ist keine Libation-Datei mit Konvertierungseinstellungen.</value>
     <comment>{0} = JSON property name</comment>
   </data>
   <data name="ConversionSettings_UnsupportedValue" xml:space="preserve">
