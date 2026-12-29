@@ -342,7 +342,7 @@ entfernen</value>
 Titel, die bereits heruntergeladen sind oder beim letzten Bibliotheksscan fehlten, werden nicht eingereiht.</value>
   </data>
   <data name="BackupRequest_MarkItDownloadPendingToTry" xml:space="preserve">
-    <value>markiere die Titel als „Download ausstehend“, um es erneut zu versuchen</value>
+    <value>markiere die Titel als „Noch nicht heruntergeladen“, um es erneut zu versuchen</value>
   </data>
   <data name="BackupRequest_None" xml:space="preserve">
     <value>keine</value>
@@ -403,7 +403,7 @@ Audible-ID: {7}</value>
     <comment>{0} = title, {1} = authors, {2} = narrators, {3} = length, {4} = categories, {5} = purchase date, {6} = language, {7} = Audible ID</comment>
   </data>
   <data name="BookDetailsDialog_DownloadPending" xml:space="preserve">
-    <value>Download ausstehend</value>
+    <value>Noch nicht heruntergeladen</value>
   </data>
   <data name="BookDetailsDialog_Downloaded" xml:space="preserve">
     <value>Heruntergeladen</value>
@@ -447,7 +447,7 @@ Serie: {0}</value>
     <value>Tags werden durch Leerzeichen getrennt. Jedes Tag kann Buchstaben, Ziffern und Unterstriche enthalten</value>
   </data>
   <data name="BookDetailsDialog_ToDownloadAgainNextTimeChange" xml:space="preserve">
-    <value>Beim nächsten Mal erneut herunterladen: auf „Download ausstehend“ setzen
+    <value>Beim nächsten Mal erneut herunterladen: auf „Noch nicht heruntergeladen“ setzen
 Nicht herunterladen: auf „Heruntergeladen“ setzen</value>
   </data>
   <data name="BookRecordsDialog_AllFiles" xml:space="preserve">
@@ -898,10 +898,10 @@ System:</value>
 Audible-Plus-Titel</value>
   </data>
   <data name="EntryStatus_BookDownloadPending" xml:space="preserve">
-    <value>Buch-Download ausstehend</value>
+    <value>Buch noch nicht heruntergeladen</value>
   </data>
   <data name="EntryStatus_BookDownloadedERROR" xml:space="preserve">
-    <value>FEHLER beim Buch-Download</value>
+    <value>FEHLER beim Herunterladen des Buchs</value>
   </data>
   <data name="EntryStatus_ClickToCollapse" xml:space="preserve">
     <value>Zum Einklappen klicken</value>
@@ -927,7 +927,7 @@ Es gibt keinen weiteren Versuch</value>
   </data>
   <data name="EntryStatus_PDFDownloadPending" xml:space="preserve">
     <value>&#xD;
-PDF-Download ausstehend</value>
+PDF noch nicht heruntergeladen</value>
   </data>
   <data name="EntryStatus_PDFDownloaded" xml:space="preserve">
     <value>&#xD;
@@ -1079,7 +1079,7 @@ Bibliotheksscan nicht gefunden wurde</value>
     <value>ASIN</value>
   </data>
   <data name="FindBetterQualityBooksDialog_AnErrorOccurredWhileMarkingBooks" xml:space="preserve">
-    <value>Beim Markieren der Bücher als „Download ausstehend“ ist ein Fehler aufgetreten. Weitere Informationen findest du in den Protokollen.</value>
+    <value>Beim Markieren der Bücher als „Noch nicht heruntergeladen“ ist ein Fehler aufgetreten. Weitere Informationen findest du in den Protokollen.</value>
   </data>
   <data name="FindBetterQualityBooksDialog_AnErrorOccurredWhileScanningFor" xml:space="preserve">
     <value>Bei der Suche nach Büchern in besserer Qualität ist ein Fehler aufgetreten. Weitere Informationen findest du in den Protokollen.</value>
@@ -1147,17 +1147,17 @@ Libation hat deine Download-Einstellungen automatisch auf höhere Audioqualität
 Libation hat in deinen Einstellungen automatisch die Anforderung von xHE-AAC-Audio aktiviert.</value>
   </data>
   <data name="FindBetterQualityBooksViewModel_Mark1BookAsDownloadPending" xml:space="preserve">
-    <value>1 Buch als „Download ausstehend“ markieren</value>
+    <value>1 Buch als „Noch nicht heruntergeladen“ markieren</value>
   </data>
   <data name="FindBetterQualityBooksViewModel_MarkBooksAsDownloadPending" xml:space="preserve">
-    <value>{0} Bücher als „Download ausstehend“ markieren</value>
+    <value>{0} Bücher als „Noch nicht heruntergeladen“ markieren</value>
     <comment>{0} = value</comment>
   </data>
   <data name="FindBetterQualityBooksViewModel_Marked1BookAsDownloadPending" xml:space="preserve">
-    <value>1 Buch wurde als „Download ausstehend“ markiert.</value>
+    <value>1 Buch wurde als „Noch nicht heruntergeladen“ markiert.</value>
   </data>
   <data name="FindBetterQualityBooksViewModel_MarkedBooksAsDownloadPending" xml:space="preserve">
-    <value>{0} Bücher wurden als „Download ausstehend“ markiert.</value>
+    <value>{0} Bücher wurden als „Noch nicht heruntergeladen“ markiert.</value>
     <comment>{0} = MarkedCount</comment>
   </data>
   <data name="FindBetterQualityBooksViewModel_OfScanned" xml:space="preserve">
@@ -1182,7 +1182,7 @@ Mit der Option „Widevine verwenden“ werden Widevine-geschützte Formate abge
 
 Klicke zum Starten auf „Audible nach höherer Audioqualität durchsuchen“.
 
-Klicke danach auf „X Bücher als ‚Download ausstehend‘ markieren“, damit Libation diese Bücher im besseren Format erneut herunterlädt.
+Klicke danach auf „X Bücher als ‚Noch nicht heruntergeladen‘ markieren“, damit Libation diese Bücher im besseren Format erneut herunterlädt.
 
 Beim Markieren werden Widevine und xHE-AAC automatisch eingestellt, und bei Bedarf wirst du aufgefordert, dich neu anzumelden, damit die besseren Audiodaten heruntergeladen werden.
 
@@ -1277,7 +1277,7 @@ Möchtest du wirklich {0} entfernen?
     <comment>{0} = book title</comment>
   </data>
   <data name="GridContextMenu_MarkAsDownloadPending" xml:space="preserve">
-    <value>Als „Download {0}ausstehend“ markieren</value>
+    <value>Als „{0}Noch nicht heruntergeladen“ markieren</value>
     <comment>{0} = Accelerator</comment>
   </data>
   <data name="GridContextMenu_MarkAsDownloaded" xml:space="preserve">
@@ -1285,7 +1285,7 @@ Möchtest du wirklich {0} entfernen?
     <comment>{0} = Accelerator</comment>
   </data>
   <data name="GridContextMenu_MarkPDFAsDownloadPending" xml:space="preserve">
-    <value>PDF als „Download ausstehend“ markieren</value>
+    <value>PDF als „Noch nicht heruntergeladen“ markieren</value>
   </data>
   <data name="GridContextMenu_MarkPDFAsDownloaded" xml:space="preserve">
     <value>PDF als „Heruntergeladen“ markieren</value>
@@ -1549,7 +1549,7 @@ Möchtest du neue Einstellungen in diesem Ordner anlegen?
     <value>Wenn die Audiodatei gefunden wird, das Buch als „Heruntergeladen“ markieren</value>
   </data>
   <data name="LiberatedStatusBatchAutoDialog_IfTheAudioFileCannotBe" xml:space="preserve">
-    <value>Wenn die Audiodatei nicht gefunden wird, das Buch als „Download ausstehend“ markieren</value>
+    <value>Wenn die Audiodatei nicht gefunden wird, das Buch als „Noch nicht heruntergeladen“ markieren</value>
   </data>
   <data name="LiberatedStatusBatchAutoDialog_LiberatedStatusWhetherTheBookHas" xml:space="preserve">
     <value>Befreiungsstatus: ob das Buch heruntergeladen wurde</value>
@@ -1561,7 +1561,7 @@ Möchtest du neue Einstellungen in diesem Ordner anlegen?
     <value>Buch</value>
   </data>
   <data name="LiberatedStatusBatchManualDialog_DownloadPending" xml:space="preserve">
-    <value>Download ausstehend</value>
+    <value>Noch nicht heruntergeladen</value>
   </data>
   <data name="LiberatedStatusBatchManualDialog_Downloaded" xml:space="preserve">
     <value>Heruntergeladen</value>
@@ -1576,7 +1576,7 @@ Möchtest du neue Einstellungen in diesem Ordner anlegen?
     <value>Speichern</value>
   </data>
   <data name="LiberatedStatusBatchManualDialog_ToDownloadAgainNextTimeChange" xml:space="preserve">
-    <value>Beim nächsten Mal erneut herunterladen: auf „Download ausstehend“ setzen
+    <value>Beim nächsten Mal erneut herunterladen: auf „Noch nicht heruntergeladen“ setzen
 Nicht herunterladen: auf „Heruntergeladen“ setzen</value>
   </data>
   <data name="LibraryStatsText_AllBooksBackedUp" xml:space="preserve">
@@ -2502,7 +2502,7 @@ Dort gespeicherte Dateien werden beim Schließen von Libation gelöscht. Ändere
   <data name="ProcessQueueViewModel_LibationCouldNotQueueADownload" xml:space="preserve">
     <value>Libation konnte keinen Download für diesen Titel einreihen.
 
-Wenn er herunterladbar sein sollte: Prüfe, ob er bereits befreit ist, markiere ihn als „Download ausstehend“ oder prüfe, ob ein Bibliotheksscan nötig ist.</value>
+Wenn er herunterladbar sein sollte: Prüfe, ob er bereits befreit ist, markiere ihn als „Noch nicht heruntergeladen“ oder prüfe, ob ein Bibliotheksscan nötig ist.</value>
   </data>
   <data name="ProcessQueueViewModel_LibationWasUnableToCreateThe" xml:space="preserve">
     <value>Libation konnte den Bücherordner nicht erstellen:

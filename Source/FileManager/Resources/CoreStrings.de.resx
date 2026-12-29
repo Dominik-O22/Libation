@@ -133,7 +133,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_BooksToPending" xml:space="preserve">
-    <value>{0} Bücher auf „Download ausstehend“</value>
+    <value>{0} Bücher auf „Noch nicht heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OneBookToDownloaded" xml:space="preserve">
@@ -141,7 +141,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OneBookToPending" xml:space="preserve">
-    <value>{0} Buch auf „Download ausstehend“</value>
+    <value>{0} Buch auf „Noch nicht heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OnePdfToDownloaded" xml:space="preserve">
@@ -149,7 +149,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OnePdfToPending" xml:space="preserve">
-    <value>{0} PDF auf „Download ausstehend“</value>
+    <value>{0} PDF auf „Noch nicht heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_PdfsToDownloaded" xml:space="preserve">
@@ -157,7 +157,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_PdfsToPending" xml:space="preserve">
-    <value>{0} PDFs auf „Download ausstehend“</value>
+    <value>{0} PDFs auf „Noch nicht heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="ConversionSettings_EmptyText" xml:space="preserve">
@@ -381,7 +381,7 @@ Das Buch kann nicht heruntergeladen werden. {1} ist nicht bekannt. Importiere da
     <value>Das heruntergeladene PDF ist leer</value>
   </data>
   <data name="DownloadPdf_NoPdf" xml:space="preserve">
-    <value>Audible hat kein PDF zu diesem Titel, obwohl es in der Bibliothek aufgeführt ist. Libation fragt nicht mehr danach. Setze das PDF auf „Download ausstehend“, um es noch einmal zu versuchen.</value>
+    <value>Audible hat kein PDF zu diesem Titel, obwohl es in der Bibliothek aufgeführt ist. Libation fragt nicht mehr danach. Setze das PDF auf „Noch nicht heruntergeladen“, um es noch einmal zu versuchen.</value>
   </data>
   <data name="DownloadPdf_NotAPdf" xml:space="preserve">
     <value>Was Audible geliefert hat, ist kein PDF. Es wurde nichts gespeichert, und das PDF gilt weiterhin als nicht heruntergeladen.</value>
@@ -670,7 +670,7 @@ Möglicherweise ist etwas schiefgegangen. Libation hat diese Bücher deshalb nic
     <comment>{0} = download page address</comment>
   </data>
   <data name="LicenseRecovery_RetryTheDownload" xml:space="preserve">
-    <value>Versuche den Download erneut (setze ihn bei Bedarf auf „Download ausstehend“).</value>
+    <value>Versuche den Download erneut (setze ihn bei Bedarf auf „Noch nicht heruntergeladen“).</value>
   </data>
   <data name="LicenseRecovery_ScanAndSignIn" xml:space="preserve">
     <value>Starte einen Scan und melde dich an, wenn du dazu aufgefordert wirst. Dabei wird das Gerät neu registriert.</value>
