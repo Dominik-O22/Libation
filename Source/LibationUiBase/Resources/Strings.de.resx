@@ -52,7 +52,7 @@
     <comment>{0} = p.LatestRelease</comment>
   </data>
   <data name="AboutDialog_ViewReleaseNotes" xml:space="preserve">
-    <value>Versionshinweise anzeigen</value>
+    <value>Neuerungen anzeigen</value>
   </data>
   <data name="AccountsDialog_AccountHasNotBeenAuthenticatedYet" xml:space="preserve">
     <value>Das Konto wurde noch nicht authentifiziert. Starte einen Scan, um dich anzumelden.</value>
@@ -1463,7 +1463,7 @@ Möchtest du wirklich {0} entfernen?
     <value>Design:</value>
   </data>
   <data name="LastDownloadStatus_DoubleClickToOpenVRelease" xml:space="preserve">
-    <value>Doppelklicken, um die Versionshinweise zu v{0} zu öffnen</value>
+    <value>Doppelklicken, um die Neuerungen in v{0} anzuzeigen</value>
     <comment>{0} = LastDownloadedVersion!.ToVersionString()</comment>
   </data>
   <data name="LastDownloadStatus_FileV" xml:space="preserve">
@@ -3527,7 +3527,7 @@ Lade die unten stehende Version herunter und installiere sie selbst. Wenn Window
   <data name="Upgrader_FlatpakManagesUpdates" xml:space="preserve">
     <value>Eine neue Version ist verfügbar, aber Libation kann sie nicht selbst installieren: Flatpak verwaltet die Updates dieser Installation.
 
-Führe `flatpak update` aus (oder verwende deine Softwareverwaltung), um die neue Version zu installieren. Der Link unten öffnet die GitHub-Seite dieser Version mit den Versionshinweisen.</value>
+Führe `flatpak update` aus (oder verwende deine Softwareverwaltung), um die neue Version zu installieren. Der Link unten öffnet die GitHub-Seite mit den Neuerungen dieser Version.</value>
     <comment>Keep `flatpak update` as it is: it is a command</comment>
   </data>
   <data name="Upgrader_FlatpakRunUpdate" xml:space="preserve">
