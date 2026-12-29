@@ -99,7 +99,7 @@ E-Mail/Login</value>
     <value>Authentifiziere dieses Konto (z. B. durch einen Bibliotheksscan), bevor du es nach audible-cli exportierst.</value>
   </data>
   <data name="AccountsDialog_BlankAccount" xml:space="preserve">
-    <value>Konto fehlt</value>
+    <value>Konto-ID fehlt</value>
   </data>
   <data name="AccountsDialog_BlankRegion" xml:space="preserve">
     <value>Region fehlt</value>
