@@ -1238,7 +1238,7 @@ Möchtest du wirklich {0} entfernen?
     <value>Fehler beim Speichern des Speicherorts</value>
   </data>
   <data name="GridContextMenu_FailedToDeleteFromLibation" xml:space="preserve">
-    <value>Libation konnte {0} nicht aus Libation löschen.
+    <value>Libation konnte {0} nicht löschen.
 
 {1}</value>
     <comment>{0} = booksStr, {1} = removedFromAudible.AggregateTitles()</comment>
@@ -1483,7 +1483,7 @@ Libation v{3}</value>
     <value>Speicherort der Libation-Dateien</value>
   </data>
   <data name="LibationFilesDialog_FlatpakDoesNotKeepFilesInThisFolder" xml:space="preserve">
-    <value>Flatpak behält Dateien in diesem Ordner nicht. Die Einstellungen und die Bibliothek von Libation würden beim Schließen von Libation gelöscht:
+    <value>Flatpak behält Dateien in diesem Ordner nicht. Beim Schließen von Libation würden deine Einstellungen und deine Bibliothek gelöscht:
 {0}
 
 Wähle einen Ordner innerhalb eines dieser Ordner:
