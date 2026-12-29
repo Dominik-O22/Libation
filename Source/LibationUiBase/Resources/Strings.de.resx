@@ -2464,7 +2464,7 @@ Wähle „Diese Auswahl in den Einstellungen merken“, um deine Auswahl in den 
 
 {0}
 
-Trage das im Hauptfenster von Libation unter Einstellungen &gt; Audiobookshelf ein und versuche es dann erneut.</value>
+Trage das im Hauptfenster von Libation unter Einstellungen -&gt; Audiobookshelf ein und versuche es dann erneut.</value>
     <comment>{0} = list of what is missing, one per line</comment>
   </data>
   <data name="ProcessQueueViewModel_AudiobookshelfNotConfigured" xml:space="preserve">

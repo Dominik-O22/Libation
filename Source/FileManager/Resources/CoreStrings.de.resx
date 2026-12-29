@@ -24,7 +24,7 @@
     <comment>Used in place of an account name.</comment>
   </data>
   <data name="AccountDecrypt_ConvertToPlaintext" xml:space="preserve">
-    <value>Oder in Klartext umwandeln: Entferne unter Einstellungen &gt; Wichtige Einstellungen das Häkchen bei „Authentifizierungs-Tokens verschlüsselt speichern“, wandle die vorhandenen Tokens um, wenn du dazu aufgefordert wirst, und kopiere dann die aktualisierte AccountsSettings.json erneut.</value>
+    <value>Oder in Klartext umwandeln: Entferne unter Einstellungen -&gt; Wichtige Einstellungen das Häkchen bei „Authentifizierungs-Tokens verschlüsselt speichern“, wandle die vorhandenen Tokens um, wenn du dazu aufgefordert wirst, und kopiere dann die aktualisierte AccountsSettings.json erneut.</value>
   </data>
   <data name="AccountDecrypt_CouldNotDecrypt" xml:space="preserve">
     <value>Die verschlüsselten Authentifizierungs-Tokens in AccountsSettings.json konnten auf diesem Computer nicht entschlüsselt werden.</value>
@@ -37,7 +37,7 @@
     <value>Fehler beim Laden der Kontoeinstellungen</value>
   </data>
   <data name="AccountDecrypt_KeepEncrypted" xml:space="preserve">
-    <value>Tokens verschlüsselt lassen: Exportiere auf dem Computer, der die Datei erstellt hat, den Hauptschlüssel (Einstellungen &gt; Wichtige Einstellungen &gt; Schlüssel exportieren... oder LibationCli export-master-key libation-master.key). Kopiere die Schlüsseldatei dann in den Docker-/Konfigurationsordner neben AccountsSettings.json (oder setze LIBATION_MASTER_KEY_FILE / LIBATION_MASTER_KEY).</value>
+    <value>Tokens verschlüsselt lassen: Exportiere auf dem Computer, der die Datei erstellt hat, den Hauptschlüssel (Einstellungen -&gt; Wichtige Einstellungen -&gt; Schlüssel exportieren... oder LibationCli export-master-key libation-master.key). Kopiere die Schlüsseldatei dann in den Docker-/Konfigurationsordner neben AccountsSettings.json (oder setze LIBATION_MASTER_KEY_FILE / LIBATION_MASTER_KEY).</value>
   </data>
   <data name="AccountDecrypt_KeyDoesNotTravel" xml:space="preserve">
     <value>Der Schlüssel liegt im Schlüsselspeicher des Betriebssystems, auf dem die Tokens verschlüsselt wurden (z. B. Windows DPAPI). Er wird nicht mitkopiert, wenn du die Datei nach Docker oder auf einen anderen Computer kopierst.</value>
@@ -688,7 +688,7 @@ Möglicherweise ist etwas schiefgegangen. Libation hat diese Bücher deshalb nic
     <comment>{0} = download page address</comment>
   </data>
   <data name="MasterKeyExport_KeyNotFound" xml:space="preserve">
-    <value>Der Hauptschlüssel kann nicht exportiert werden, weil er nicht gefunden wurde. Verschlüssele die Tokens auf diesem Computer mindestens einmal (Einstellungen &gt; Wichtige Einstellungen, Tokens verschlüsselt speichern), damit es einen Schlüssel gibt, und versuche es dann erneut.</value>
+    <value>Der Hauptschlüssel kann nicht exportiert werden, weil er nicht gefunden wurde. Verschlüssele die Tokens auf diesem Computer mindestens einmal (Einstellungen -&gt; Wichtige Einstellungen, Tokens verschlüsselt speichern), damit es einen Schlüssel gibt, und versuche es dann erneut.</value>
   </data>
   <data name="MasterKeyExport_StoreUnavailable" xml:space="preserve">
     <value>Der Hauptschlüssel kann nicht exportiert werden, weil der Schlüsselspeicher des Betriebssystems nicht verfügbar ist.</value>
