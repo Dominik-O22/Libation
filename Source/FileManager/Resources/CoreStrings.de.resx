@@ -223,7 +223,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = setting name in the file</comment>
   </data>
   <data name="ConversionSettings_MustBeObjectWithReplacement" xml:space="preserve">
-    <value>Die Einstellung „{0}“ muss ein Objekt mit einem Array "Replacement" sein.</value>
+    <value>Die Einstellung „{0}“ muss ein Objekt mit einer Liste "Replacement" sein.</value>
     <comment>{0} = setting name in the file</comment>
   </data>
   <data name="ConversionSettings_MustBeOneOf" xml:space="preserve">
@@ -247,7 +247,7 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} = setting name in the file, {1} and {2} = lowest and highest value</comment>
   </data>
   <data name="ConversionSettings_MustContainReplacement" xml:space="preserve">
-    <value>Die Einstellung „{0}“ muss ein Array "Replacement" enthalten.</value>
+    <value>In der Einstellung „{0}“ fehlt die Liste "Replacement".</value>
     <comment>{0} = setting name in the file</comment>
   </data>
   <data name="ConversionSettings_NewerVersion" xml:space="preserve">
