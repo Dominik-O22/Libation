@@ -3436,7 +3436,7 @@ Libation löschen</value>
     <value>Wiederherstellen</value>
   </data>
   <data name="TrashBinDialog_SearchDeletedBooks" xml:space="preserve">
-    <value>Gelöschte Bücher suchen:</value>
+    <value>Papierkorb durchsuchen:</value>
   </data>
   <data name="TrashBinDialog_TrashBin" xml:space="preserve">
     <value>Papierkorb</value>
