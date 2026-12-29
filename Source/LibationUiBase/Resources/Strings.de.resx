@@ -650,7 +650,7 @@ Die importierten Einstellungen sind bereits gespeichert und gelten ab dem nächs
     <comment>Heading of a list</comment>
   </data>
   <data name="ConversionSettingsUi_SectionDescription" xml:space="preserve">
-    <value>Teile Namensvorlagen, Ersatzzeichen, Audioqualität und Korrekturoptionen als JSON-Datei. Pfade, Konten, Token, Audiobookshelf-Zugangsdaten und Fensteranordnung sind nie enthalten. Exportiert werden die gespeicherten Einstellungen. Speichere diesen Dialog also vor dem Export.</value>
+    <value>Teile Namensvorlagen, Ersatzzeichen, Audioqualität und Korrekturoptionen als JSON-Datei. Pfade, Konten, Tokens, Audiobookshelf-Zugangsdaten und Fensteranordnung sind nie enthalten. Exportiert werden die gespeicherten Einstellungen. Speichere diesen Dialog also vor dem Export.</value>
   </data>
   <data name="ConversionSettingsUi_SectionLabel" xml:space="preserve">
     <value>Einstellungen zur Dateiumwandlung</value>
@@ -1430,7 +1430,7 @@ Möchtest du wirklich {0} entfernen?
     <value>Anzeigeeinstellungen anwenden</value>
   </data>
   <data name="Important_AuthenticationTokens" xml:space="preserve">
-    <value>Authentifizierungs-Token</value>
+    <value>Authentifizierungs-Tokens</value>
   </data>
   <data name="Important_BooksLocation" xml:space="preserve">
     <value>Bücherordner</value>
@@ -3117,7 +3117,7 @@ Verwende am besten keinen Ordner, der in Echtzeit gesichert wird, z. B. Dropbox,
     <comment>Configuration.ThemeVariant [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_TokenStorageMethod" xml:space="preserve">
-    <value>Authentifizierungs-Token verschlüsselt speichern. Wenn deaktiviert, werden sie im Klartext gespeichert.</value>
+    <value>Authentifizierungs-Tokens verschlüsselt speichern. Wenn deaktiviert, werden sie im Klartext gespeichert.</value>
     <comment>Configuration.TokenStorageMethod [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_UiLanguage" xml:space="preserve">
@@ -3321,25 +3321,25 @@ befreie deine Bücher einzeln, indem du auf die Ampel klickst.</value>
     <value>Dies ist eine weitere Option</value>
   </data>
   <data name="TokenStorageSettingsUi_AuthenticationTokensWillBeStoredAs" xml:space="preserve">
-    <value>Authentifizierungs-Token werden als lesbarer Klartext in AccountsSettings.json gespeichert.</value>
+    <value>Authentifizierungs-Tokens werden als lesbarer Klartext in AccountsSettings.json gespeichert.</value>
   </data>
   <data name="TokenStorageSettingsUi_ConfirmTokenConversion" xml:space="preserve">
     <value>Token-Umwandlung bestätigen</value>
   </data>
   <data name="TokenStorageSettingsUi_ConvertExistingTokens" xml:space="preserve">
-    <value>Vorhandene Token umwandeln?</value>
+    <value>Vorhandene Tokens umwandeln?</value>
   </data>
   <data name="TokenStorageSettingsUi_ConvertExistingTokensInAccountsSettingsJson" xml:space="preserve">
-    <value>Vorhandene Token in AccountsSettings.json an die ausgewählte Speichermethode anpassen.</value>
+    <value>Vorhandene Tokens in AccountsSettings.json an die ausgewählte Speichermethode anpassen.</value>
   </data>
   <data name="TokenStorageSettingsUi_DecryptAndReSaveExistingEncrypted" xml:space="preserve">
-    <value>Vorhandene verschlüsselte Authentifizierungs-Token entschlüsseln und als Klartext neu speichern? Dadurch sind diese Token in der Datei mit den Kontoeinstellungen lesbar.</value>
+    <value>Vorhandene verschlüsselte Authentifizierungs-Tokens entschlüsseln und als Klartext neu speichern? Dadurch sind diese Tokens in der Datei mit den Kontoeinstellungen lesbar.</value>
   </data>
   <data name="TokenStorageSettingsUi_EncryptAndReSaveExistingPlaintext" xml:space="preserve">
-    <value>Vorhandene Authentifizierungs-Token im Klartext verschlüsseln und neu speichern, damit sie der aktuellen Einstellung entsprechen?</value>
+    <value>Vorhandene Authentifizierungs-Tokens im Klartext verschlüsseln und neu speichern, damit sie der aktuellen Einstellung entsprechen?</value>
   </data>
   <data name="TokenStorageSettingsUi_EncryptedTokenStorageRequiresAnOS" xml:space="preserve">
-    <value>Die verschlüsselte Token-Speicherung braucht einen Schlüsselspeicher des Betriebssystems. Der ist nicht verfügbar. Token können nicht verschlüsselt gespeichert werden.</value>
+    <value>Die verschlüsselte Token-Speicherung braucht einen Schlüsselspeicher des Betriebssystems. Der ist nicht verfügbar. Tokens können nicht verschlüsselt gespeichert werden.</value>
   </data>
   <data name="TokenStorageSettingsUi_EncryptedTokenStorageRequiresAnOS2" xml:space="preserve">
     <value>Die verschlüsselte Token-Speicherung braucht einen Schlüsselspeicher des Betriebssystems. Der ist nicht verfügbar: {0}</value>
@@ -3352,7 +3352,7 @@ befreie deine Bücher einzeln, indem du auf die Ampel klickst.</value>
     <value>Schlüssel exportiert</value>
   </data>
   <data name="TokenStorageSettingsUi_ExistingAuthenticationTokensWereUpdatedTo" xml:space="preserve">
-    <value>Die vorhandenen Authentifizierungs-Token wurden an die ausgewählte Speichermethode angepasst.</value>
+    <value>Die vorhandenen Authentifizierungs-Tokens wurden an die ausgewählte Speichermethode angepasst.</value>
   </data>
   <data name="TokenStorageSettingsUi_ExportEncryptionKey" xml:space="preserve">
     <value>Schlüssel exportieren...</value>
@@ -3366,7 +3366,7 @@ befreie deine Bücher einzeln, indem du auf die Ampel klickst.</value>
   <data name="TokenStorageSettingsUi_ExportTheEncryptionMasterKeyTo" xml:space="preserve">
     <value>Den Hauptschlüssel der Verschlüsselung in eine Datei exportieren, um ihn in Docker oder auf einem anderen Computer zu verwenden?&#xD;
 &#xD;
-Mit dieser Datei kann jeder die verschlüsselten Token in AccountsSettings.json entschlüsseln. Behandle sie wie ein Passwort.</value>
+Mit dieser Datei kann jeder die verschlüsselten Tokens in AccountsSettings.json entschlüsseln. Behandle sie wie ein Passwort.</value>
   </data>
   <data name="TokenStorageSettingsUi_ExportTheOSBoundEncryptionMaster" xml:space="preserve">
     <value>Exportiert den an das Betriebssystem gebundenen Hauptschlüssel der Verschlüsselung in eine Datei, für Docker oder einen anderen Computer. Behandle die Datei wie ein Passwort.</value>
@@ -3378,13 +3378,13 @@ Fehlgeschlagene Kategorien: {1}</value>
     <comment>{0} = error, {1} = category list</comment>
   </data>
   <data name="TokenStorageSettingsUi_NewAndRefreshedAuthenticationTokensWill" xml:space="preserve">
-    <value>Neue und erneuerte Authentifizierungs-Token werden ab jetzt verschlüsselt gespeichert. Möchtest du auch vorhandene Klartext-Token verschlüsseln und neu speichern?</value>
+    <value>Neue und erneuerte Authentifizierungs-Tokens werden ab jetzt verschlüsselt gespeichert. Möchtest du auch vorhandene Klartext-Tokens verschlüsseln und neu speichern?</value>
   </data>
   <data name="TokenStorageSettingsUi_NewAndRefreshedAuthenticationTokensWill2" xml:space="preserve">
-    <value>Neue und erneuerte Authentifizierungs-Token werden ab jetzt im Klartext gespeichert. Möchtest du auch vorhandene verschlüsselte Token entschlüsseln und neu speichern? Dadurch sind diese Token in der Datei mit den Kontoeinstellungen lesbar.</value>
+    <value>Neue und erneuerte Authentifizierungs-Tokens werden ab jetzt im Klartext gespeichert. Möchtest du auch vorhandene verschlüsselte Tokens entschlüsseln und neu speichern? Dadurch sind diese Tokens in der Datei mit den Kontoeinstellungen lesbar.</value>
   </data>
   <data name="TokenStorageSettingsUi_StoreAuthenticationTokensEncryptedUncheckingThis" xml:space="preserve">
-    <value>Authentifizierungs-Token verschlüsselt speichern. Wenn deaktiviert, werden sie im Klartext gespeichert.</value>
+    <value>Authentifizierungs-Tokens verschlüsselt speichern. Wenn deaktiviert, werden sie im Klartext gespeichert.</value>
   </data>
   <data name="TokenStorageSettingsUi_TokenConversionFailed" xml:space="preserve">
     <value>Token-Umwandlung fehlgeschlagen</value>
@@ -3396,10 +3396,10 @@ Fehlgeschlagene Kategorien: {1}</value>
     <value>Die Token-Umwandlung ist fehlgeschlagen. Die ursprüngliche Datei AccountsSettings.json wurde nicht verändert.</value>
   </data>
   <data name="TokenStorageSettingsUi_TokensUpdated" xml:space="preserve">
-    <value>Token aktualisiert</value>
+    <value>Tokens aktualisiert</value>
   </data>
   <data name="TokenStorageSettingsUi_UpdateExistingStoredTokens" xml:space="preserve">
-    <value>Vorhandene gespeicherte Token aktualisieren</value>
+    <value>Vorhandene gespeicherte Tokens aktualisieren</value>
   </data>
   <data name="TokenStorageSettingsUi_WroteMasterKeyToForDocker" xml:space="preserve">
     <value>Der Hauptschlüssel wurde gespeichert in:&#xD;
