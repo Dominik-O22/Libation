@@ -480,7 +480,7 @@ zum erneuten Herunterladen markieren.</value>
   <data name="Help_ImportPlusTitles" xml:space="preserve">
     <value>Wenn aktiviert, werden Bücher aus dem Audible-Plus-Katalog (Titel, die du über deine Mitgliedschaft streamst oder ausleihst und nicht gekauft hast) in Libation importiert.
 
-Wenn Audible eine Inhaltslizenz verweigert, die Audible-App den Titel aber abspielen kann, melde die Libation-Geräte ab und lege das Konto neu an: https://getlibation.com/docs/advanced/device-registration#how-to-register-an-account-again . Starke Plus-Nutzung kann außerdem zu vorübergehenden Beschränkungen führen: Warte 24 bis 48 Stunden, manchmal ein paar Tage. Wenn das Problem bestehen bleibt, melde es mit Protokollen auf Libations GitHub-Seite.</value>
+Wenn Audible die Lizenz verweigert, die Audible-App den Titel aber abspielen kann, melde die Libation-Geräte ab und lege das Konto neu an: https://getlibation.com/docs/advanced/device-registration#how-to-register-an-account-again . Starke Plus-Nutzung kann außerdem zu vorübergehenden Beschränkungen führen: Warte 24 bis 48 Stunden, manchmal ein paar Tage. Wenn das Problem bestehen bleibt, melde es mit Protokollen auf Libations GitHub-Seite.</value>
   </data>
   <data name="Help_LameDownsampleMono" xml:space="preserve">
     <value>Die meisten „Stereo“-Hörbücher enthalten auf beiden
