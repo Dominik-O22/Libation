@@ -845,8 +845,7 @@ Zeichen</value>
     <value>NTFS:</value>
   </data>
   <data name="EditReplacementChars_ReplacementText" xml:space="preserve">
-    <value>Ersatz-
-text</value>
+    <value>Ersatztext</value>
   </data>
   <data name="EditReplacementChars_Save" xml:space="preserve">
     <value>Speichern</value>
@@ -2629,8 +2628,7 @@ Warte, bis sie fertig sind, oder brich die aktuelle Warteschlange ab. Versuche d
 bis</value>
   </data>
   <data name="ProductsDisplay_IsSpatial" xml:space="preserve">
-    <value>Raum-
-klang</value>
+    <value>Raumklang</value>
   </data>
   <data name="ProductsDisplay_LastDownload" xml:space="preserve">
     <value>Letzter
