@@ -342,7 +342,7 @@ entfernen</value>
 Titel, die bereits heruntergeladen sind oder beim letzten Bibliotheksscan fehlten, werden nicht eingereiht.</value>
   </data>
   <data name="BackupRequest_MarkItDownloadPendingToTry" xml:space="preserve">
-    <value>markiere ihn als „Download ausstehend“, um es erneut zu versuchen</value>
+    <value>markiere die Titel als „Download ausstehend“, um es erneut zu versuchen</value>
   </data>
   <data name="BackupRequest_None" xml:space="preserve">
     <value>keine</value>
@@ -352,7 +352,7 @@ Titel, die bereits heruntergeladen sind oder beim letzten Bibliotheksscan fehlte
     <comment>{0} = title count, e.g. "3 titles"</comment>
   </data>
   <data name="BackupRequest_PreviouslyFailedToDownload" xml:space="preserve">
-    <value>Download zuvor fehlgeschlagen</value>
+    <value>Zuvor fehlgeschlagene Downloads</value>
   </data>
   <data name="BackupRequest_TitlesWaitingToRetryAfterA" xml:space="preserve">
     <value>Titel, die nach einem kürzlichen Fehler auf einen neuen Versuch warten</value>
