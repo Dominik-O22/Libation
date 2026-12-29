@@ -555,7 +555,7 @@ Nicht herunterladen: auf „Heruntergeladen“ setzen</value>
     <value>Möglicherweise ist der Dienst nur vorübergehend gestört. Wenn die Audible-App den Titel abspielen kann, versuche diese Schritte, um die Registrierung zu erneuern.</value>
   </data>
   <data name="ContentLicenseDeniedUserMessage_ThisTitleIsFromTheAudible" xml:space="preserve">
-    <value>Dieser Titel stammt aus dem Audible-Plus-Katalog. Möglicherweise ist er nicht mehr in Plus enthalten oder Audible begrenzt die Downloads. Prüfe deinen Zugriff in der Audible-App. Wenn der Titel dort läuft, versuche diese Schritte zur Behebung.</value>
+    <value>Dieser Titel stammt aus dem Audible-Plus-Katalog. Möglicherweise ist er nicht mehr in Plus enthalten, oder Audible lässt gerade keine weiteren Downloads zu. Prüfe in der Audible-App, ob du noch Zugriff hast. Wenn der Titel dort läuft, versuche die folgenden Schritte.</value>
   </data>
   <data name="ContentLicenseDeniedUserMessage_YouWereDeniedAContentLicense" xml:space="preserve">
     <value>Für {0} wurde dir die Lizenz verweigert
