@@ -1193,8 +1193,8 @@ Diesen Hinweis künftig wieder anzeigen?</value>
     <value>Widevine verwenden?</value>
   </data>
   <data name="GridContextMenu_AboutToRemoveManyFromAudible" xml:space="preserve">
-    <value>Libation ist dabei, {0} aus deinem Audible-Konto zu entfernen. Du kannst sie nur zurückbekommen,
-indem du sie über die Audible-Website oder -App wieder zu deiner Audible-Bibliothek hinzufügst.
+    <value>Libation ist dabei, {0} aus deiner Audible-Bibliothek zu entfernen. Du kannst sie nur zurückbekommen,
+indem du sie über die Audible-Website oder -App wieder hinzufügst.
 
 Möchtest du wirklich {0} entfernen?
 
@@ -1202,8 +1202,8 @@ Möchtest du wirklich {0} entfernen?
     <comment>{0} = book count, e.g. &quot;3 books&quot;, {1} = book titles</comment>
   </data>
   <data name="GridContextMenu_AboutToRemoveOneFromAudible" xml:space="preserve">
-    <value>Libation ist dabei, {0} aus deinem Audible-Konto zu entfernen. Du kannst es nur zurückbekommen,
-indem du es über die Audible-Website oder -App wieder zu deiner Audible-Bibliothek hinzufügst.
+    <value>Libation ist dabei, {0} aus deiner Audible-Bibliothek zu entfernen. Du kannst es nur zurückbekommen,
+indem du es über die Audible-Website oder -App wieder hinzufügst.
 
 Möchtest du wirklich {0} entfernen?
 
@@ -1238,7 +1238,7 @@ Möchtest du wirklich {0} entfernen?
     <value>Fehler beim Speichern des Speicherorts</value>
   </data>
   <data name="GridContextMenu_FailedToDeleteFromLibation" xml:space="preserve">
-    <value>Libation konnte {0} nicht löschen.
+    <value>Libation konnte {0} nicht aus der eigenen Bibliothek löschen.
 
 {1}</value>
     <comment>{0} = booksStr, {1} = removedFromAudible.AggregateTitles()</comment>
@@ -1248,7 +1248,7 @@ Möchtest du wirklich {0} entfernen?
     <comment>{0} = booksStr</comment>
   </data>
   <data name="GridContextMenu_FailedToRemoveFromAudible" xml:space="preserve">
-    <value>Libation konnte {0} nicht aus Audible entfernen.
+    <value>Libation konnte {0} nicht aus deiner Audible-Bibliothek entfernen.
 
 {1}</value>
     <comment>{0} = booksStr, {1} = failedToRemove.AggregateTitles()</comment>
@@ -2599,10 +2599,10 @@ Warte, bis sie fertig sind, oder brich die aktuelle Warteschlange ab. Versuche d
     <value>Zeileninhalt kopie_ren</value>
   </data>
   <data name="ProductsDisplay_CouldNotRemoveBooksFromAudible" xml:space="preserve">
-    <value>Bücher konnten nicht aus Audible entfernt werden.</value>
+    <value>Bücher konnten nicht aus deiner Audible-Bibliothek entfernt werden.</value>
   </data>
   <data name="ProductsDisplay_CouldNotRemoveBooksFromThe" xml:space="preserve">
-    <value>Bücher konnten nicht aus der Bibliothek entfernt werden.</value>
+    <value>Bücher konnten nicht aus der Bibliothek von Libation entfernt werden.</value>
   </data>
   <data name="ProductsDisplay_CouldNotUpdateDownloadStatus" xml:space="preserve">
     <value>Download-Status konnte nicht aktualisiert werden.</value>
