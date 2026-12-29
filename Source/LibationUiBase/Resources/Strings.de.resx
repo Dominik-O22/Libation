@@ -370,7 +370,7 @@ Titel, die bereits heruntergeladen sind oder beim letzten Bibliotheksscan fehlte
     <value>Ignorieren</value>
   </data>
   <data name="BadBookActionDialog_RememberThisChoiceInSettings" xml:space="preserve">
-    <value>Diese Auswahl in den Einstellungen merken</value>
+    <value>Diese Auswahl in den Einstellungen speichern</value>
   </data>
   <data name="BadBookActionDialog_Retry" xml:space="preserve">
     <value>Wiederholen</value>
@@ -2297,7 +2297,7 @@ Libation neu starten.</value>
 - IGNORIEREN: Dieses Buch dauerhaft ignorieren. Mit den übrigen Büchern in der Warteschlange fortfahren. (Es gibt später keinen weiteren Versuch.)
 
 Wähle „Auf alle übrigen Bücher in dieser Warteschlange anwenden“, damit deine Auswahl für den Rest dieser Warteschlange gilt.
-Wähle „Diese Auswahl in den Einstellungen merken“, um deine Auswahl in den Einstellungen unter Download/Entschlüsselung zu speichern.</value>
+Wähle „Diese Auswahl in den Einstellungen speichern“, damit sie auch künftig gilt (Einstellungen unter Download/Entschlüsselung).</value>
     <comment>{0} = details</comment>
   </data>
   <data name="ProcessBookViewModel_Cancelled" xml:space="preserve">
