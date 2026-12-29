@@ -259,7 +259,7 @@ Um dich mit einem Amazon-Konto anzumelden, schließe dieses Fenster, öffne Eins
     <value>Bitrate der Quelle übernehmen?</value>
   </data>
   <data name="Audio_MaxAudioSampleRate" xml:space="preserve">
-    <value>Maximale Abtastrate:</value>
+    <value>Maximale Samplerate:</value>
   </data>
   <data name="Audio_Mp3EncodingOptions" xml:space="preserve">
     <value>MP3-Kodierungsoptionen</value>
@@ -387,7 +387,7 @@ Titel, die bereits heruntergeladen sind oder beim letzten Bibliotheksscan fehlte
   </data>
   <data name="BookDetailsDialog_BookRating" xml:space="preserve">
     <value>&#xD;
-Bewertung des Buchs:&#xD;
+Buchbewertung:&#xD;
 {0}</value>
     <comment>{0} = bookRating</comment>
   </data>
@@ -3044,7 +3044,7 @@ Verwende am besten keinen Ordner, der in Echtzeit gesichert wird, z. B. Dropbox,
     <comment>Configuration.MaxConcurrentDownloads [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_MaxSampleRate" xml:space="preserve">
-    <value>Maximale Abtastrate</value>
+    <value>Maximale Samplerate</value>
     <comment>Configuration.MaxSampleRate [Description]. The English must match it.</comment>
   </data>
   <data name="Setting_MaximumFileDuration" xml:space="preserve">

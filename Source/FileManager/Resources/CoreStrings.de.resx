@@ -892,7 +892,7 @@ Land: {1}</value>
     <value>Sprache des Betriebssystems</value>
   </data>
   <data name="TemplateTag_SampleRate" xml:space="preserve">
-    <value>Abtastrate (Hz) des zuletzt heruntergeladenen Hörbuchs</value>
+    <value>Samplerate (Hz) des zuletzt heruntergeladenen Hörbuchs</value>
   </data>
   <data name="TemplateTag_Series" xml:space="preserve">
     <value>Alle Serien, zu denen das Buch gehört (falls vorhanden)</value>
