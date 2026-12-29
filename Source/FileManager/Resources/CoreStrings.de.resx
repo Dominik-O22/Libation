@@ -125,39 +125,39 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <comment>{0} and {1} = two of the entries below</comment>
   </data>
   <data name="BulkSetDownloadStatus_AreYouSure" xml:space="preserve">
-    <value>Möchtest du wirklich {0} setzen?</value>
+    <value>Möchtest du wirklich {0} markieren?</value>
     <comment>{0} = one or two of the entries below, like: 3 books to 'Downloaded'</comment>
   </data>
   <data name="BulkSetDownloadStatus_BooksToDownloaded" xml:space="preserve">
-    <value>{0} Bücher auf „Heruntergeladen“</value>
+    <value>{0} Bücher als „Heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_BooksToPending" xml:space="preserve">
-    <value>{0} Bücher auf „Noch nicht heruntergeladen“</value>
+    <value>{0} Bücher als „Noch nicht heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OneBookToDownloaded" xml:space="preserve">
-    <value>{0} Buch auf „Heruntergeladen“</value>
+    <value>{0} Buch als „Heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OneBookToPending" xml:space="preserve">
-    <value>{0} Buch auf „Noch nicht heruntergeladen“</value>
+    <value>{0} Buch als „Noch nicht heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OnePdfToDownloaded" xml:space="preserve">
-    <value>{0} PDF auf „Heruntergeladen“</value>
+    <value>{0} PDF als „Heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_OnePdfToPending" xml:space="preserve">
-    <value>{0} PDF auf „Noch nicht heruntergeladen“</value>
+    <value>{0} PDF als „Noch nicht heruntergeladen“</value>
     <comment>{0} = 1. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_PdfsToDownloaded" xml:space="preserve">
-    <value>{0} PDFs auf „Heruntergeladen“</value>
+    <value>{0} PDFs als „Heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="BulkSetDownloadStatus_PdfsToPending" xml:space="preserve">
-    <value>{0} PDFs auf „Noch nicht heruntergeladen“</value>
+    <value>{0} PDFs als „Noch nicht heruntergeladen“</value>
     <comment>{0} = count. Completes BulkSetDownloadStatus_AreYouSure.</comment>
   </data>
   <data name="ConversionSettings_EmptyText" xml:space="preserve">
