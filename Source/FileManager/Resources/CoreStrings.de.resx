@@ -315,27 +315,27 @@ Die bisherige Datei mit den Kontoeinstellungen wurde hier abgelegt: „{1}“</v
     <value>Bei Audible gibt es noch keine Audiodatei zum Herunterladen</value>
   </data>
   <data name="DeferredDownload_InDays" xml:space="preserve">
-    <value>in etwa {0} Tagen ({1:d})</value>
+    <value>in ungefähr {0} Tagen ({1:d})</value>
     <comment>{0} = number of days, {1} = the date. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_InHours" xml:space="preserve">
-    <value>in etwa {0} Stunden</value>
+    <value>in ungefähr {0} Stunden</value>
     <comment>{0} = number of hours. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_InMinutes" xml:space="preserve">
-    <value>in etwa {0} Minuten</value>
+    <value>in ungefähr {0} Minuten</value>
     <comment>{0} = number of minutes. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_InOneDay" xml:space="preserve">
-    <value>in etwa {0} Tag ({1:d})</value>
+    <value>in ungefähr einem Tag ({1:d})</value>
     <comment>{0} = 1, {1} = the date. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_InOneHour" xml:space="preserve">
-    <value>in etwa {0} Stunde</value>
+    <value>in ungefähr einer Stunde</value>
     <comment>{0} = 1. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_InOneMinute" xml:space="preserve">
-    <value>in etwa {0} Minute</value>
+    <value>in ungefähr einer Minute</value>
     <comment>{0} = 1. Follows "Next attempt" in BackupRequest_DeferredGroupNextAttempt, in Strings.resx.</comment>
   </data>
   <data name="DeferredDownload_LicenseDenied" xml:space="preserve">
