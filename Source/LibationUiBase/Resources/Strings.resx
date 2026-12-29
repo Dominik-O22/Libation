@@ -3431,7 +3431,7 @@ from Libation</value>
     <value>Restore</value>
   </data>
   <data name="TrashBinDialog_SearchDeletedBooks" xml:space="preserve">
-    <value>Search Deleted Books:</value>
+    <value>Search Trash Bin:</value>
   </data>
   <data name="TrashBinDialog_TrashBin" xml:space="preserve">
     <value>Trash Bin</value>
