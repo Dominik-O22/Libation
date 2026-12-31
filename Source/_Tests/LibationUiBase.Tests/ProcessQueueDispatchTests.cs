@@ -294,7 +294,7 @@ public class ProcessQueueDispatchTests
 
 		// C is the book the user was looking at when they answered Abort. A and B inherit that answer
 		// through the session override, which is what puts all three here reporting FailedAbort.
-		queue.BadBookSession.AbortOriginator = c;
+		queue.BadBookSession.AbortOriginator = c.Job;
 
 		// A finishes first and so claims the teardown. Nothing below depends on it winning - that race
 		// is what made the old status arbitrary - but this is the ordering that used to leave the row

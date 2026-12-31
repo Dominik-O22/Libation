@@ -1,4 +1,3 @@
-using FileLiberator;
 using LibationUiBase.Resources;
 
 namespace LibationUiBase;
@@ -12,10 +11,6 @@ public static class WidevineRecommendationUserMessage
 	public static string DialogCaption => Strings.WidevineRecommendationUserMessage_WidevineDRMEnabled;
 
 	public static string QueueStatusText => Strings.WidevineRecommendationUserMessage_WidevineEnabledReLoginNeeded;
-
-	/// <summary>One line for the per-book process log in the queue UI.</summary>
-	public static string BuildLogSummary(string bookTitleWithSubtitle, string? maskedAccount = null)
-		=> WidevineRecommendation.BuildLogSummary(bookTitleWithSubtitle, maskedAccount);
 
 	/// <summary>Shown once per queue run when the pattern is detected and Widevine was enabled.</summary>
 	public static string BuildDialogBody(string bookTitleWithSubtitle)

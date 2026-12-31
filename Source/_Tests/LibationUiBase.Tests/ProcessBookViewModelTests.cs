@@ -53,6 +53,25 @@ public class ProcessBookViewModelTests : QueueTestBase
 		public override Task<StatusHandler> ProcessAsync(LibraryBook libraryBook) => throw toThrow;
 	}
 
+	private sealed class ReportingStep : AudioDecodable
+	{
+		public override string Name => "reports";
+		public override bool Validate(LibraryBook libraryBook) => true;
+		public override Task CancelAsync() => Task.CompletedTask;
+
+		public override Task<StatusHandler> ProcessAsync(LibraryBook libraryBook)
+		{
+			OnBegin(libraryBook);
+			OnTitleDiscovered("found title");
+			OnAuthorsDiscovered("found author");
+			OnNarratorsDiscovered("found narrator");
+			OnCoverImageDiscovered([1, 2, 3]);
+			OnStreamingProgressChanged(new() { ProgressPercentage = 42 });
+			OnStreamingTimeRemaining(TimeSpan.FromSeconds(90));
+			return Task.FromResult(new StatusHandler());
+		}
+	}
+
 	private static Func<Configuration, Processable> Succeeds(string name, List<string>? created = null)
 		=> config => { created?.Add(name); return new FakeStep(name) { Configuration = config }; };
 
@@ -476,9 +495,15 @@ public class ProcessBookViewModelTests : QueueTestBase
 	[TestMethod]
 	public async Task an_upload_only_row_fails_when_uploading_was_turned_off_while_it_waited()
 	{
+		var config = Configuration.Instance;
+		config.AudiobookshelfEnabled = true;
+		config.AudiobookshelfServerUrl = "http://localhost:13378";
+		config.AudiobookshelfApiToken = "test-token";
+		config.AudiobookshelfLibraryId = "test-library-id";
+		config.AudiobookshelfFolderId = "test-folder-id";
 		var book = Book("A").AddUploadToAudiobookshelf();
 
-		Configuration.Instance.AudiobookshelfEnabled = false;
+		config.AudiobookshelfEnabled = false;
 
 		Assert.AreEqual(ProcessBookResult.UploadFailed, await book.ProcessOneAsync());
 	}
@@ -501,6 +526,41 @@ public class ProcessBookViewModelTests : QueueTestBase
 		await book.CancelAsync();
 
 		Assert.IsTrue(book.CancellationRequested);
+	}
+
+	[TestMethod]
+	public async Task what_a_step_reports_reaches_the_row_and_whatever_is_bound_to_it()
+	{
+		var loadImage = BaseUtil.LoadImage;
+		BaseUtil.SetLoadImageDelegate((bytes, _) => bytes);
+		try
+		{
+			var book = Chain(Book("A"), config => new ReportingStep { Configuration = config });
+			var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
+			book.PropertyChanged += (_, e) => raised.Enqueue(e.PropertyName);
+
+			await book.ProcessOneAsync();
+
+			Assert.AreEqual("found title", book.Title);
+			Assert.AreEqual("found author", book.Author);
+			Assert.AreEqual("found narrator", book.Narrator);
+			CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, book.Cover as byte[]);
+			Assert.AreEqual(42, book.Progress);
+			Assert.AreEqual(TimeSpan.FromSeconds(90), book.TimeRemaining);
+
+			string[] expected =
+			[
+				nameof(book.Title), nameof(book.Author), nameof(book.Narrator), nameof(book.Cover),
+				nameof(book.Progress), nameof(book.TimeRemaining), nameof(book.ETA),
+				nameof(book.Status), nameof(book.IsDownloading), nameof(book.IsFinished), nameof(book.Queued),
+				nameof(book.Result), nameof(book.StatusText),
+			];
+			await Eventually(() => expected.All(raised.Contains), $"a change notification for each of {string.Join(", ", expected)}");
+		}
+		finally
+		{
+			BaseUtil.SetLoadImageDelegate(loadImage);
+		}
 	}
 
 	[TestMethod]

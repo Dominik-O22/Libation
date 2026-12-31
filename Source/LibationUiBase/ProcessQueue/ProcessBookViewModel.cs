@@ -19,9 +19,6 @@ public class ProcessBookViewModel : ReactiveObject
 	public LibraryBook LibraryBook => _job.LibraryBook;
 	public Configuration Configuration => _job.Configuration;
 
-	/// <summary>Lets a test or the designer stand in for the queue's job lookup.</summary>
-	public static implicit operator LiberationJob(ProcessBookViewModel vm) => vm._job;
-
 	#region Properties exposed to the view
 	public ProcessBookResult Result { get => _result; set => _job.Result = value; }
 	public ProcessBookStatus Status { get => _status; set => _job.Status = value; }

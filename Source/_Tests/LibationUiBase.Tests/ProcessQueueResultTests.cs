@@ -37,6 +37,8 @@ public class ProcessQueueResultTests : QueueTestBase
 	[DataRow(ProcessBookResult.LicenseDeniedThrottledRecovered)]
 	[DataRow(ProcessBookResult.WidevineRecommended)]
 	[DataRow(ProcessBookResult.DiskFull)]
+	[DataRow(ProcessBookResult.UploadFailed)]
+	[DataRow(ProcessBookResult.UploadNoFilesFound)]
 	public async Task every_result_other_than_a_validation_failure_leaves_the_row_in_completed(ProcessBookResult result)
 	{
 		var (queue, books) = NewQueue(atOnce: 1);

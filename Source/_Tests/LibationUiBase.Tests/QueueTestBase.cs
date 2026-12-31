@@ -13,7 +13,7 @@ public sealed class DialogLog
 	private readonly ConcurrentQueue<string> captions = new();
 	private readonly ConcurrentQueue<string> messages = new();
 
-	public Func<string, Task<DialogResult>>? Respond { get; set; }
+	public Func<string, Task<DialogResult>?>? Respond { get; set; }
 	public string[] Captions => captions.ToArray();
 	public string[] Messages => messages.ToArray();
 	public int Count(string caption) => captions.Count(c => c == caption);
