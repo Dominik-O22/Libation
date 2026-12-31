@@ -2334,57 +2334,6 @@ Check &quot;Remember in Settings&quot; to save your choice in Download/Decrypt s
   <data name="ProcessBookViewModel_LicenseDeniedThrottled" xml:space="preserve">
     <value>License denied (throttled)</value>
   </data>
-  <data name="ProcessBookViewModel_LogAutomatedBackupError" xml:space="preserve">
-    <value>Automated backup: error</value>
-  </data>
-  <data name="ProcessBookViewModel_LogCancelled" xml:space="preserve">
-    <value>{0}:  Process was cancelled - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogDiskFull" xml:space="preserve">
-    <value>{0}:  Disk is full. Free space or change Books / In progress in Settings. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogError" xml:space="preserve">
-    <value>ERROR: {0}</value>
-    <comment>{0} = error message</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogLicenseDenied" xml:space="preserve">
-    <value>{0}:  Content license denied. Check your Audible account to see if you have access to this title. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogPlusDenied" xml:space="preserve">
-    <value>{0}:  Content license denied for this Audible Plus catalog title. Check access in the Audible app. If it plays, try registration recovery: {2}. Heavy Plus use can also require waiting 24 to 48 hours, sometimes a few days. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogPossibleOutage" xml:space="preserve">
-    <value>{0}:  Content license denied. A temporary interruption of service is possible. If Audible's app plays the title, try registration recovery: {2}. Otherwise, waiting 24 to 48 hours, sometimes a few days, may help. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogStepBegin" xml:space="preserve">
-    <value>{0} Step, Begin: {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogStepCompleted" xml:space="preserve">
-    <value>{0} Step, Completed: {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogThrottled" xml:space="preserve">
-    <value>{0}:  Audible reports throttling. Try deregistering Libation devices and recreating the account first. Recovery steps: {2}. If it persists, wait 24 to 48 hours, sometimes a few days. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogThrottledRecovered" xml:space="preserve">
-    <value>{0}:  Audible reports throttling on a legacy or non-Widevine registration. Libation updated settings to Android + Widevine and marked account '{2}' for re-registration. Sign in on next scan or liberate to complete setup. - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = account</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogValidationFailed" xml:space="preserve">
-    <value>{0}:  Validation failed - {1}</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
-  </data>
-  <data name="ProcessBookViewModel_LogValidationFailedNoBook" xml:space="preserve">
-    <value>{0}:  Validation failed</value>
-    <comment>{0} = name of the step, like Download &amp; Decrypt</comment>
-  </data>
   <data name="ProcessBookViewModel_NoAudioFilesToUpload" xml:space="preserve">
     <value>No audio files to upload</value>
   </data>
@@ -2476,10 +2425,6 @@ Set these under Settings -&gt; Audiobookshelf in the main Libation window, then 
 
 Files saved there are deleted when Libation closes. Change the Books location in the settings menu to a folder inside ~/Music, ~/Documents, ~/Libation or a folder you shared with the Flatpak.</value>
     <comment>{0} = config.Books</comment>
-  </data>
-  <data name="ProcessQueueViewModel_DailyDownloadLimitCapacityIsAvailable" xml:space="preserve">
-    <value>Daily download limit: capacity is available again. Resuming with {0}.</value>
-    <comment>{0} = nextBook.LibraryBook.Book.TitleWithSubtitle</comment>
   </data>
   <data name="ProcessQueueViewModel_DownloadNotQueued" xml:space="preserve">
     <value>Download not queued</value>

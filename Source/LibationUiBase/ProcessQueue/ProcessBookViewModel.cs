@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FileManager.Resources;
 using LibationUiBase.Resources;
 
 namespace LibationUiBase.ProcessQueue;
@@ -81,9 +82,9 @@ public class ProcessBookViewModel : ReactiveObject
 
 	private void LogError(string? message, Exception? ex = null)
 	{
-		OnLogWritten(message ?? Strings.ProcessBookViewModel_LogAutomatedBackupError);
+		OnLogWritten(message ?? CoreStrings.LiberationJob_AutomatedBackupError);
 		if (ex is not null)
-			OnLogWritten(string.Format(Strings.ProcessBookViewModel_LogError, ex.Message));
+			OnLogWritten(string.Format(CoreStrings.LiberationJob_Error, ex.Message));
 	}
 	private void LogInfo(string text) => OnLogWritten(text);
 
@@ -185,7 +186,7 @@ public class ProcessBookViewModel : ReactiveObject
 			{
 				if (uploadIsOnlyStep && processable is UploadToAudiobookshelf)
 				{
-					LogError(string.Format(Strings.ProcessBookViewModel_LogValidationFailedNoBook, procName));
+					LogError(string.Format(CoreStrings.LiberationJob_ValidationFailedNoBook, procName));
 					return ProcessBookResult.UploadFailed;
 				}
 				return ProcessBookResult.Success;
@@ -199,12 +200,12 @@ public class ProcessBookViewModel : ReactiveObject
 				result = UploadOnlyResult(processable);
 			else if (statusHandler.Errors.Contains("Cancelled"))
 			{
-				LogInfo(string.Format(Strings.ProcessBookViewModel_LogCancelled, procName, LibraryBook.Book));
+				LogInfo(string.Format(CoreStrings.LiberationJob_Cancelled, procName, LibraryBook.Book));
 				result = ProcessBookResult.Cancelled;
 			}
 			else if (statusHandler.Errors.Contains("Validation failed"))
 			{
-				LogInfo(string.Format(Strings.ProcessBookViewModel_LogValidationFailed, procName, LibraryBook.Book));
+				LogInfo(string.Format(CoreStrings.LiberationJob_ValidationFailed, procName, LibraryBook.Book));
 				result = ProcessBookResult.ValidationFail;
 			}
 			else
@@ -215,7 +216,7 @@ public class ProcessBookViewModel : ReactiveObject
 				// Prefer disk-full detection over generic retry; avoids treating truncated .aaxc as a normal failure.
 				if (statusHandler.Errors.Any(DiskSpaceHelper.ErrorMessageIndicatesDiskFull))
 				{
-					LogInfo(string.Format(Strings.ProcessBookViewModel_LogDiskFull, procName, LibraryBook.Book));
+					LogInfo(string.Format(CoreStrings.LiberationJob_DiskFull, procName, LibraryBook.Book));
 					result = ProcessBookResult.DiskFull;
 				}
 			}
@@ -245,7 +246,7 @@ public class ProcessBookViewModel : ReactiveObject
 					if (ThrottledDeviceRecovery.ShouldRecover(ldex, account, Configuration.Instance))
 					{
 						ThrottledDeviceRecovery.ApplyRecovery(persister.AccountsSettings, Configuration.Instance, account);
-						LogInfo(string.Format(Strings.ProcessBookViewModel_LogThrottledRecovered, procName, LibraryBook.Book, LibraryBook.Account.ToMask()));
+						LogInfo(string.Format(CoreStrings.LiberationJob_ThrottledRecovered, procName, LibraryBook.Book, LibraryBook.Account.ToMask()));
 						result = ProcessBookResult.LicenseDeniedThrottledRecovered;
 						recovered = true;
 					}
@@ -253,23 +254,23 @@ public class ProcessBookViewModel : ReactiveObject
 
 				if (!recovered)
 				{
-					LogInfo(string.Format(Strings.ProcessBookViewModel_LogThrottled, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
+					LogInfo(string.Format(CoreStrings.LiberationJob_Throttled, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
 					result = ProcessBookResult.LicenseDeniedThrottled;
 				}
 			}
 			else if (ldex.AYCL?.RejectionReason is null or RejectionReason.GenericError)
 			{
-				LogInfo(string.Format(Strings.ProcessBookViewModel_LogPossibleOutage, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
+				LogInfo(string.Format(CoreStrings.LiberationJob_PossibleOutage, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
 				result = ProcessBookResult.LicenseDeniedPossibleOutage;
 			}
 			else if (LibraryBook.IsAudiblePlus)
 			{
-				LogInfo(string.Format(Strings.ProcessBookViewModel_LogPlusDenied, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
+				LogInfo(string.Format(CoreStrings.LiberationJob_PlusDenied, procName, LibraryBook.Book, AppScaffolding.LicenseRecoveryGuidance.DocumentationUrl));
 				result = ProcessBookResult.LicenseDenied;
 			}
 			else
 			{
-				LogInfo(string.Format(Strings.ProcessBookViewModel_LogLicenseDenied, procName, LibraryBook.Book));
+				LogInfo(string.Format(CoreStrings.LiberationJob_LicenseDenied, procName, LibraryBook.Book));
 				result = ProcessBookResult.LicenseDenied;
 			}
 		}
@@ -277,7 +278,7 @@ public class ProcessBookViewModel : ReactiveObject
 		catch (Exception ex) when (DiskSpaceHelper.IsDiskFullException(ex))
 		{
 			Serilog.Log.Logger.Error(ex, "Disk full during {ProcName} for {{@Book}}", processable.GetType().Name, LibraryBook.LogFriendly());
-			LogInfo(string.Format(Strings.ProcessBookViewModel_LogDiskFull, procName, LibraryBook.Book));
+			LogInfo(string.Format(CoreStrings.LiberationJob_DiskFull, procName, LibraryBook.Book));
 			result = ProcessBookResult.DiskFull;
 		}
 		catch (Exception ex)
@@ -494,7 +495,7 @@ public class ProcessBookViewModel : ReactiveObject
 		Status = ProcessBookStatus.Working;
 
 		if (sender is Processable processable)
-			LogInfo(Environment.NewLine + string.Format(Strings.ProcessBookViewModel_LogStepBegin, processable.Name, libraryBook.Book));
+			LogInfo(Environment.NewLine + string.Format(CoreStrings.LiberationJob_StepBegin, processable.Name, libraryBook.Book));
 
 		Title = libraryBook.Book.TitleWithSubtitle;
 		Author = libraryBook.Book.AuthorNames;
@@ -507,7 +508,7 @@ public class ProcessBookViewModel : ReactiveObject
 	private void Processable_Completed(object? sender, LibraryBook libraryBook)
 	{
 		if (sender is Processable processable)
-			LogInfo(string.Format(Strings.ProcessBookViewModel_LogStepCompleted, processable.Name, libraryBook.Book));
+			LogInfo(string.Format(CoreStrings.LiberationJob_StepCompleted, processable.Name, libraryBook.Book));
 	}
 
 	#endregion

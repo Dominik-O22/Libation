@@ -627,6 +627,61 @@ AAC-LC.</value>
   <data name="HtmlResponse_SignInInABrowser" xml:space="preserve">
     <value>Melde dich im selben Netzwerk in einem Browser bei Audible an.</value>
   </data>
+  <data name="LiberationJob_AutomatedBackupError" xml:space="preserve">
+    <value>Automatische Sicherung: Fehler</value>
+  </data>
+  <data name="LiberationJob_Cancelled" xml:space="preserve">
+    <value>{0}:  Vorgang wurde abgebrochen - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_DiskFull" xml:space="preserve">
+    <value>{0}:  Der Datenträger ist voll. Schaffe Platz oder ändere in den Einstellungen den Bücherordner oder den Ordner für temporäre Dateien. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_Error" xml:space="preserve">
+    <value>FEHLER: {0}</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="LiberationJob_LicenseDenied" xml:space="preserve">
+    <value>{0}:  Inhaltslizenz verweigert. Prüfe in deinem Audible-Konto, ob du Zugriff auf diesen Titel hast. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_PlusDenied" xml:space="preserve">
+    <value>{0}:  Inhaltslizenz für diesen Titel aus dem Audible-Plus-Katalog verweigert. Prüfe in der Audible-App, ob du Zugriff hast. Wenn er dort läuft, registriere das Gerät neu: {2}. Bei starker Plus-Nutzung musst du manchmal auch 24 bis 48 Stunden warten, gelegentlich ein paar Tage. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_PossibleOutage" xml:space="preserve">
+    <value>{0}:  Inhaltslizenz verweigert. Möglicherweise gibt es eine vorübergehende Störung. Wenn die Audible-App den Titel abspielt, registriere das Gerät neu: {2}. Sonst kann es helfen, 24 bis 48 Stunden zu warten, manchmal ein paar Tage. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_StepBegin" xml:space="preserve">
+    <value>Schritt „{0}“ beginnt: {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_StepCompleted" xml:space="preserve">
+    <value>Schritt „{0}“ abgeschlossen: {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_Throttled" xml:space="preserve">
+    <value>{0}:  Audible meldet eine Drosselung. Melde zuerst die Libation-Geräte ab und lege das Konto neu an. Anleitung: {2}. Wenn das nicht hilft, warte 24 bis 48 Stunden, manchmal ein paar Tage. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_ThrottledRecovered" xml:space="preserve">
+    <value>{0}:  Audible meldet eine Drosselung bei einer alten Registrierung oder einer ohne Widevine. Libation hat die Einstellungen auf Android + Widevine umgestellt und das Konto „{2}“ für eine neue Registrierung markiert. Melde dich beim nächsten Scan oder Download an, um die Einrichtung abzuschließen. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = account</comment>
+  </data>
+  <data name="LiberationJob_ValidationFailed" xml:space="preserve">
+    <value>{0}:  Überprüfung fehlgeschlagen - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_ValidationFailedNoBook" xml:space="preserve">
+    <value>{0}:  Überprüfung fehlgeschlagen</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt</comment>
+  </data>
+  <data name="LiberationQueue_DailyLimitResumed" xml:space="preserve">
+    <value>Tägliches Download-Limit: Es ist wieder Kapazität frei. Weiter mit {0}.</value>
+    <comment>{0} = nextBook.LibraryBook.Book.TitleWithSubtitle</comment>
+  </data>
   <data name="LibraryCommands_MarketplaceBooks" xml:space="preserve">
     <value>{0}, {1}: {2} Bücher</value>
     <comment>{0} = account, {1} = its marketplace, {2} = number of books</comment>

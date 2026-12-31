@@ -11,6 +11,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FileManager.Resources;
 using LibationUiBase.Resources;
 
 namespace LibationUiBase.ProcessQueue;
@@ -677,7 +678,7 @@ public class ProcessQueueViewModel : ReactiveObject
 				nextBook.StatusOverride = null;
 				if (paused)
 				{
-					var resumed = string.Format(Strings.ProcessQueueViewModel_DailyDownloadLimitCapacityIsAvailable, nextBook.LibraryBook.Book.TitleWithSubtitle);
+					var resumed = string.Format(CoreStrings.LiberationQueue_DailyLimitResumed, nextBook.LibraryBook.Book.TitleWithSubtitle);
 					Serilog.Log.Logger.Information("Daily download limit no longer blocks {libraryBook}. Resuming the queue.", nextBook.LibraryBook.LogFriendly());
 					AddQueueLogEntry(resumed);
 				}

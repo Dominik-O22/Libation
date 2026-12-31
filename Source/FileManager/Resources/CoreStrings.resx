@@ -634,6 +634,61 @@ often higher quality than the standard AAC-LC codec.</value>
   <data name="HtmlResponse_SignInInABrowser" xml:space="preserve">
     <value>Sign in to Audible in a browser on the same network.</value>
   </data>
+  <data name="LiberationJob_AutomatedBackupError" xml:space="preserve">
+    <value>Automated backup: error</value>
+  </data>
+  <data name="LiberationJob_Cancelled" xml:space="preserve">
+    <value>{0}:  Process was cancelled - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_DiskFull" xml:space="preserve">
+    <value>{0}:  Disk is full. Free space or change Books / In progress in Settings. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_Error" xml:space="preserve">
+    <value>ERROR: {0}</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="LiberationJob_LicenseDenied" xml:space="preserve">
+    <value>{0}:  Content license denied. Check your Audible account to see if you have access to this title. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_PlusDenied" xml:space="preserve">
+    <value>{0}:  Content license denied for this Audible Plus catalog title. Check access in the Audible app. If it plays, try registration recovery: {2}. Heavy Plus use can also require waiting 24 to 48 hours, sometimes a few days. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_PossibleOutage" xml:space="preserve">
+    <value>{0}:  Content license denied. A temporary interruption of service is possible. If Audible's app plays the title, try registration recovery: {2}. Otherwise, waiting 24 to 48 hours, sometimes a few days, may help. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_StepBegin" xml:space="preserve">
+    <value>{0} Step, Begin: {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_StepCompleted" xml:space="preserve">
+    <value>{0} Step, Completed: {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_Throttled" xml:space="preserve">
+    <value>{0}:  Audible reports throttling. Try deregistering Libation devices and recreating the account first. Recovery steps: {2}. If it persists, wait 24 to 48 hours, sometimes a few days. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = web address</comment>
+  </data>
+  <data name="LiberationJob_ThrottledRecovered" xml:space="preserve">
+    <value>{0}:  Audible reports throttling on a legacy or non-Widevine registration. Libation updated settings to Android + Widevine and marked account '{2}' for re-registration. Sign in on next scan or liberate to complete setup. - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book, {2} = account</comment>
+  </data>
+  <data name="LiberationJob_ValidationFailed" xml:space="preserve">
+    <value>{0}:  Validation failed - {1}</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt, {1} = book</comment>
+  </data>
+  <data name="LiberationJob_ValidationFailedNoBook" xml:space="preserve">
+    <value>{0}:  Validation failed</value>
+    <comment>{0} = name of the step, like Download &amp; Decrypt</comment>
+  </data>
+  <data name="LiberationQueue_DailyLimitResumed" xml:space="preserve">
+    <value>Daily download limit: capacity is available again. Resuming with {0}.</value>
+    <comment>{0} = nextBook.LibraryBook.Book.TitleWithSubtitle</comment>
+  </data>
   <data name="LibraryCommands_MarketplaceBooks" xml:space="preserve">
     <value>{0}, {1}: {2} books</value>
     <comment>{0} = account, {1} = its marketplace, {2} = number of books</comment>
