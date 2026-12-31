@@ -472,12 +472,13 @@ public static class StartupAssemblyBootstrap
 	}
 
 	/// <summary>
-	/// The Libation assemblies that startup asks for types a stale copy may lack: LibationUiBase, FileManager and
-	/// LibationFileManager.
+	/// The Libation assemblies that startup asks for types a stale copy may lack: LibationUiBase, LibationEngine,
+	/// FileManager and LibationFileManager.
 	/// </summary>
 	private static bool ContainsSharedAssemblyReference(string? text)
 		=> !string.IsNullOrWhiteSpace(text)
 		&& (text.Contains("LibationUiBase", StringComparison.OrdinalIgnoreCase)
+			|| text.Contains("LibationEngine", StringComparison.OrdinalIgnoreCase)
 			|| text.Contains("FileManager", StringComparison.OrdinalIgnoreCase));
 
 	public static bool IsMissingDependencyAssembly(Exception ex)

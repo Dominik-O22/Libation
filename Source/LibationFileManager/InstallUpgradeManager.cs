@@ -96,6 +96,7 @@ public static class InstallUpgradeManager
 	private static readonly string[] AlwaysCriticalFileNames =
 	[
 		"LibationUiBase.dll",
+		"LibationEngine.dll",
 		"LibationFileManager.dll",
 		"AppScaffolding.dll",
 		"Microsoft.EntityFrameworkCore.Sqlite.dll",

@@ -271,17 +271,19 @@ public class InstallUpgradeManagerTests
 	}
 
 	[TestMethod]
-	public void VerifyInstallMatchesUpgrade_reports_missing_files()
+	[DataRow("LibationUiBase.dll")]
+	[DataRow("LibationEngine.dll")]
+	public void VerifyInstallMatchesUpgrade_reports_missing_files(string fileName)
 	{
-		var zipPath = CreateUpgradeZip(("LibationUiBase.dll", "new-ui-base"));
+		var zipPath = CreateUpgradeZip((fileName, "new"));
 		InstallUpgradeManager.PrepareForUpgrade(_installDir, zipPath, new NuGetVersion(1, 2, 3));
 
-		File.Delete(Path.Combine(_installDir, "LibationUiBase.dll"));
+		File.Delete(Path.Combine(_installDir, fileName));
 
 		var verification = InstallUpgradeManager.VerifyInstallMatchesUpgrade(_installDir);
 
 		Assert.IsFalse(verification.Success);
-		Assert.IsTrue(verification.FailedFiles.Any(f => f.Contains("LibationUiBase.dll", StringComparison.OrdinalIgnoreCase)));
+		Assert.IsTrue(verification.FailedFiles.Any(f => f.Contains(fileName, StringComparison.OrdinalIgnoreCase)));
 	}
 
 	[TestMethod]
@@ -300,6 +302,13 @@ public class InstallUpgradeManagerTests
 	public void GetStartupFailureMessage_detects_FileManager_TypeLoadException()
 	{
 		var ex = new TypeLoadException("Could not load type 'FileManager.Resources.CoreStrings' from assembly 'FileManager'.");
+		Assert.AreEqual("In-app upgrade failed", StartupAssemblyBootstrap.GetStartupFailureMessage(ex)?.Title);
+	}
+
+	[TestMethod]
+	public void GetStartupFailureMessage_detects_LibationEngine_TypeLoadException()
+	{
+		var ex = new TypeLoadException("Could not load type 'LibationEngine.LiberationQueue' from assembly 'LibationEngine'.");
 		Assert.AreEqual("In-app upgrade failed", StartupAssemblyBootstrap.GetStartupFailureMessage(ex)?.Title);
 	}
 
