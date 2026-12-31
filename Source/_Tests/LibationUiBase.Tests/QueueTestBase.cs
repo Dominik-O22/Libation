@@ -11,14 +11,17 @@ namespace LibationUiBase.Tests;
 public sealed class DialogLog
 {
 	private readonly ConcurrentQueue<string> captions = new();
+	private readonly ConcurrentQueue<string> messages = new();
 
 	public Func<string, Task<DialogResult>>? Respond { get; set; }
 	public string[] Captions => captions.ToArray();
+	public string[] Messages => messages.ToArray();
 	public int Count(string caption) => captions.Count(c => c == caption);
 
 	public Task<DialogResult> Show(object? owner, string message, string caption, MessageBoxButtons buttons, MessageBoxIcon icon, MessageBoxDefaultButton defaultButton, bool saveAndRestorePosition = true)
 	{
 		captions.Enqueue(caption);
+		messages.Enqueue(message);
 		return Respond?.Invoke(caption) ?? Task.FromResult(DialogResult.OK);
 	}
 }

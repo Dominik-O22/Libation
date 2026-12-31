@@ -123,7 +123,6 @@ public class ProcessQueueViewModel : ReactiveObject
 	}
 	private int _maxConcurrentDownloads;
 
-
 	/// <summary>
 	/// What this machine can usefully manage. Overridable so that tests of the dispatch loop pin it
 	/// instead of inheriting the host's core count.
@@ -612,10 +611,6 @@ public class ProcessQueueViewModel : ReactiveObject
 			=> new ProcessBookViewModel(entry, config, _engine.BadBookSession).AddConvertToMp3();
 	}
 
-	/// <summary>
-	/// Internal rather than private so the dispatch loop can be started from a test with books it
-	/// controls, without going through the queueing dialogs on the way in.
-	/// </summary>
 	/// <summary>
 	/// Internal rather than private so the dispatch loop can be started from a test with books it
 	/// controls, without going through the queueing dialogs on the way in.

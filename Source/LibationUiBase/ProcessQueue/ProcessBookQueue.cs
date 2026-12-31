@@ -29,7 +29,8 @@ public sealed class ProcessBookQueue : IReadOnlyCollection<ProcessBookViewModel>
 
 	public ISynchronizeInvoke? NotificationInvoker { get => _jobs.NotificationInvoker; set => _jobs.NotificationInvoker = value; }
 
-	public IReadOnlyList<ProcessBookViewModel> Completed => new MappedList(this);
+	/// <summary>Snapshot of completed items, safe to enumerate concurrently with queue mutations.</summary>
+	public IReadOnlyList<ProcessBookViewModel> Completed => _jobs.Completed.Select(For).ToArray();
 
 	public ProcessBookViewModel this[int index] => For(_jobs[index]);
 	public int Count => _jobs.Count;
@@ -88,14 +89,6 @@ public sealed class ProcessBookQueue : IReadOnlyCollection<ProcessBookViewModel>
 
 	private List<ProcessBookViewModel>? Map(IList? items)
 		=> items?.Cast<LiberationJob>().Select(For).ToList();
-
-	private sealed class MappedList(ProcessBookQueue owner) : IReadOnlyList<ProcessBookViewModel>
-	{
-		public int Count => owner._jobs.Completed.Count;
-		public ProcessBookViewModel this[int index] => owner.For(owner._jobs.Completed[index]);
-		public IEnumerator<ProcessBookViewModel> GetEnumerator() => owner._jobs.Completed.ToArray().Select(owner.For).GetEnumerator();
-		IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-	}
 
 	#region IList
 	object? IList.this[int index] { get => this[index]; set => throw new NotSupportedException(); }

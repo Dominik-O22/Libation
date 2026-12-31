@@ -474,6 +474,16 @@ public class ProcessBookViewModelTests : QueueTestBase
 	}
 
 	[TestMethod]
+	public async Task an_upload_only_row_fails_when_uploading_was_turned_off_while_it_waited()
+	{
+		var book = Book("A").AddUploadToAudiobookshelf();
+
+		Configuration.Instance.AudiobookshelfEnabled = false;
+
+		Assert.AreEqual(ProcessBookResult.UploadFailed, await book.ProcessOneAsync());
+	}
+
+	[TestMethod]
 	public async Task a_dialog_that_throws_defaults_to_retry()
 	{
 		BadBookActionDialogBase.ShowAsyncImpl = (_, _, _) => Task.FromException<BadBookDialogResult>(new InvalidOperationException("no window"));

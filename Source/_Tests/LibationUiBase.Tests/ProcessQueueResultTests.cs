@@ -105,6 +105,22 @@ public class ProcessQueueResultTests : QueueTestBase
 	}
 
 	[TestMethod]
+	public async Task the_disk_full_notice_names_the_drive_the_book_was_downloading_to()
+	{
+		var (queue, books) = NewQueue(atOnce: 1);
+		var inProgress = Path.Combine(Path.GetTempPath(), "this-books-in-progress");
+		var config = Configuration.Instance.CreateEphemeralCopy();
+		config.InProgress = inProgress;
+
+		queue.AddToQueue([Book("A", config: config)]);
+		await books.WaitForStarted(1);
+		books.Finish("A", ProcessBookResult.DiskFull);
+
+		await RunToCompletion(queue);
+		StringAssert.Contains(Dialogs.Messages.Single(), inProgress);
+	}
+
+	[TestMethod]
 	public async Task the_disk_full_notice_is_shown_once_per_run_even_when_several_books_fill_the_disk()
 	{
 		var (queue, books) = NewQueue(atOnce: 2);
