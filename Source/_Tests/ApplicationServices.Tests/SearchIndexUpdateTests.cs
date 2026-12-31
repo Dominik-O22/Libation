@@ -70,6 +70,40 @@ public class SearchIndexUpdateTests
 	}
 
 	[TestMethod]
+	public void the_library_loaded_at_startup_is_not_read_again()
+	{
+		var library = DbContexts.GetLibrary_Flat_NoTracking(includeParents: true);
+
+		WithUnreadableDatabase(() =>
+		{
+			SearchEngineCommands.PrepareAsync(library).GetAwaiter().GetResult();
+			Assert.AreEqual(1, Count("Baskervilles"));
+		});
+	}
+
+	/// <summary>An automatic scan starts with the window, so it can finish before the index is first built.</summary>
+	[TestMethod]
+	public async Task a_change_made_after_the_library_was_loaded_is_found()
+	{
+		var library = DbContexts.GetLibrary_Flat_NoTracking(includeParents: true);
+		await Load().UpdateTagsAsync("edited");
+		SearchEngineCommands.OnBookUserDefinedItemCommitted([Load()]);
+
+		await SearchEngineCommands.PrepareAsync(library);
+
+		Assert.AreEqual(1, Count("tags:edited"));
+	}
+
+	/// <summary>The GUIs start with an empty library when they could not read it.</summary>
+	[TestMethod]
+	public async Task an_empty_startup_library_is_not_trusted()
+	{
+		await SearchEngineCommands.PrepareAsync([]);
+
+		Assert.AreEqual(1, Count("Baskervilles"));
+	}
+
+	[TestMethod]
 	public void a_scan_replaces_what_the_index_holds()
 	{
 		Assert.AreEqual(1, Count("*:*"));

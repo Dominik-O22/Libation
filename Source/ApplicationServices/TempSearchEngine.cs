@@ -7,7 +7,8 @@ namespace ApplicationServices;
 /// <summary>Searches a set of books other than the library, such as the trash bin, without touching the library's index.</summary>
 public class TempSearchEngine : ISearchEngine
 {
-	private SearchEngine? searchEngine;
+	// Volatile because the trash bin fills it on one thread and searches it on another.
+	private volatile SearchEngine? searchEngine;
 
 	public bool ReindexSearchEngine(IEnumerable<LibraryBook> books)
 	{

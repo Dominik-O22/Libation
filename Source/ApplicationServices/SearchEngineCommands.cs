@@ -29,11 +29,14 @@ public static class SearchEngineCommands
 	/// </summary>
 	private static SearchEngine? index;
 
-	private static SearchEngine buildIndex()
+	/// <summary>True once any update has run, which makes a library loaded at startup too old to index.</summary>
+	private static bool libraryChanged;
+
+	private static SearchEngine buildIndex(List<LibraryBook>? libraryBooks = null)
 	{
 		try
 		{
-			return new(DbContexts.GetLibrary_Flat_NoTracking());
+			return new(libraryBooks?.WithoutParents() ?? DbContexts.GetLibrary_Flat_NoTracking());
 		}
 		catch (Exception ex)
 		{
@@ -49,12 +52,16 @@ public static class SearchEngineCommands
 	}
 
 	/// <summary>Builds the index before the user searches, which spares them the wait.</summary>
-	public static Task PrepareAsync() => Task.Run(() =>
+	/// <param name="startupLibrary">
+	/// The library as loaded at startup, which saves reading it again. Not used if a scan or an edit came in since, or if
+	/// it is empty, because the GUIs also start with an empty library when they could not read it.
+	/// </param>
+	public static Task PrepareAsync(List<LibraryBook>? startupLibrary = null) => Task.Run(() =>
 	{
 		try
 		{
 			lock (IndexLock)
-				index ??= buildIndex();
+				index ??= buildIndex(libraryChanged || startupLibrary is not { Count: > 0 } ? null : startupLibrary);
 		}
 		catch (Exception ex)
 		{
@@ -92,6 +99,7 @@ public static class SearchEngineCommands
 			{
 				lock (IndexLock)
 				{
+					libraryChanged = true;
 					var current = index;
 					index = null; // stays null if the update throws, so no search sees half of it
 					if (current is not null)
@@ -127,6 +135,9 @@ public static class SearchEngineCommands
 	internal static void Reset()
 	{
 		lock (IndexLock)
+		{
 			index = null;
+			libraryChanged = false;
+		}
 	}
 }

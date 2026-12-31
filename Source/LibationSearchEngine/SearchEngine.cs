@@ -100,29 +100,42 @@ public class SearchEngine
 		// Each thread indexes its own part of the library. Threads sharing one writer would add the books in a different
 		// order every time, and books that match a query equally well are listed in that order.
 		var books = library.ToArray();
+		var booksPerThread = int.Max(minBooksPerThread, books.Length / maxThreads + 1);
+		if (books.Length <= booksPerThread)
+		{
+			indexBooks(index, books);
+			return;
+		}
+
 		var parts = books
-			.Chunk(int.Max(minBooksPerThread, books.Length / maxThreads + 1))
+			.Chunk(booksPerThread)
 			.AsParallel()
 			.AsOrdered()
 			.WithDegreeOfParallelism(maxThreads)
-			.Select(indexPart)
+			.Select(chunk =>
+			{
+				var part = new RAMDirectory();
+				indexBooks(part, chunk);
+				return part;
+			})
 			.ToArray();
 
-		using var analyzer = new StandardAnalyzer(Version);
-		using var ixWriter = new IndexWriter(index, analyzer, create: true, IndexWriter.MaxFieldLength.UNLIMITED);
-		ixWriter.AddIndexesNoOptimize(parts);
+		using (var analyzer = new StandardAnalyzer(Version))
+		using (var ixWriter = new IndexWriter(index, analyzer, create: true, IndexWriter.MaxFieldLength.UNLIMITED))
+			ixWriter.AddIndexesNoOptimize(parts);
+
+		foreach (var part in parts)
+			part.Dispose();
 	}
 
 	private static readonly int maxThreads = int.Min(8, Environment.ProcessorCount);
 	private const int minBooksPerThread = 100;
 
-	private static RAMDirectory indexPart(LibraryBook[] books)
+	private static void indexBooks(RAMDirectory directory, LibraryBook[] books)
 	{
-		var part = new RAMDirectory();
-
 		// analyzer for tokenizing text. same analyzer should be used for indexing and searching
 		using var analyzer = new StandardAnalyzer(Version);
-		using var ixWriter = new IndexWriter(part, analyzer, create: true, IndexWriter.MaxFieldLength.UNLIMITED);
+		using var ixWriter = new IndexWriter(directory, analyzer, create: true, IndexWriter.MaxFieldLength.UNLIMITED);
 
 		foreach (var libraryBook in books)
 		{
@@ -135,8 +148,6 @@ public class SearchEngine
 				Serilog.Log.Logger.Error(ex, "Could not add {Book} to the search index. It will not be found by search or filter, and a negated filter will hide it.", describeForLog(libraryBook));
 			}
 		}
-
-		return part;
 	}
 
 	/// <summary>Name a book for a log line without risking a second exception from the book that just threw.</summary>
